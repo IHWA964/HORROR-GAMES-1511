@@ -110,7 +110,7 @@ pub fn parse(text: &str) -> Vec<String> {
 
 // 저장 글을 만든다. 9개 전부 한 줄씩 적는다(해금 1, 잠김 0).
 pub fn to_text(unlocked: &[String]) -> String {
-    let mut s = String::from("; 로컬 업적 기록. 한 줄에 ID=1(해금) 또는 ID=0(잠김).\n");
+    let mut s = String::from("; 로컬 업적 기록. 한 줄에 업적 이름과 해금 여부(1 또는 0)를 적는다.\n");
     for id in ALL.iter() {
         let on = unlocked.iter().any(|u| u.as_str() == *id);
         let v = if on { "1" } else { "0" };
