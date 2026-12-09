@@ -275,6 +275,10 @@ pub fn settle() -> Result<Seq, String> {
     parse("settle", include_str!("../data/sequences/settlement.txt"))
 }
 
+pub fn credits() -> Result<Seq, String> {
+    parse("credits", include_str!("../data/sequences/credits_roll.txt"))
+}
+
 pub fn ending_cut() -> Result<Seq, String> {
     parse("ending", include_str!("../data/sequences/ending_cut.txt"))
 }

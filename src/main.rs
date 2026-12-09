@@ -47,6 +47,9 @@ mod visual_scene; // [VISUAL] 장면별 공포 값과 예산(v9)
 mod phone_apps; // [PHONE] 앱 그리기
 mod phone_chat; // [PHONE] 윤서 채팅
 mod phone_rules; // [PHONE] 앱 규칙
+mod phone_log; // [ACH] 근무 기록 앱
+mod achieve; // [ACH] 업적 판정
+mod stats; // [STAT] 통계 수집
 mod phone_wrap; // [PHONE] 줄바꿈
 #[cfg(test)]
 mod tests;
@@ -344,6 +347,9 @@ fn progress_mark(s: &GameState) -> (usize, u32) {
 // 업적 조건 확인(매 프레임). 같은 업적은 steam::unlock이 한 번만 올린다.
 // 인증, 정산, 거울, 빈 사진, 루프 업적은 각 파일에서 바로 건다(progress.rs, phone.rs, scare는 여기서 본다).
 fn check_achievements(s: &GameState) {
+    for id in achieve::check(&achieve_snap(s)) {
+        steam::unlock(id);
+    }
     let p = &s.player;
     if map::house_at_pos(p.x, p.z) == Some(5) {
         steam::unlock("ACH_FIFTH_DOOR");
@@ -377,5 +383,21 @@ fn cinema_shake(c: &cinema::Cinema) -> Shake {
         yaw: c.out_shake.yaw + c.out_yaw,
         pitch: c.out_shake.pitch + c.out_pitch,
         roll: c.out_shake.roll,
+    }
+}
+
+// 업적 판정용 값 모으기(achieve::check에 넘긴다)
+fn achieve_snap(s: &GameState) -> achieve::Snap {
+    let hair_left: i32 = (1..=4).map(|h| progress::hair_count(&s.progress, h, s.hair_base[h - 1])).sum();
+    achieve::Snap {
+        verified_house1: s.progress.verified[0],
+        paid: s.progress.paid,
+        day: s.progress.day,
+        wipe_attempts: s.wipe_attempts,
+        mirror_scare: s.scare.used[1],
+        empty_shot: false, // 빈 사진 기록은 아직 연결 전
+        hair_left_1_4: hair_left,
+        loops: s.progress.loops,
+        in_house5: map::house_at_pos(s.player.x, s.player.z) == Some(5),
     }
 }

@@ -104,6 +104,7 @@ fn draw_app(d: &mut RaylibDrawHandle<'_>, s: &GameState, app: App, texts: &Texts
         App::Chat => chat_lines(s, texts, day, loops, font, wrap_w, &mut lines),
         App::Album => album_lines(s, texts, day, font, wrap_w, &mut lines),
         App::Checklist => checklist_lines(s, texts, font, wrap_w, &mut lines),
+        App::Log => log_lines(s, texts, &mut lines),
         App::Camera => camera_lines(s, texts, font, wrap_w, &mut lines),
     }
     let top = y0 + TOP;
@@ -226,6 +227,17 @@ fn album_lines(s: &GameState, texts: &Texts, day: usize, font: &UiFont, w: i32, 
         push_text(out, font, texts, key, w, SOFT_COL);
     }
     push_text(out, font, texts, "app.album.compare", w, DIM_COL);
+}
+
+// 근무 기록 앱: 루프, 닦은 얼룩, 주운 머리카락, 남은 집(phone_log::rows)
+fn log_lines(s: &GameState, texts: &Texts, out: &mut Lines) {
+    push_head(out, texts, "log.title");
+    for row in crate::phone_log::rows(&s.stats) {
+        out.push((format!("{}: {}", i18n::t(texts, row.key), row.value), SOFT_COL));
+    }
+    if crate::phone_log::end_offered(s.progress.loops) {
+        out.push((i18n::t(texts, "log.note.loop4"), DIM_COL));
+    }
 }
 
 // 인증샷 앱: 찍은 목록과 안내. 셔터는 마우스 왼쪽 클릭(phone.rs).

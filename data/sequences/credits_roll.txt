@@ -1,0 +1,18 @@
+# 크레딧 시퀀스: 근무 종료를 고르면 재생한다. 짧은 자막 여섯 줄 뒤 검은 화면.
+# 건너뛰기 가능(skip=1). 자막 키는 ending.credits.* 이고 en.txt, ko.txt에 있어야 한다.
+seq credits skip=1
+step fade_in secs=1.5
+step caption secs=4.0 sub=ending.credits.1
+step wait secs=2.0
+step caption secs=4.0 sub=ending.credits.2
+step wait secs=2.0
+step caption secs=4.0 sub=ending.credits.3
+step wait secs=2.0
+step caption secs=4.0 sub=ending.credits.4
+step wait secs=2.0
+step caption secs=4.0 sub=ending.credits.5
+step wait secs=2.0
+step caption secs=4.0 sub=ending.credits.6
+step wait secs=2.0
+step fade_out secs=1.0
+step black secs=2.0

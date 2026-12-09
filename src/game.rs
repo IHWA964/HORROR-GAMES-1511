@@ -56,6 +56,7 @@ pub struct GameState {
     pub seq: Option<Runner>,        // v9: 지금 재생 중인 장면 시퀀스
     pub seq_last: usize,            // v9: 마지막으로 효과를 낸 단계 번호(처음은 usize::MAX)
     pub clock_s: f32,               // v9: 플레이 시간(초). 연출 시각으로 쓴다
+    pub stats: crate::stats::Stats, // 통계(플레이 시간, 걸음 등)
     pub dread: f32,                 // v9: 긴장도 0~1(소리와 화면이 함께 읽는다)
     pub dread_curve: dread::Curve,  // v9: 긴장도 곡선 데이터(data/dread/curve.txt)
 }
@@ -102,6 +103,7 @@ pub fn new_state(map: Map, cfg: &Config) -> GameState {
         seq: None,
         seq_last: usize::MAX,
         clock_s: 0.0,
+        stats: crate::stats::new(),
         dread: 0.0,
         dread_curve: dread::load_curve(),
     };
@@ -110,6 +112,12 @@ pub fn new_state(map: Map, cfg: &Config) -> GameState {
 }
 
 pub fn update(s: &mut GameState, rl: &RaylibHandle, dt: f32) {
+    crate::stats::add_play(&mut s.stats, dt);
+    crate::stats::add_pos(&mut s.stats, s.player.x, s.player.z);
+    s.stats.loops = s.progress.loops;
+    s.stats.wipes = s.wipe_attempts;
+    s.stats.hair_picked = s.progress.hair_picked.iter().map(|&h| h.max(0) as u32).sum();
+    s.stats.houses_cleaned = s.progress.verified.iter().filter(|&&v| v).count() as u32;
     s.clock_min += dt * CLOCK_MIN_PER_SEC;
 
     // v9: 장면 시퀀스 재생과 건너뛰기. 잠금 단계면 아래 입력을 모두 막는다.

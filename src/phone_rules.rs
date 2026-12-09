@@ -13,16 +13,18 @@ pub enum App {
     Chat,      // 302호 윤서 채팅
     Album,     // 사진첩(인증샷 목록과 자동 메모)
     Checklist, // 체크리스트(지금 집 기준)
+    Log,       // 근무 기록(루프, 얼룩, 머리카락, 남은 집)
     Camera,    // 인증샷 찍기(기존 폰 화면)
 }
 
-pub const APPS: [App; 7] = [
+pub const APPS: [App; 8] = [
     App::Client,
     App::Review,
     App::Notice,
     App::Chat,
     App::Album,
     App::Checklist,
+    App::Log,
     App::Camera,
 ];
 
@@ -41,6 +43,7 @@ impl App {
             App::Chat => "app.list.chat",
             App::Album => "app.list.album",
             App::Checklist => "chk.title",
+            App::Log => "app.list.log",
             App::Camera => "phone.button.photo",
         }
     }
@@ -200,9 +203,10 @@ mod tests {
     #[test]
     fn digits_map_to_apps() {
         assert_eq!(app_from_digit(1), Some(App::Client));
-        assert_eq!(app_from_digit(7), Some(App::Camera));
+        assert_eq!(app_from_digit(7), Some(App::Log));
+        assert_eq!(app_from_digit(8), Some(App::Camera));
         assert_eq!(app_from_digit(0), None);
-        assert_eq!(app_from_digit(8), None);
+        assert_eq!(app_from_digit(9), None);
     }
 
     #[test]

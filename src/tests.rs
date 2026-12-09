@@ -1609,3 +1609,144 @@ mod quality_cleanup {
         assert!(crate::crashlog::crash_path().ends_with(crate::crashlog::CRASH_FILE));
     }
 }
+
+// 테스트 조각: src/tests.rs 안의 mod tests 안쪽에 붙인다(hooks 참고). 모든 use는 crate:: 전체 경로다.
+#[cfg(test)]
+mod achievements_progress_tests {
+    use crate::achieve::{self, Snap};
+    use crate::phone_log::{self, LogRow};
+    use crate::stats::{self, Stats};
+
+    fn base() -> Snap {
+        Snap {
+            verified_house1: false,
+            paid: false,
+            day: 1,
+            wipe_attempts: 0,
+            mirror_scare: false,
+            empty_shot: false,
+            hair_left_1_4: 99,
+            loops: 0,
+            in_house5: false,
+        }
+    }
+
+    #[test]
+    fn ach_nothing_at_start() {
+        assert!(achieve::check(&base()).is_empty());
+    }
+
+    #[test]
+    fn ach_day3_and_wipe() {
+        let mut s = base();
+        s.day = 3;
+        s.wipe_attempts = 2;
+        let got = achieve::check(&s);
+        assert!(got.contains(&"ACH_DAY_3"));
+        assert!(got.contains(&"ACH_WIPE_STOP"));
+        assert_eq!(got.len(), 2);
+    }
+
+    #[test]
+    fn ach_hair_all_only_at_zero() {
+        let mut s = base();
+        s.hair_left_1_4 = 1;
+        assert!(!achieve::check(&s).contains(&"ACH_HAIR_ALL"));
+        s.hair_left_1_4 = 0;
+        assert!(achieve::check(&s).contains(&"ACH_HAIR_ALL"));
+    }
+
+    #[test]
+    fn ach_loop3_needs_three() {
+        let mut s = base();
+        s.loops = 2;
+        assert!(!achieve::check(&s).contains(&"ACH_LOOP_3"));
+        s.loops = 3;
+        assert!(achieve::check(&s).contains(&"ACH_LOOP_3"));
+    }
+
+    #[test]
+    fn ach_all_nine_reachable() {
+        let s = Snap {
+            verified_house1: true,
+            paid: true,
+            day: 5,
+            wipe_attempts: 9,
+            mirror_scare: true,
+            empty_shot: true,
+            hair_left_1_4: 0,
+            loops: 3,
+            in_house5: true,
+        };
+        assert_eq!(achieve::check(&s).len(), 9);
+    }
+
+    #[test]
+    fn ach_apply_dedupes() {
+        let mut saved: Vec<String> = Vec::new();
+        let first = achieve::apply(&mut saved, &["ACH_PAID", "NOPE"]);
+        assert_eq!(first, vec!["ACH_PAID".to_string()]);
+        let second = achieve::apply(&mut saved, &["ACH_PAID"]);
+        assert!(second.is_empty());
+        assert_eq!(achieve::count(&saved), 1);
+    }
+
+    #[test]
+    fn ach_file_roundtrip() {
+        let v = vec!["ACH_MIRROR".to_string(), "ACH_FIFTH_DOOR".to_string()];
+        let text = achieve::to_text(&v);
+        let back = achieve::parse(&text);
+        assert_eq!(back.len(), 2);
+        assert!(back.iter().any(|x| x.as_str() == "ACH_MIRROR"));
+        assert_eq!(text.lines().filter(|l| l.contains('=')).count(), 9);
+    }
+
+    #[test]
+    fn ach_parse_drops_unknown_and_zero() {
+        let back = achieve::parse("; 설명\nACH_PAID=1\nACH_DAY_3=0\nBAD_ID=1\n");
+        assert_eq!(back, vec!["ACH_PAID".to_string()]);
+    }
+
+    #[test]
+    fn stats_walk_counts_steps() {
+        let mut st = stats::new();
+        stats::add_walk(&mut st, 0.7 * 3.0 + 0.1);
+        assert_eq!(st.steps, 3);
+        stats::add_pos(&mut st, 0.0, 0.0);
+        stats::add_pos(&mut st, 50.0, 0.0);
+        assert_eq!(st.steps, 3);
+    }
+
+    #[test]
+    fn stats_play_ignores_huge_dt() {
+        let mut st = stats::new();
+        stats::add_play(&mut st, 0.5);
+        stats::add_play(&mut st, 60.0);
+        assert!((st.play_secs - 0.5).abs() < 0.001);
+    }
+
+    #[test]
+    fn stats_text_roundtrip() {
+        let mut st = stats::new();
+        st.steps = 12;
+        st.photos = 4;
+        st.loops = 2;
+        st.houses_cleaned = 3;
+        let back = stats::parse_text(&stats::to_text(&st));
+        assert_eq!(back.steps, 12);
+        assert_eq!(back.photos, 4);
+        assert_eq!(back.loops, 2);
+        assert_eq!(back.houses_cleaned, 3);
+    }
+
+    #[test]
+    fn log_rows_and_end_choice() {
+        let mut st: Stats = stats::new();
+        st.houses_cleaned = 2;
+        let rows: Vec<LogRow> = phone_log::rows(&st);
+        assert_eq!(rows.len(), 4);
+        assert_eq!(rows[3].value, 3);
+        assert!(phone_log::choice_keys(3).is_empty());
+        assert_eq!(phone_log::choice_keys(4).len(), 2);
+    }
+}
