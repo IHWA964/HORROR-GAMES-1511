@@ -1,0 +1,2 @@
+lit_debug=8
+world_mode=0
