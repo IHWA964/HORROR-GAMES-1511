@@ -1,0 +1,273 @@
+// v13_lightshader: 픽셀 단위 조명 셰이더(lighting.vs / lighting.fs)의 광원 수집, 유니폼 갱신, 폴백.
+// 셰이더 로드 실패(셰이더 id 0 또는 유니폼 위치 -1)면 raylib 기본 셰이더로 그린다.
+use std::cell::{Cell, RefCell};
+use std::sync::OnceLock;
+
+use raylib::prelude::*;
+
+use crate::game::GameState;
+use crate::light;
+use crate::map::CELL;
+
+pub const VS_PATH: &str = "assets/shaders/lighting.vs";
+pub const FS_PATH: &str = "assets/shaders/lighting.fs";
+// 셰이더 유니폼 배열 크기. fs 의 uLightPos[8] 과 맞춘다.
+pub const MAX_LIGHTS: usize = 8;
+const LAMP_GRID: usize = 4; // 격자 4칸마다 광원 하나
+const LAMP_H: f32 = 2.4;
+const LAMP_RAD: f32 = 6.0;
+const FLASH_COS: f32 = 0.93; // 손전등 원뿔 반각 cos(약 21도)
+const AMBIENT: f32 = 0.10;
+const FOG_DENSITY: f32 = 0.10;
+const FOG_COLOR: [f32; 3] = [0.02, 0.02, 0.03];
+const QUANT: f32 = 0.25; // 톤 계단 섞는 비율(약하게)
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Lamp {
+    pub x: f32,
+    pub y: f32,
+    pub z: f32,
+    pub col: [f32; 3],
+    pub rad: f32,
+    pub int: f32,
+}
+
+// 플레이어(x, z) 기준 수평 거리 제곱이 가까운 순서로, 최대 max개(MAX_LIGHTS 이하)를 돌려준다. 순수 함수.
+pub fn nearest(lamps: &[Lamp], px: f32, pz: f32, max: usize) -> Vec<Lamp> {
+    let mut v: Vec<(f32, Lamp)> = lamps
+        .iter()
+        .map(|l| {
+            let dx = l.x - px;
+            let dz = l.z - pz;
+            (dx * dx + dz * dz, *l)
+        })
+        .collect();
+    v.sort_by(|a, b| a.0.total_cmp(&b.0));
+    v.into_iter().take(max.min(MAX_LIGHTS)).map(|(_, l)| l).collect()
+}
+
+// 집별 광원 색 팔레트.
+pub fn palette(house: usize) -> [f32; 3] {
+    match house {
+        1 => [1.0, 0.85, 0.62],
+        2 => [0.72, 0.86, 1.0],
+        3 => [0.95, 0.72, 0.5],
+        4 => [0.7, 1.0, 0.8],
+        _ => [1.0, 0.7, 0.7],
+    }
+}
+
+// 맵의 격자 광원 후보를 모은다. 깜빡임(복도 형광등)과 접근성(reduce_flicker)을 강도에 반영한다.
+pub fn collect(s: &GameState, time: f32) -> Vec<Lamp> {
+    let m = &s.map;
+    let mut out = Vec::new();
+    for cy in (0..m.h).step_by(LAMP_GRID) {
+        for cx in (0..m.w).step_by(LAMP_GRID) {
+            if m.cells[cy][cx] == '#' {
+                continue;
+            }
+            let k = if s.access.reduce_flicker { 1.0 } else { light::corridor_flicker(cx, time) };
+            let int = (k * crate::game::light_scale(s)).clamp(0.0, 1.5);
+            out.push(Lamp {
+                x: cx as f32 * CELL + CELL * 0.5,
+                y: LAMP_H,
+                z: cy as f32 * CELL + CELL * 0.5,
+                col: palette(light::house_of_cell(cx, cy)),
+                rad: LAMP_RAD,
+                int,
+            });
+        }
+    }
+    out
+}
+
+pub const DEBUG_PATH: &str = "data/lit_debug.txt";
+
+// lit_debug=N 한 줄을 읽는다. 0~7 이 아니면 0(정상)이다.
+pub fn parse_debug(text: &str) -> i32 {
+    text.lines()
+        .filter_map(|l| {
+            let body = l.split(';').next().unwrap_or("").trim();
+            body.strip_prefix("lit_debug=").and_then(|v| v.trim().parse::<i32>().ok())
+        })
+        .next()
+        .map_or(0, |v| if (0..=7).contains(&v) { v } else { 0 })
+}
+
+static CFG: OnceLock<String> = OnceLock::new();
+
+fn cfg_text() -> &'static str {
+    CFG.get_or_init(|| std::fs::read_to_string(DEBUG_PATH).unwrap_or_default()).as_str()
+}
+
+pub fn debug_mode() -> i32 {
+    parse_debug(cfg_text())
+}
+
+// world_mode=N 한 줄. 0 matModel*pos(기본), 1 pos 그대로, 2 깊이 복원. 그 밖은 0.
+pub fn parse_world_mode(text: &str) -> i32 {
+    text.lines()
+        .filter_map(|l| {
+            let body = l.split(';').next().unwrap_or("").trim();
+            body.strip_prefix("world_mode=").and_then(|v| v.trim().parse::<i32>().ok())
+        })
+        .next()
+        .map_or(0, |v| if (0..=2).contains(&v) { v } else { 0 })
+}
+
+pub fn world_mode() -> i32 {
+    parse_world_mode(cfg_text())
+}
+
+thread_local! {
+    static SLOT: RefCell<Option<Shader>> = RefCell::new(None);
+    static ACTIVE: Cell<bool> = Cell::new(false);
+}
+
+// 이번 프레임에 셰이더 조명이 켜졌는지(render.rs 의 면 곱하기 완화에 쓴다).
+pub fn active() -> bool {
+    ACTIVE.with(|a| a.get())
+}
+
+// 셰이더를 꺼내 유니폼을 갱신하고 돌려준다. 실패하면 기본 셰이더를 돌려준다.
+pub fn acquire(rl: &mut RaylibHandle, thread: &RaylibThread, s: &GameState, cam: &Camera3D, time: f32, target: (f32, f32)) -> Shader {
+    let _win = (rl.get_render_width() as f32, rl.get_render_height() as f32);
+    let taken = SLOT.with(|c| c.borrow_mut().take());
+    if let Some(mut sh) = taken {
+        if active() {
+            frame(&mut sh, s, cam, time, target, win);
+        }
+        return sh;
+    }
+    let mut ours = rl.load_shader(thread, Some(VS_PATH), Some(FS_PATH));
+    if ours.is_shader_valid() && ours.get_shader_location("uLightCount") >= 0 && ours.get_shader_location("uLightPos[0]") >= 0 {
+        ACTIVE.with(|a| a.set(true));
+        frame(&mut ours, s, cam, time, target, win);
+        return ours;
+    }
+    ACTIVE.with(|a| a.set(false));
+    drop(ours);
+    rl.load_shader(thread, None, None)
+}
+
+// 쓰고 난 셰이더를 돌려놓는다(다음 프레임에 다시 쓴다).
+pub fn release(sh: Shader) {
+    SLOT.with(|c| *c.borrow_mut() = Some(sh));
+}
+
+fn put_f(sh: &mut Shader, name: &str, v: f32) {
+    let l = sh.get_shader_location(name);
+    if l >= 0 {
+        sh.set_shader_value(l, v);
+    }
+}
+
+fn put_i(sh: &mut Shader, name: &str, v: i32) {
+    let l = sh.get_shader_location(name);
+    if l >= 0 {
+        sh.set_shader_value(l, v);
+    }
+}
+
+fn put_v3(sh: &mut Shader, name: &str, v: [f32; 3]) {
+    let l = sh.get_shader_location(name);
+    if l >= 0 {
+        sh.set_shader_value(l, Vector3::new(v[0], v[1], v[2]));
+    }
+}
+
+// 프레임 유니폼: 가까운 광원 배열, 손전등 원뿔, 안개, 주변광, 톤 계단.
+fn frame(sh: &mut Shader, s: &GameState, cam: &Camera3D, time: f32, target: (f32, f32), win: (f32, f32)) {
+    let lamps = nearest(&collect(s, time), cam.position.x, cam.position.z, MAX_LIGHTS);
+    put_i(sh, "uLightCount", lamps.len() as i32);
+    for (i, l) in lamps.iter().enumerate() {
+        put_v3(sh, &format!("uLightPos[{}]", i), [l.x, l.y, l.z]);
+        put_v3(sh, &format!("uLightCol[{}]", i), l.col);
+        put_f(sh, &format!("uLightRad[{}]", i), l.rad);
+        put_f(sh, &format!("uLightInt[{}]", i), l.int);
+    }
+    let dx = cam.target.x - cam.position.x;
+    let dy = cam.target.y - cam.position.y;
+    let dz = cam.target.z - cam.position.z;
+    let len = (dx * dx + dy * dy + dz * dz).sqrt().max(0.0001);
+    put_v3(sh, "uFlashPos", [cam.position.x, cam.position.y, cam.position.z]);
+    put_v3(sh, "uFlashDir", [dx / len, dy / len, dz / len]);
+    put_f(sh, "uFlashCos", FLASH_COS);
+    put_f(sh, "uFlashOn", if s.flashlight_on { 1.0 } else { 0.0 });
+    put_v3(sh, "uCamPos", [cam.position.x, cam.position.y, cam.position.z]);
+    put_f(sh, "uAmbient", AMBIENT);
+    put_f(sh, "uFogDensity", FOG_DENSITY);
+    put_v3(sh, "uFogColor", FOG_COLOR);
+    put_f(sh, "uQuant", QUANT);
+    put_i(sh, "uDebug", debug_mode());
+    put_i(sh, "uWorldMode", world_mode());
+    // 카메라 기저(raylib lookAt 과 같은 방식): fwd, right = cross(fwd, up), up = cross(right, fwd)
+    let fwd = norm3([cam.target.x - cam.position.x, cam.target.y - cam.position.y, cam.target.z - cam.position.z]);
+    let upv = [cam.up.x, cam.up.y, cam.up.z];
+    let right = norm3(cross3(fwd, upv));
+    let up2 = cross3(right, fwd);
+    put_v3(sh, "uCamFwd", fwd);
+    put_v3(sh, "uCamRight", right);
+    put_v3(sh, "uCamUp", up2);
+    put_f(sh, "uTanHalf", (cam.fovy.to_radians() * 0.5).tan());
+    put_f(sh, "uAspect", if target.1 > 0.0 { target.0 / target.1 } else { 1.0 });
+    put_v2(sh, "uScreen", target);
+}
+
+fn norm3(v: [f32; 3]) -> [f32; 3] {
+    let l = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt().max(1e-6);
+    [v[0] / l, v[1] / l, v[2] / l]
+}
+
+fn cross3(a: [f32; 3], b: [f32; 3]) -> [f32; 3] {
+    [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+}
+
+fn put_v2(sh: &mut Shader, name: &str, v: (f32, f32)) {
+    let l = sh.get_shader_location(name);
+    if l >= 0 {
+        sh.set_shader_value(l, Vector2::new(v.0, v.1));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn lamp(x: f32, z: f32) -> Lamp {
+        Lamp { x, y: LAMP_H, z, col: [1.0; 3], rad: LAMP_RAD, int: 1.0 }
+    }
+
+    #[test]
+    fn nearest_sorts_by_distance() {
+        let v = vec![lamp(10.0, 0.0), lamp(1.0, 0.0), lamp(5.0, 0.0)];
+        let n = nearest(&v, 0.0, 0.0, 8);
+        assert_eq!(n.iter().map(|l| l.x).collect::<Vec<f32>>(), vec![1.0, 5.0, 10.0]);
+    }
+
+    #[test]
+    fn nearest_caps_count() {
+        let v: Vec<Lamp> = (0..20).map(|i| lamp(i as f32, 0.0)).collect();
+        assert_eq!(nearest(&v, 0.0, 0.0, 99).len(), MAX_LIGHTS);
+        assert_eq!(nearest(&v, 0.0, 0.0, 3).len(), 3);
+    }
+
+    #[test]
+    fn debug_parse_defaults_and_clamps() {
+        assert_eq!(parse_debug(""), 0);
+        assert_eq!(parse_debug("lit_debug=3"), 3);
+        assert_eq!(parse_debug("lit_debug=9"), 0);
+    }
+
+    #[test]
+    fn world_mode_parse() {
+        assert_eq!(parse_world_mode(""), 0);
+        assert_eq!(parse_world_mode("lit_debug=0\nworld_mode=2"), 2);
+        assert_eq!(parse_world_mode("world_mode=7"), 0);
+    }
+
+    #[test]
+    fn nearest_empty_input() {
+        assert!(nearest(&[], 0.0, 0.0, 8).is_empty());
+    }
+}
