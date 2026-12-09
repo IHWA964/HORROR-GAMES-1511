@@ -1,0 +1,31 @@
+# 재생 장면 표 (audio_assets)
+# 장면 조건 | 이벤트 이름(director_fx 매핑) | 소리 | 재생 방식
+집 입장, 집별 방 지문 | sfx_room_tone (새) | room_tone(1~5) | 루프, 집 바뀔 때 교체
+냉장고가 있는 주방에 있음 | sfx_fridge (새) | fridge_hum(집번호 %3) | 루프, 주방에서만
+욕실 안에서 걸음 | step_bath (새) | footstep_bath | on_walk 대신 바닥이 욕실 타일일 때
+침실 안에서 걸음 | step_carpet (새) | footstep_carpet | 바닥이 카펫일 때
+주방 장판 위에서 걸음 | step_kitchen (새) | footstep_kitchen | 바닥이 장판일 때
+수도꼭지 근처 | drip_tap (새) | tap_drip | 가끔, 간격 40~90초
+배수구 근처 | drain_gurgle (새) | drain_gurgle | 욕실 배수구 확인 시
+컵에 물 떨어짐(물 반 컵 행동) | cup_drop (새) | cup_drop | 행동 1회
+신문지에 물이 스밈 | paper_soak (새) | paper_soak | 행동 후 2초 뒤
+물 찬 방 진입 | flood_room (새) | flooded_muffle | 루프, 방 안에 있는 동안
+물 위 걷기 | walk_water (새) | walk_on_water | 물 위 발판 이벤트
+머리카락 발견 | hair_rustle (기존 hair_rustle 이름) | hair_rustle | 기존 play_crumple 대신 선택 가능
+천 스침(옷 스침) | cloth_rustle (새) | cloth_rustle | 이동 중 무작위
+폰 진동 | pulse_low (기존) | phone_vibrate_v(집번호 %3) | 기존 play_vibrate 대체
+키 입력 | key_type (새) | key_click(0~3 무작위) | 입력 한 번씩
+엘리베이터 대기 | elevator_hum (새) | elevator_machine | 루프
+엘리베이터 도착 | elevator_bell (새) | elevator_chime | 한 번
+엘리베이터 홀 | hall_hum (기존) | elevator_hall | 기존 hall_hum 대신
+계단 내려감 | stair_echo (새) | stair_echo | 계단 장면
+보일러실 | boiler_hiss (새) | boiler_hiss | 루프
+파이프 두드림 | pipe_ring (새) | pipe_ring | 이상 현상 연출 1회
+옥상 | rooftop_wind (새) | rooftop_wind | 루프
+창밖 도시 | city_far (새) | distant_city | 루프, 창문 있는 장소
+라디오 | radio_static (새) | radio_static / radio_crackle | 루프 대신 짧게 반복
+시계 초침 | clock_tick (새) | clock_loop(집번호) | 루프, 집별 다름
+긴장도 1 | music_low (새) | drone_low | 루프, 긴장도 1
+긴장도 2 | music_mid (새) | drone_mid | 루프, 긴장도 2
+이상 현상 | music_wrong (새) | drone_dissonant | 이상 현상 동안
+무음 직전 | music_fade (새) | fade_tone | 무음 직전 1회

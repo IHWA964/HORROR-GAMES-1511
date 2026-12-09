@@ -4,7 +4,9 @@
 // 컴파일 확인 안 됨. 확인 못 한 호출은 "확인 필요"로 표시했다.
 #![allow(dead_code)]
 
+#[cfg(feature = "steam")]
 use std::collections::HashSet;
+#[cfg(feature = "steam")]
 use std::sync::Mutex;
 
 pub const DEV_APP_ID: u32 = 480; // 개발 테스트용 Spacewar. 실제 실행은 steam_appid.txt를 따른다.

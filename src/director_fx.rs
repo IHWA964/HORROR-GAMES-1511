@@ -22,6 +22,7 @@ pub const SILENCE_HOLD_PAID: f32 = 8.0;
 
 // director의 소리 이름 전부. 여기 없는 이름은 play_sfx가 조용히 넘긴다.
 // 테스트(tests_wiring.rs)가 SFX_NAMES와 이 목록이 같은지 확인한다.
+#[cfg_attr(not(test), allow(dead_code))] // 테스트(wiring)에서만 쓴다
 pub const MAPPED_SFX: [&str; 9] = [
     "room_hum_lower",
     "hall_hum",

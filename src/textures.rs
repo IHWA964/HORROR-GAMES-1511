@@ -48,6 +48,7 @@ impl Assets {
     }
 
     // 텍스처 개수(진단용). 일곱 장이어야 한다.
+    #[allow(dead_code)] // 진단용(텍스처 7장 확인)
     pub fn texture_count(&self) -> usize {
         self.keep.len()
     }

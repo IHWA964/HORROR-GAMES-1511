@@ -1,0 +1,33 @@
+# 추가 소리 표 (audio_assets, sfxgen3.rs). 형식: 이름 | 함수 | 길이(초) | 루프 | 음량 기준(dB 근사, 재생 시 gain) | 주파수 구간 | 용도
+# 음량은 sfxgen3 내부 진폭 기준이다. 재생 쪽은 spatial.rs의 play_slot에서 db 값을 준다(아래 hooks 참고).
+# 주파수 구간은 대략이다. 잡음은 필터 차단 주파수로 적었다.
+room_tone_h1..h5 | room_tone(house) | 8.0 | 루프 | -30 (최대 0.11) | 38~56Hz 기본음 + 배음, 잡음 90~150Hz | 집마다 다른 방 지문
+fridge_hum_v0..v2 | fridge_hum(v) | 5.0 | 루프 | -34 (0.05) | 50/53/56Hz, 맥동 0.15~0.25Hz | 냉장고 변주
+footstep_bath | footstep_bath(seed) | 0.5 | 한 번 | -14 | 반향 4번 0.018~0.07초 간격 | 욕실 타일 발소리
+footstep_carpet | footstep_carpet(seed) | 0.3 | 한 번 | -16 | 45Hz 몸통, 잡음 400Hz 이하 | 침실 카펫 발소리
+footstep_kitchen | footstep_kitchen(seed) | 0.45 | 한 번 | -15 | 90Hz에서 아래로 쓸림, 잡음 900Hz 이하 | 주방 장판 끈적임
+tap_drip | tap_drip(seed) | 1.4 | 한 번 | -18 | 760~820Hz 맑은 똑 두 번 | 수도꼭지 똑똑
+drain_gurgle | drain_gurgle(seed) | 1.8 | 한 번 | -16 | 120Hz에서 약 200Hz까지 올라감 | 배수구 꼬르륵
+paper_soak | paper_soak(seed) | 2.2 | 한 번 | -20 | 1500Hz 이하 쉿 잡음 + 짧은 탁탁 | 물이 신문지에 스미는 소리
+cup_drop | cup_drop(seed) | 1.0 | 한 번 | -17 | 1400, 2100, 2600Hz 울림 | 물컵에 물 떨어짐
+walk_on_water | walk_on_water(seed) | 0.7 | 한 번 | -16 | 240, 300Hz 물결 + 첨벙 잡음 | 물 위를 걷는 소리
+flooded_muffle | flooded_muffle(seed) | 6.0 | 루프 | -24 | 잡음 180Hz 이하, 48Hz 맥박 | 물이 찬 방의 먹먹함
+hair_rustle | hair_rustle(seed) | 0.7 | 한 번 | -26 | 4000Hz 이상 잡음 | 머리카락 스침
+cloth_rustle | cloth_rustle(seed) | 0.9 | 한 번 | -22 | 300~2500Hz 대역 잡음 | 천 스침
+phone_vibrate_v0..v2 | phone_vibrate_variant(v) | 0.35 | 한 번 | -14 | 170/190/215Hz | 폰 진동 변주
+key_click_v0..v3 | key_click(v) | 0.08 | 한 번 | -20 | 260~340Hz 몸통, 고역 잡음 1500Hz 이상 | 키보드 변주
+elevator_machine | elevator_machine(seed) | 4.0 | 루프 | -28 | 60Hz 구동, 6Hz 맥동, 케이블 2000Hz 이상 | 승강기 기계음
+elevator_chime | elevator_chime() | 1.6 | 한 번 | -14 | 880Hz, 0.35초 뒤 660Hz | 도착 종
+elevator_hall | elevator_hall(seed) | 7.0 | 루프 | -30 | 잡음 250Hz 이하, 110Hz 형광등 | 엘리베이터 홀
+stair_echo | stair_echo(seed) | 2.0 | 한 번 | -16 | 발소리 3번 반향(0.52초 간격) | 계단 반향
+boiler_hiss | boiler_hiss(seed) | 3.2 | 루프 | -24 | 1200Hz 이상 잡음, 1300Hz 밸브 튐 | 보일러실 압력 쉬익
+pipe_ring | pipe_ring(seed) | 2.0 | 한 번 | -18 | 140Hz, 210Hz | 파이프 울림
+rooftop_wind | rooftop_wind(seed) | 10.0 | 루프 | -26 | 잡음 500Hz 이하, 120Hz 이하 | 옥상 바람
+distant_city | distant_city(seed) | 10.0 | 루프 | -34 | 잡음 300Hz 이하, 330Hz 경적 6~8.5초 | 멀리 도시 소리
+radio_static | radio_static(seed) | 3.0 | 한 번 | -26 | 2000Hz 이상 잡음, 400~2000Hz 스윕, 1000Hz 약한 신호 | 라디오 잡음(말 흉내 없음)
+radio_crackle | radio_crackle(seed) | 1.0 | 한 번 | -20 | 넓은 대역 튐 | 라디오 튐
+clock_loop_h1..h5 | clock_loop(house) | 10.0 | 루프 | -20 | 2600Hz 틱 + 잡음 | 시계 초침(집별 주기 1.0000~1.0016초)
+drone_low | drone_low() | 8.0 | 루프 | -22 | 41.25, 61.875Hz | 음악 층: 긴장도 1
+drone_mid | drone_mid() | 8.0 | 루프 | -22 | 56.25, 59.375, 84.375Hz | 음악 층: 긴장도 2
+drone_dissonant | drone_dissonant() | 8.0 | 루프 | -24 | 55, 57.5, 62.5Hz | 이상 현상 불협 텍스처
+fade_tone | fade_tone() | 6.0 | 한 번(끝에 무음) | -20 | 50Hz 선형 감쇠 | 무음 직전 사라지는 톤

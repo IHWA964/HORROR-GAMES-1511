@@ -20,6 +20,7 @@ pub enum Kind {
 }
 
 // 줄에 쓸 수 있는 단계 이름
+#[allow(dead_code)] // 디버그 출력용 종류 이름. 진단 화면을 만들면 삭제 대신 사용
 pub const KIND_NAMES: [&str; 7] = ["black", "fade_in", "fade_out", "wait", "sound", "caption", "lock"];
 // 소리 이름. game.rs가 기존 소리 함수에 붙인다.
 pub const SOUND_NAMES: [&str; 8] = [

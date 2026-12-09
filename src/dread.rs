@@ -180,6 +180,7 @@ pub fn layers(d: f32) -> Layers {
 }
 
 // 연속 무음이 넘으면 안 되는 길이(초). 긴장도가 높을수록 짧아진다(8초 → 3초).
+#[allow(dead_code)] // 무음 강제 끊기가 꺼져 있다. 되살리면 삭제 대신 사용
 pub fn max_silence_secs(d: f32) -> f32 {
     lerp(8.0, 3.0, d)
 }

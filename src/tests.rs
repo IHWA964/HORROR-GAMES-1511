@@ -1497,3 +1497,115 @@ mod ending_add_tests {
     }
 
 }
+
+// tests.rs 맨 아래에 붙이는 불변식 테스트 조각. 중첩 mod 안에 둔다.
+// 컴파일 확인 안 됨. 'quality_' 접두사로 기존 이름과 겹치지 않게 했다.
+#[cfg(test)]
+mod quality_cleanup {
+    use std::collections::BTreeSet;
+    use std::path::{Path, PathBuf};
+
+    fn root() -> PathBuf {
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+    }
+
+    fn read(p: &Path) -> String {
+        std::fs::read_to_string(p).unwrap_or_default()
+    }
+
+    // src 아래의 모든 .rs 파일을 모은다.
+    fn rs_files(dir: &Path, out: &mut Vec<PathBuf>) {
+        if let Ok(rd) = std::fs::read_dir(dir) {
+            for e in rd.flatten() {
+                let p = e.path();
+                if p.is_dir() {
+                    rs_files(&p, out);
+                } else if p.extension().is_some_and(|x| x == "rs") {
+                    out.push(p);
+                }
+            }
+        }
+    }
+
+    // 파일 안의 키=값 줄에서 키만 모은다(# 주석과 빈 줄은 뺀다).
+    fn keys_of(text: &str) -> BTreeSet<String> {
+        text.lines()
+            .filter(|l| !l.trim_start().starts_with('#') && l.contains('='))
+            .filter_map(|l| l.split_once('=').map(|(k, _)| k.trim().to_string()))
+            .filter(|k| !k.is_empty())
+            .collect()
+    }
+
+    // 모든 include_str!("...") 의 경로가 실제 파일이어야 한다.
+    #[test]
+    fn quality_every_include_str_target_exists() {
+        let mut files = Vec::new();
+        rs_files(&root().join("src"), &mut files);
+        let mut missing = Vec::new();
+        for f in &files {
+            let text = read(f);
+            let dir = f.parent().unwrap_or(Path::new("."));
+            let mut rest = text.as_str();
+            while let Some(i) = rest.find("include_str!(\"") {
+                let after = &rest[i + 14..];
+                match after.find('"') {
+                    Some(end) => {
+                        let rel = &after[..end];
+                        if !dir.join(rel).exists() {
+                            missing.push(format!("{} -> {}", f.display(), rel));
+                        }
+                        rest = &after[end..];
+                    }
+                    None => break,
+                }
+            }
+        }
+        assert!(missing.is_empty(), "없는 data 파일 참조: {missing:?}");
+    }
+
+    // main.rs의 모든 mod 선언에는 대응하는 파일(xxx.rs 또는 xxx/mod.rs)이 있어야 한다.
+    #[test]
+    fn quality_every_mod_declaration_has_a_file() {
+        let main = read(&root().join("src/main.rs"));
+        let src = root().join("src");
+        let mut missing = Vec::new();
+        for line in main.lines() {
+            let t = line.trim_start();
+            if let Some(rest) = t.strip_prefix("mod ") {
+                let name: String = rest
+                    .chars()
+                    .take_while(|c| c.is_alphanumeric() || *c == '_')
+                    .collect();
+                if name.is_empty() {
+                    continue;
+                }
+                let ok = src.join(format!("{name}.rs")).exists()
+                    || src.join(&name).join("mod.rs").exists();
+                if !ok {
+                    missing.push(name);
+                }
+            }
+        }
+        assert!(missing.is_empty(), "파일 없는 mod 선언: {missing:?}");
+    }
+
+    // 영어와 한국어 문구 키 집합이 같아야 한다. [실패 가능] 새 키를 한쪽만 넣었을 때 깨진다.
+    #[test]
+    fn quality_en_and_ko_keys_match() {
+        let en = keys_of(&read(&root().join("data/lang/en.txt")));
+        let ko = keys_of(&read(&root().join("data/lang/ko.txt")));
+        let only_en: Vec<_> = en.difference(&ko).cloned().collect();
+        let only_ko: Vec<_> = ko.difference(&en).cloned().collect();
+        assert!(only_en.is_empty(), "한국어에 없는 키: {only_en:?}");
+        assert!(only_ko.is_empty(), "영어에 없는 키: {only_ko:?}");
+    }
+
+    // 크래시 기록 글에 메시지와 위치가 들어가는지.
+    #[test]
+    fn quality_crash_report_contains_message_and_location() {
+        let r = crate::crashlog::format_report("boom", "a.rs:1", "bt", 5);
+        assert!(r.contains("boom"));
+        assert!(r.contains("a.rs:1"));
+        assert!(crate::crashlog::crash_path().ends_with(crate::crashlog::CRASH_FILE));
+    }
+}

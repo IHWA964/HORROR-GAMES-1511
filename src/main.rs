@@ -10,6 +10,7 @@ mod cinema_fov;
 mod cinema_phone;
 mod cinema_letterbox;
 mod sequence; // [SEQ] 장면 시퀀스 엔진(v9)
+mod crashlog; // [QC] 크래시 기록(crash.log)
 mod checklist;
 mod config;
 mod decor;
@@ -64,6 +65,7 @@ use settings_menu::Outcome;
 const MAX_FRAME_DT: f32 = 0.1;
 
 fn main() {
+    crashlog::install(); // 패닉 시 crash.log 기록. 가장 먼저 건다
     let mut cfg = config::load(config::PATH);
     let mut texts = i18n::load(&cfg.language);
     if cfg!(debug_assertions) {

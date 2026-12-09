@@ -12,7 +12,6 @@ use crate::interact;
 use crate::light;
 use crate::visual_fx as vf; // v9 시각 장치: 가장자리 그림자, 반사 차이, 문 틈
 use crate::map::{self, cell_char, is_solid_char, DoorKind, Prop, PropKind, CELL, WALL_H};
-use crate::phone;
 use crate::player::{self, EYE_H};
 use crate::postfx::{self, PostFx};
 use crate::progress;
