@@ -10,8 +10,9 @@ jobs:
       - name: Install system libraries
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake libasound2-dev libx11-dev libxrandr-dev libxi-dev libxcursor-dev libxinerama-dev libgl1-mesa-dev libglu1-mesa-dev libxkbcommon-dev xvfb libgl1-mesa-dri libglx-mesa0 mesa-utils
+          sudo apt-get install -y cmake libasound2-dev libx11-dev libxrandr-dev libxi-dev libxcursor-dev libxinerama-dev libgl1-mesa-dev libglu1-mesa-dev libxkbcommon-dev libdbus-1-dev pkg-config xvfb libgl1-mesa-dri libglx-mesa0 mesa-utils
       - name: Build
+        shell: bash
         run: cargo build --release --color never 2>&1 | tee build.log
       - name: GL check
         continue-on-error: true
