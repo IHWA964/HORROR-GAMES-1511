@@ -1,0 +1,43 @@
+name: lab
+on:
+  workflow_dispatch:
+    inputs:
+      list:
+        description: autoshot list
+        default: data/autoshot_lab.txt
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Install system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake libasound2-dev libx11-dev libxrandr-dev libxi-dev libxcursor-dev libxinerama-dev libgl1-mesa-dev libglu1-mesa-dev libxkbcommon-dev libdbus-1-dev pkg-config xvfb libgl1-mesa-dri libglx-mesa0 imagemagick
+      - name: Build
+        shell: bash
+        run: cargo build --release --color never 2>&1 | tee build.log
+      - name: Autoshot
+        continue-on-error: true
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          MESA_GL_VERSION_OVERRIDE: "3.3"
+          MESA_GLSL_VERSION_OVERRIDE: "330"
+        run: |
+          mkdir -p shots
+          timeout 500 xvfb-run -a -s "-screen 0 1280x720x24" ./target/release/horror_proto --autoshot shots ${{ github.event.inputs.list }} 2>&1 | tee autoshot.log
+      - name: Shrink
+        if: always()
+        run: |
+          mkdir -p small
+          for f in shots/*.png; do convert "$f" -resize 960x -quality 78 "small/$(basename "${f%.png}").jpg"; done
+          cp shots/log.txt small/ 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: small
+          path: |
+            small
+            *.log
