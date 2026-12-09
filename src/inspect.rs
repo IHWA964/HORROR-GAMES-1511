@@ -105,6 +105,45 @@ pub fn nearest(targets: &[Target], day: u32, loop_no: u32, px: f32, pz: f32) -> 
     best.map(|(_, i)| i)
 }
 
+// v12_first: 바라보는 방향 안(약 60도)의 가장 가까운 대상. 등 뒤나 옆의 물건은 E로 집히지 않는다.
+pub fn aimed(targets: &[Target], day: u32, loop_no: u32, px: f32, pz: f32, yaw: f32) -> Option<usize> {
+    let (fx, fz) = (yaw.sin(), -yaw.cos());
+    let mut best: Option<(f32, usize)> = None;
+    for (i, t) in targets.iter().enumerate() {
+        if !cond_holds(t.cond, day, loop_no) {
+            continue;
+        }
+        let dx = t.cx as f32 + 0.5 - px;
+        let dz = t.cy as f32 + 0.5 - pz;
+        let d = (dx * dx + dz * dz).sqrt();
+        if d > REACH {
+            continue;
+        }
+        let facing = if d > 1e-4 { (dx * fx + dz * fz) / d } else { 1.0 };
+        if facing < 0.5 {
+            continue;
+        }
+        if best.map_or(true, |(bd, _)| d < bd) {
+            best = Some((d, i));
+        }
+    }
+    best.map(|(_, i)| i)
+}
+
+#[cfg(test)]
+mod aimed_tests {
+    use super::*;
+    fn t(key: &str, cx: usize, cy: usize) -> Target {
+        Target { key: key.to_string(), cx, cy, wall: false, cond: Cond::Always, photo: false }
+    }
+    #[test]
+    fn behind_is_not_aimed_and_front_is() {
+        let east = std::f32::consts::FRAC_PI_2;
+        assert_eq!(aimed(&[t("back", 1, 5)], 1, 0, 2.5, 5.5, east), None);
+        assert_eq!(aimed(&[t("front", 3, 5)], 1, 0, 2.5, 5.5, east), Some(0));
+    }
+}
+
 // E를 눌러 조사 창을 열거나 닫는다. 창이 열려 있으면 닫고, 아니면 대상 키를 연다.
 pub fn toggle(win: &mut Window, key: Option<&str>) {
     if win.open_key.is_some() {

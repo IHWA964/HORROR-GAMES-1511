@@ -78,6 +78,19 @@ pub fn lock_key(p: &Progress) -> &'static str {
     }
 }
 
+// 플레이어의 첫 방향: 1호 문(4,7)을 향한다. 스폰(1,8)에서 칸 단위 방향 (3, -1)이다.
+pub fn spawn_yaw() -> f32 {
+    (3.0f32).atan2(1.0)
+}
+
+// 안내 문구의 [E]와 [Tab]을 현재 키 배치의 이름으로 바꾼다.
+pub fn keyed(km: &crate::keymap::Keymap, t: &str) -> String {
+    use crate::keymap::Action;
+    let name = |a: Action, dflt: &str| km.names.get(a as usize).cloned().unwrap_or_else(|| dflt.to_string());
+    t.replace("[E]", &format!("[{}]", name(Action::Interact, "E")))
+        .replace("[Tab]", &format!("[{}]", name(Action::Phone, "TAB")))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -100,6 +113,20 @@ mod tests {
         v[0] = true;
         assert_eq!(current_house(&v), 1);
         assert_eq!(next_step(&v, &checks, false), Step::Confirm);
+    }
+
+    #[test]
+    fn spawn_faces_first_door() {
+        let f = crate::player::forward(spawn_yaw());
+        let (dx, dz) = (3.0f32, -1.0f32);
+        let n = (dx * dx + dz * dz).sqrt();
+        assert!((f.0 - dx / n).abs() < 1e-4 && (f.1 - dz / n).abs() < 1e-4, "{f:?}");
+    }
+
+    #[test]
+    fn keyed_uses_bindings() {
+        let km = crate::keymap::defaults();
+        assert_eq!(keyed(&km, "[E] 문 열기 · [Tab]"), "[E] 문 열기 · [TAB]");
     }
 
     #[test]
@@ -137,6 +164,9 @@ mod tests {
         let en_add = include_str!("../data/lang/en_v12_first_add.txt");
         let en_txt = include_str!("../data/lang/en.txt");
         for line in text.lines() {
+            if line.starts_with('#') {
+                continue;
+            }
             if let Some(i) = line.find("sub=") {
                 let k: &str = line[i + 4..].split_whitespace().next().unwrap_or("");
                 let pre = format!("{k}=");

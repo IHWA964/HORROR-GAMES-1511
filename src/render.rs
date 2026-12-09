@@ -39,7 +39,7 @@ pub fn draw(
     // 조사 창(열려 있을 때)이나 조사 안내(가까이 있을 때)
     if let Some(k) = s.inspect_win.open_key.as_deref() {
         crate::inspect::draw_window(d, font, &i18n::t(texts, k), s.screen_w, s.screen_h);
-    } else if crate::inspect::nearest(&s.inspect_targets, s.progress.day as u32, s.progress.loops, s.player.x / CELL, s.player.z / CELL).is_some() {
+    } else if crate::inspect::aimed(&s.inspect_targets, s.progress.day as u32, s.progress.loops, s.player.x / CELL, s.player.z / CELL, s.player.yaw).is_some() {
         text::draw(d, font, &i18n::t(texts, "hud.inspect.read"), 20, s.screen_h - 64, 24, Color::WHITE);
     }
     // 맵 전환 덮개: 검게 했다가 밝힌다
@@ -407,7 +407,7 @@ pub fn draw_hud(d: &mut RaylibDrawHandle<'_>, s: &GameState, texts: &Texts, font
     if s.map_id == crate::world::MapId::House {
         let h = crate::objective::current_house(&s.progress.verified);
         let open = h < 4 && crate::objective::hall_door_open(&s.map, h);
-        text::draw(d, font, &i18n::t(texts, crate::objective::hint(&s.progress, open)), 20, 98, 20, Color::new(230, 225, 210, 255));
+        text::draw(d, font, &crate::objective::keyed(&s.keys, &i18n::t(texts, crate::objective::hint(&s.progress, open))), 20, 98, 20, Color::new(230, 225, 210, 255));
     }
     if s.map_id == crate::world::MapId::House {
         draw_checklist(d, s, texts, font); // 체크리스트는 집에서만
@@ -431,20 +431,23 @@ pub fn draw_hud(d: &mut RaylibDrawHandle<'_>, s: &GameState, texts: &Texts, font
         text::draw(d, font, &t, x, sh - 150, 26, Color::WHITE);
     }
 
-    // 아래 왼쪽: 상호작용 안내와 메모.
-    // 안내의 우선순위는 interact::on_interact와 같다: 앞의 문, 앞의 소품, 가까운 머리카락.
+    // 아래 왼쪽: 상호작용 안내. 문 > 조사 > 소품 > 머리카락 순서는 interact::on_interact와 같다.
     let hud_y = sh - 40;
     let note_y = sh - 90;
     if let Some(i) = doors::door_in_front(&s.map, p) {
-        if doors::unlocked(&s.map, &s.progress, i) {
-            let key = if s.map.doors[i].target { "hud.interact.close" } else { "hud.interact.open" };
-            text::draw(d, font, &i18n::t(texts, key), 20, hud_y, 24, Color::WHITE);
-        }
+        let key = if !doors::unlocked(&s.map, &s.progress, i) || (s.map_id == crate::world::MapId::House && doors::day_locked(&s.map, &s.day_data, i)) {
+            crate::objective::lock_key(&s.progress)
+        } else if s.map.doors[i].target {
+            "hud.interact.close"
+        } else {
+            "hud.interact.open"
+        };
+        text::draw(d, font, &crate::objective::keyed(&s.keys, &i18n::t(texts, key)), 20, hud_y, 24, Color::WHITE);
     } else if let Some(k) = prop_hint(s) {
-        text::draw(d, font, &i18n::t(texts, k), 20, hud_y, 24, Color::WHITE);
+        text::draw(d, font, &crate::objective::keyed(&s.keys, &i18n::t(texts, k)), 20, hud_y, 24, Color::WHITE);
     } else if let Some(pi) = interact::nearest_prop(s) {
         if s.map.props[pi].kind == PropKind::Hair {
-            text::draw(d, font, &i18n::t(texts, "hud.interact.pick"), 20, hud_y, 24, Color::WHITE);
+            text::draw(d, font, &crate::objective::keyed(&s.keys, &i18n::t(texts, "hud.interact.pick")), 20, hud_y, 24, Color::WHITE);
         }
     }
 

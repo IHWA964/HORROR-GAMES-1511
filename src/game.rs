@@ -47,6 +47,7 @@ pub struct GameState {
     pub cur_house: usize, // 마지막으로 들어간 집 번호(0이면 아직 없음). 체크리스트 HUD에 쓴다
     pub spill_t: f32, // [WIRE] 컵을 쏟은 뒤 흐른 시간(초). 0이면 쏟지 않음. water_bleed에 쓴다
     pub wipe_hold: f32,   // 얼룩을 누르고 있는 시간(초)
+    pub wipe_focus: Option<(usize, usize)>, // v12_first: 닦기 대상 칸(바뀌면 진행 초기화)
     pub day_data: Option<DayData>,  // 지금 날의 변화 데이터(잠금, 조명 배수 등)
     pub director: Director,         // 연출 엔진 상태(이벤트 발동 기록, 비트, 쉬는 시간)
     pub light_mul: f32,             // 연출 조명 배수(1.0이 기준)
@@ -91,7 +92,7 @@ pub fn new_state(map: Map, cfg: &Config) -> GameState {
     prog.visited[0] = true; // 1호 메시지는 시작할 때 바로 보여준다
     let mut s = GameState {
         map,
-        player: { let mut p = Player::new(sx, sz); p.yaw = std::f32::consts::FRAC_PI_2; p }, // v12_first: 복도 축(동쪽)을 본다
+        player: { let mut p = Player::new(sx, sz); p.yaw = crate::objective::spawn_yaw(); p }, // v12_first: 1호 문 방향
         flashlight_on: true,
         fov: cfg.fov,
         sens: cfg.mouse_sensitivity,
@@ -111,6 +112,7 @@ pub fn new_state(map: Map, cfg: &Config) -> GameState {
         cur_house: 0,
         spill_t: 0.0,
         wipe_hold: 0.0,
+        wipe_focus: None,
         day_data: None,
         director: new_director(),
         light_mul: 1.0,
@@ -193,7 +195,7 @@ pub fn update(s: &mut GameState, rl: &RaylibHandle, dt: f32) {
     phone::update(s, dt);
     if !locked {
         // 얼룩을 누르고 있는 중이면 true. 이 프레임의 왼쪽 클릭은 얼룩 쪽이 쓴다.
-        let stain_busy = if s.phone.open || s.map_id != crate::world::MapId::House { false } else { props::update_wipe(s, rl, dt) }; // 얼룩 닦기는 집에서만
+        crate::interact::sync_wipe_focus(s); let stain_busy = if s.phone.open || s.map_id != crate::world::MapId::House { false } else { props::update_wipe(s, rl, dt) }; // 얼룩 닦기는 집에서만
         if s.phone.open {
             phone::input(s, rl); // 폰이 열려 있으면 입력은 폰이 쓴다
         } else {

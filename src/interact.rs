@@ -67,7 +67,7 @@ pub fn on_interact(s: &mut GameState) -> bool {
         return true;
     }
     // 우선순위: 문(위) > 조사물 > 소품 > 머리카락. 조사물은 문 다음, 소품 앞이다
-    if let Some(i) = crate::inspect::nearest(&s.inspect_targets, s.progress.day as u32, s.progress.loops, s.player.x / CELL, s.player.z / CELL) {
+    if let Some(i) = crate::inspect::aimed(&s.inspect_targets, s.progress.day as u32, s.progress.loops, s.player.x / CELL, s.player.z / CELL, s.player.yaw) {
         let key = s.inspect_targets[i].key.clone();
         crate::inspect::toggle(&mut s.inspect_win, Some(key.as_str()));
         return true;
@@ -83,6 +83,15 @@ pub fn on_interact(s: &mut GameState) -> bool {
         }
     }
     false
+}
+
+// v12_first: 닦기 대상 칸이 바뀌면 진행을 처음부터 다시 잰다.
+pub fn sync_wipe_focus(s: &mut GameState) {
+    let cur = crate::props::target(&s.map, &s.player).filter(|t| t.2 == 's').map(|t| (t.0, t.1));
+    if cur != s.wipe_focus {
+        s.wipe_focus = cur;
+        s.wipe_hold = 0.0;
+    }
 }
 
 // 머리카락 한 올을 집는다. 집은 올은 다음 집에서 한 올 늘어난다.

@@ -85,6 +85,7 @@ fn state_with(map: Map) -> GameState {
         cur_house: 0,
         spill_t: 0.0,
         wipe_hold: 0.0,
+        wipe_focus: None,
         day_data: None,
         director: crate::director::Director::new(Vec::new()),
         light_mul: 1.0,
@@ -1482,8 +1483,22 @@ fn tick_moves_to_next_step() {
 
 #[test]
 fn lock_step_locks_input() {
-    let mut r = sequence::start(sequence::opening().unwrap());
-    sequence::tick(&mut r, 15.0); // 3+4+3+2+3 = 15초 뒤 lock 단계
+    // v12_first: 오프닝 단계를 바꿔도 불변식은 같다. 첫 lock 단계의 시작 시각 전에는 잠기지 않고, 그 시각에 잠긴다.
+    let seq = sequence::opening().unwrap();
+    let mut at = 0.0f32;
+    let mut lock_at = None;
+    for st in &seq.steps {
+        if st.kind == sequence::Kind::Lock {
+            lock_at = Some(at);
+            break;
+        }
+        at += st.secs;
+    }
+    let lock_at = lock_at.expect("오프닝에 lock 단계가 있어야 한다");
+    let mut r = sequence::start(seq);
+    sequence::tick(&mut r, lock_at - 0.5);
+    assert!(!sequence::input_locked(&r), "lock 전에는 잠기지 않는다");
+    sequence::tick(&mut r, 0.6);
     assert!(sequence::input_locked(&r));
 }
 
