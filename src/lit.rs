@@ -131,7 +131,7 @@ pub fn active() -> bool {
 
 // 셰이더를 꺼내 유니폼을 갱신하고 돌려준다. 실패하면 기본 셰이더를 돌려준다.
 pub fn acquire(rl: &mut RaylibHandle, thread: &RaylibThread, s: &GameState, cam: &Camera3D, time: f32, target: (f32, f32)) -> Shader {
-    let _win = (rl.get_render_width() as f32, rl.get_render_height() as f32);
+    let win = (rl.get_render_width() as f32, rl.get_render_height() as f32);
     let taken = SLOT.with(|c| c.borrow_mut().take());
     if let Some(mut sh) = taken {
         if active() {
