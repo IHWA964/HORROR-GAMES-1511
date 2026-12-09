@@ -1,0 +1,11 @@
+; v11_light 그리기 데이터. 줄 형식: 이름 값. ; 뒤는 주석.
+cull 9
+hall_every 4
+hall_off 2
+dead_every 7
+room_every 11
+pool_r 1.6
+max_pools 40
+band_alpha 70
+shadow_alpha 90
+cone_alpha 40

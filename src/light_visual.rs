@@ -5,7 +5,7 @@
 use std::fs;
 
 pub const TINT_PATH: &str = "data/lighting/tints.txt";
-pub const TINT_STRENGTH: f32 = 0.5; // 색온도 세기(0이면 색 없음, 1이면 원색 그대로)
+pub const TINT_STRENGTH: f32 = 0.6; // 색온도 세기(0이면 색 없음, 1이면 원색 그대로)
 pub const CUT_DIM: f32 = 0.35; // 구간이 어두워졌을 때 밝기 배수
 pub const GLINT_MAX: f32 = 0.08; // 물 주변 하이라이트로 더하는 밝기 최대
 
@@ -89,6 +89,16 @@ pub fn cut_dim(cx: usize, t: f32, start: f32, run_s: f32, x_from: usize, x_to: u
     } else {
         1.0
     }
+}
+
+// 광원 웅덩이 감쇠: 광원 중심 거리 d, 반경 r. 가까울수록 1에 가깝고 r 밖은 0이다.
+#[allow(dead_code)]
+pub fn pool_mul(d: f32, r: f32) -> f32 {
+    if r <= 0.0 {
+        return 0.0;
+    }
+    let t = (1.0 - d / r).clamp(0.0, 1.0);
+    t * t
 }
 
 // 물 칸 주변(바로 옆 칸 포함)의 반사 하이라이트. 0~GLINT_MAX 사이를 천천히 출렁인다.

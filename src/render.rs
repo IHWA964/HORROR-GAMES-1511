@@ -363,6 +363,7 @@ pub fn draw_scene(
                 }
             }
         }
+        crate::light_fx::draw(&mut d3, s, time);
     }
 }
 

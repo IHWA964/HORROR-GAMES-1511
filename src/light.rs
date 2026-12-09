@@ -24,7 +24,7 @@ pub fn ambient_for_house(house: usize) -> f32 {
         1 => 0.34,
         2 => 0.26,
         3 => 0.18,
-        4 => 0.09,
+        4 => 0.07,
         _ => 0.22,
     }
 }
@@ -116,7 +116,7 @@ pub fn cell_factor_acc(
     let (fx, fz) = forward(p.yaw);
     let cos = if dist > 0.0001 { (dx * fx + dz * fz) / dist } else { 1.0 };
     let cone = smoothstep(0.80, 0.95, cos); // 약 37도 원뿔 안쪽
-    let falloff = (1.0 - dist / 10.0).clamp(0.0, 1.0);
+    let falloff = (1.0 - dist / 7.0).clamp(0.0, 1.0).powf(1.6);
     (amb + cone * falloff * 1.1 * flicker).clamp(0.0, 1.2)
 }
 

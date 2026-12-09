@@ -43,6 +43,7 @@ mod director_fx; // [DIRECTOR] 연출 효과
 mod ending; // [ENDING] 루프 변화
 mod dread; // [DREAD] 긴장도 곡선과 층 규칙(v9)
 mod light_visual; // [VISUAL] 색온도, 구간 어둠, 물 하이라이트(v9)
+mod light_fx; // v11_light: 빛 웅덩이, 접지 그림자, 문틈 빛, 손전등 원뿔(그리기)
 mod lighting_patterns; // [VISUAL] 깜빡임 패턴 데이터(v9)
 mod visual_fx; // [VISUAL] 가장자리 그림자, 반사, 문 틈(v9)
 mod visual_scene; // [VISUAL] 장면별 공포 값과 예산(v9)
