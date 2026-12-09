@@ -112,9 +112,11 @@ pub fn mark_verified(s: &mut GameState, house: usize) -> Option<Event> {
             steam::unlock("ACH_LOOP_3");
         }
         s.progress.verified[house - 1] = false; // 다시 인증할 수 있게 비운다
-        props::reset_house(s, house); // 쓰레기, 얼룩, 체크리스트를 처음으로
-        reset_to_corridor(s);
-        start_loop_fade(s); // v9: 엔딩 컷이 끝나 검게 남은 화면을 밝힌다
+        s.phone.open = false;
+        crate::game::start_sequence(s, sequence::ending_cut()); // v12_p0: 엔딩 컷이 끝나면 finish_loop가 복도로 돌리고 루프를 잇는다
+        if s.seq.is_none() {
+            finish_loop(s); // 컷을 읽지 못해도 루프가 멈추지 않게 한다
+        }
         return Some(Event::LoopEnd);
     }
     None
@@ -159,6 +161,13 @@ fn start_loop_fade(s: &mut GameState) {
     };
     s.seq = Some(sequence::start(seq));
     s.seq_last = usize::MAX;
+}
+
+// v12_p0: 엔딩 컷이 끝난 뒤(검은 화면) 5호를 처음으로 돌리고 복도로 보낸 다음 밝힌다.
+pub fn finish_loop(s: &mut GameState) {
+    props::reset_house(s, HOUSE_COUNT);
+    reset_to_corridor(s);
+    start_loop_fade(s);
 }
 
 fn reset_to_corridor(s: &mut GameState) {

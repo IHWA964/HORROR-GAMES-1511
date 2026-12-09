@@ -585,10 +585,56 @@ fn progress_house5_verify_starts_loop_and_resets() {
     assert!(ev == Some(Event::LoopEnd), "5호 인증은 루프 시작");
     assert_eq!(s.progress.loops, 1);
     assert!(!s.progress.verified[4], "5호는 다시 인증할 수 있게 비운다");
+    assert!(s.seq.as_ref().is_some_and(|r| r.seq.name == "ending"), "엔딩 컷이 먼저 돈다");
+    progress::finish_loop(&mut s);
     assert!(!s.map.doors[4].target, "복도 끝 문은 닫힌 채로");
     assert!((s.player.x - 73.0).abs() < EPS, "복귀 x");
     assert!((s.player.z - 17.0).abs() < EPS, "복귀 z");
     assert!(!s.phone.open, "폰은 닫힌다");
+}
+
+#[test]
+fn v12_p0_fifth_house_regular_stain_not_blocked() {
+    assert!(!ending::wipe_blocked(5), "5호 일반 얼룩도 닦인다");
+}
+
+#[test]
+fn v12_p0_opening_natural_end_and_skip_release_seq() {
+    let mut r = sequence::start(sequence::opening().unwrap());
+    sequence::tick(&mut r, 40.0);
+    assert!(r.done, "자연 종료");
+    assert!(sequence::current(&r).is_none());
+    assert!(!sequence::input_locked(&r));
+    let mut q = sequence::start(sequence::opening().unwrap());
+    sequence::tick(&mut q, 3.0);
+    assert!(sequence::skip(&mut q), "스킵");
+    assert!(q.done && sequence::current(&q).is_none());
+}
+
+#[test]
+fn v12_p0_fifth_house_floor_photo_ending_then_loop_once() {
+    let mut s = test_state();
+    s.map.doors[4].target = true;
+    for k in [checklist::TRASH, checklist::FLOOR, checklist::WINDOW] {
+        checklist::complete(&mut s.progress.checks[4], k);
+    }
+    assert!(checklist::ready_for_photo(&s.progress.checks[4]), "필수 청소 완료");
+    s.phone.open = true;
+    s.player.x = 0.0;
+    s.player.z = 0.0;
+    assert!(progress::mark_verified(&mut s, 5) == Some(Event::LoopEnd));
+    assert_eq!(s.progress.loops, 1, "인증 한 번에 루프 +1");
+    assert!(s.seq.as_ref().is_some_and(|r| r.seq.name == "ending"), "엔딩 컷");
+    progress::finish_loop(&mut s);
+    assert!(s.seq.as_ref().is_some_and(|r| r.seq.name == "loop_fade"), "복귀 뒤 페이드 인");
+    assert_eq!(s.progress.loops, 1);
+}
+
+#[test]
+fn v12_p0_setpiece_after_chain_is_in_data() {
+    let (ev, errs) = crate::setpiece::load_text(crate::setpiece::DATA_TEXT);
+    assert!(errs.is_empty(), "{errs:?}");
+    assert!(ev.iter().any(|e| e.id == "v10_b5_phone_lag" && e.after.as_deref() == Some("v10_b2_hall_stretch")));
 }
 
 #[test]
@@ -1486,8 +1532,8 @@ mod ending_add_tests {
     }
 
     #[test]
-    fn only_fifth_house_blocks_wipe() {
-        assert!(ending::wipe_blocked(5));
+    fn fifth_house_regular_stain_is_wipeable() {
+        assert!(!ending::wipe_blocked(5));
         for h in 1..=4 {
             assert!(!ending::wipe_blocked(h));
         }

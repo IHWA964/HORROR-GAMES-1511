@@ -215,9 +215,7 @@ pub fn update(s: &mut GameState, rl: &RaylibHandle, dt: f32) {
     if s.map_id == crate::world::MapId::House {
         scare::update(s, dt); // 점프스케어는 집 맵에서만
     }
-    if s.map_id == crate::world::MapId::House {
-        run_director(s, dt); // 집용 연출 규칙은 집 맵에서만
-    }
+    run_director(s, dt); // v12_p0: 세트피스는 복도에서도 돈다. 집 연출 규칙은 run_director 안에서 집 맵만 본다
     update_dread(s, dt);
     update_audio(s, dt);
 }
@@ -251,10 +249,7 @@ fn track_house(s: &mut GameState) {
     if !s.progress.visited[h - 1] {
         s.progress.visited[h - 1] = true;
         messages::on_event(s, Event::EnterHouse(h));
-        // v9: 다섯 번째 집에 처음 들어가면 엔딩 컷을 튼다
-        if h == HOUSE_COUNT {
-            start_sequence(s, sequence::ending_cut());
-        }
+        // v12_p0: 엔딩 컷은 5호 인증 뒤(progress::mark_verified)에 튼다. 들어갈 때 틀지 않는다.
     }
 }
 
@@ -289,6 +284,10 @@ fn run_sequence(s: &mut GameState, rl: &RaylibHandle, dt: f32) {
     let step = if done { None } else { sequence::current(r).cloned() };
     if done {
         cinema::set_cutscene(&mut s.cin, false); // 끝나면 레터박스를 내린다
+        s.setpiece_seq_name = None; // v12_p0: 끝난 시퀀스는 세트피스를 막지 않는다
+        if s.seq.as_ref().is_some_and(|r| r.seq.name == "ending") {
+            crate::progress::finish_loop(s); // v12_p0: 엔딩 컷 끝 → 복도 복귀 → 루프 이어짐
+        }
     }
     // 단계 번호가 바뀌었을 때만 효과를 한 번 낸다
     if let Some(st) = step {
@@ -491,7 +490,9 @@ fn run_director(s: &mut GameState, dt: f32) {
         checks,
     };
     let mut acts: Vec<Action> = Vec::new();
-    director::update(&mut s.director, &ctx, dt, &mut acts);
+    if s.map_id == crate::world::MapId::House {
+        director::update(&mut s.director, &ctx, dt, &mut acts);
+    }
     for a in acts {
         apply_action(s, a);
     }
@@ -503,12 +504,12 @@ fn run_director(s: &mut GameState, dt: f32) {
         clock_min: s.clock_min,
         loops: s.progress.loops,
     };
-    let busy = s.seq.is_some();
+    let busy = s.seq.as_ref().is_some_and(|r| !r.done);
     if let Some(fire) = crate::setpiece::update(&mut s.setpiece, &sp_ctx, dt, busy) {
         apply_setpiece(s, fire, house);
     }
     // v10: 세트피스 시간과 지연 버퍼(B4 거울, B5 폰)를 매 프레임 넘긴다.
-    let active = if s.seq.is_some() { s.setpiece_seq_name.clone() } else { None };
+    let active = if s.seq.as_ref().is_some_and(|r| !r.done) { s.setpiece_seq_name.clone() } else { None };
     crate::setpiece::live_tick(
         &mut s.setpiece_live,
         active.as_deref(),

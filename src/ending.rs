@@ -139,7 +139,8 @@ pub fn light_mul(list: &[Change], loops: u32) -> f32 {
 // 5호(다섯 번째 집)에서는 물 얼룩을 닦을 수 없다(설계서 2장). 물은 신문지 위에서 그대로 번진다.
 // house는 집 번호(1~5). true면 닦기를 막는다. props.rs 얼룩 닦기가 이 값을 본다.
 pub fn wipe_blocked(house: usize) -> bool {
-    house == 5
+    let _ = house; // v12_p0: 5호의 일반 얼룩도 1~4호와 같이 닦는다
+    false
 }
 
 #[cfg(test)]
