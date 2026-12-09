@@ -1,6 +1,7 @@
 // 줄바꿈. 글자 폭을 재서 한 줄의 가로 길이를 넘지 않게 나눈다.
 // 폭은 text.rs의 폰트(UiFont)로 잰다. 폰트 파일이 없을 때만 글자 종류로 어림한다.
 use crate::text::UiFont;
+use raylib::prelude::RaylibFont; // measure_text 메서드를 쓰려면 이 트레이트가 필요하다
 
 // 폰트로 글을 줄로 나눈다. size는 글자 크기, max_w는 줄의 최대 가로(화면 픽셀).
 pub fn wrap(font: &UiFont, text: &str, size: i32, max_w: i32) -> Vec<String> {

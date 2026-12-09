@@ -26,7 +26,7 @@ impl Prop {
 }
 
 // 복도 문(D, 집 입구)과 방 사이 문(I). 열고 닫는 방식은 같고, 잠금 규칙만 다르다.
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, Copy, PartialEq, Debug)]
 pub enum DoorKind {
     Hall,
     Room,

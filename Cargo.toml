@@ -10,6 +10,6 @@ default = []
 steam = ["dep:steamworks"]
 
 [dependencies]
-raylib = "=6.0.0"
+raylib = { version = "=6.0.0", features = ["SUPPORT_IMAGE_GENERATION"] }
 kira = { version = "0.12", features = ["symphonia"] }
 steamworks = { version = "0.13.1", optional = true }
