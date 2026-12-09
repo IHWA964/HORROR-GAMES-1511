@@ -1,2 +1,2 @@
-lit_debug=0
+lit_debug=6
 world_mode=0
