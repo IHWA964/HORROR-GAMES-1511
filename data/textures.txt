@@ -1,0 +1,16 @@
+# v13_assets: 파일 이름(assets/textures/<이름>_color.jpg) -> 표면 종류. 종류: wall / floor / hall / none(아직 연결 안 함)
+Wallpaper001A wall
+Wallpaper002A wall
+Plaster003 wall
+Bricks059 none
+Concrete034 hall
+Concrete035 hall
+Tiles074 floor
+Tiles087 floor
+Wood051 floor
+Wood060 floor
+Metal034 none
+Rust001 none
+Rust003 none
+Fabric026 none
+Fabric045 none

@@ -43,6 +43,7 @@ mod steam;
 mod text;
 mod textures; // [TEXTURE] 절차적 텍스처
 mod tex_extra; // v11_tex: 질감 변주 버퍼
+mod photo_tex; // v13_assets: CC0 사진 텍스처(로파이 변환)
 mod days; // [DAYS] 날짜별 변화
 mod director; // [DIRECTOR] 연출 엔진
 mod access; // [접근성] 점프스케어와 깜빡임 옵션
