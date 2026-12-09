@@ -1,4 +1,5 @@
 mod audio;
+mod autoshot; // [autoshot] 자동 촬영 모드(v11). 인자가 있을 때만 쓴다
 mod camera_shake;
 mod cinema; // [CINEMA] 영화 같은 카메라 연출 한 곳(v9)
 mod cinema_ease;
@@ -68,6 +69,8 @@ mod phone_wrap; // [PHONE] 줄바꿈
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tests_autoshot; // [autoshot] 인자와 목록 파싱 테스트(v11)
+#[cfg(test)]
 mod tests_visual; // [VISUAL] 연출 조명 테스트(v9)
 #[cfg(test)]
 mod tests_wire_world; // [wire_world] 전환과 조사 데이터 테스트(v10)
@@ -89,6 +92,11 @@ const MAX_FRAME_DT: f32 = 0.1;
 
 fn main() {
     crashlog::install(); // 패닉 시 crash.log 기록. 가장 먼저 건다
+    // 자동 촬영 모드(v11): 인자가 없으면 아래 세 줄은 아무 일도 하지 않는다
+    let argv: Vec<String> = std::env::args().collect();
+    if let Some(ash) = autoshot::parse_args(&argv) {
+        std::process::exit(autoshot::run(&ash));
+    }
     let mut cfg = config::load(config::PATH);
     let mut texts = i18n::load(&cfg.language);
     if cfg!(debug_assertions) {
