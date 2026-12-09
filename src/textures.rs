@@ -119,6 +119,7 @@ fn put_on_cube(
         .map_err(|e| format!("모델 만들기 실패: {e:?}"))?;
     // materials_mut()은 WeakMaterial 슬라이스를 준다. 0번 머티리얼의 알베도 칸에 텍스처 핸들을 넣는다.
     model.materials_mut()[0].set_material_texture(MaterialMapIndex::MATERIAL_MAP_ALBEDO, &tex);
+    crate::lit::apply_material(&mut model, rl, thread); // v13_lightshader: 모델 머티리얼에 라이팅 셰이더
     keep.push(tex); // 텍스처는 keep이 쥔다. 여기서 해제하지 않는다.
     Ok(model)
 }
