@@ -17,7 +17,7 @@ use crate::map::{CELL, HOUSE_COLS};
 
 pub const DATA_PATH: &str = "data/decor/rooms.txt";
 // 프레임당 그리기 예산. 큐브, 선, 구 하나가 1을 쓴다. 다 쓰면 나머지는 이번 프레임에 그리지 않는다.
-pub const MAX_CUBES: usize = 1400;
+pub const MAX_CUBES: usize = 2200;
 // 플레이어에서 이 칸 거리 밖의 장식은 그리지 않는다(플레이어와 가까운 집만 그린다).
 pub const NEAR_CELLS: f32 = 12.0;
 
@@ -49,6 +49,30 @@ pub enum Kind {
     Mailbox,
     Extinguisher,
     ExitLight,
+    Toilet,
+    Basin,
+    Washer,
+    Rack,
+    Towel,
+    Bottle,
+    Basket,
+    Trash,
+    Fridge,
+    Cabinet,
+    Powerstrip,
+    Cable,
+    Noodle,
+    Mug,
+    Newspaper,
+    Calendar,
+    Bookshelf,
+    Remote,
+    Parcel,
+    Umbrella,
+    Plant,
+    Blind,
+    Frame,
+    Wardrobe,
 }
 
 pub struct Room {
@@ -183,6 +207,30 @@ fn kind_of(s: &str) -> Option<Kind> {
         "mailbox" => Kind::Mailbox,
         "extinguisher" => Kind::Extinguisher,
         "exitlight" => Kind::ExitLight,
+        "toilet" => Kind::Toilet,
+        "basin" => Kind::Basin,
+        "washer" => Kind::Washer,
+        "rack" => Kind::Rack,
+        "towel" => Kind::Towel,
+        "bottle" => Kind::Bottle,
+        "basket" => Kind::Basket,
+        "trash" => Kind::Trash,
+        "fridge" => Kind::Fridge,
+        "cabinet" => Kind::Cabinet,
+        "powerstrip" => Kind::Powerstrip,
+        "cable" => Kind::Cable,
+        "noodle" => Kind::Noodle,
+        "mug" => Kind::Mug,
+        "newspaper" => Kind::Newspaper,
+        "calendar" => Kind::Calendar,
+        "bookshelf" => Kind::Bookshelf,
+        "remote" => Kind::Remote,
+        "parcel" => Kind::Parcel,
+        "umbrella" => Kind::Umbrella,
+        "plant" => Kind::Plant,
+        "blind" => Kind::Blind,
+        "frame" => Kind::Frame,
+        "wardrobe" => Kind::Wardrobe,
         _ => return None,
     })
 }
@@ -364,6 +412,7 @@ fn draw_item<D: RaylibDraw3D>(d3: &mut D, b: &mut usize, it: &Item, c: Color, f:
             cube(d3, b, x, mid, z, w, h, dz, c);
             cube(d3, b, x, y0 + h + 0.03, z, w * 0.5, 0.06, dz * 0.5, dark);
         }
+        Kind::Toilet | Kind::Basin | Kind::Washer | Kind::Rack | Kind::Towel | Kind::Bottle | Kind::Basket | Kind::Trash | Kind::Fridge | Kind::Cabinet | Kind::Powerstrip | Kind::Cable | Kind::Noodle | Kind::Mug | Kind::Newspaper | Kind::Calendar | Kind::Bookshelf | Kind::Remote | Kind::Parcel | Kind::Umbrella | Kind::Plant | Kind::Blind | Kind::Frame | Kind::Wardrobe => crate::decor_props::draw_extra(d3, b, it, c, f),
         Kind::ExitLight => {
             // 비상구 표시등: 약한 녹색 구 하나
             if *b > 0 {

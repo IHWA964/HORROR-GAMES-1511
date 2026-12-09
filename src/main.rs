@@ -16,6 +16,9 @@ mod crashlog; // [QC] 크래시 기록(crash.log)
 mod checklist;
 mod config;
 mod decor;
+mod decor_props;
+#[cfg(test)]
+mod decor_tests;
 mod doors;
 mod game;
 mod i18n;
