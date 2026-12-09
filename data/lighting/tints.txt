@@ -1,0 +1,8 @@
+; 방별 색온도 데이터 v1. 줄 형식: house=집번호 rgb=RRGGBB
+; house 0은 복도, 1~5는 집 번호. 적지 않은 집은 색 없음(흰색)이다. ; 뒤는 주석.
+house=0 rgb=d8e4d0
+house=1 rgb=ffd7a0
+house=2 rgb=e8e8f0
+house=3 rgb=f0e6d8
+house=4 rgb=c8e0ff
+house=5 rgb=a0ffa0

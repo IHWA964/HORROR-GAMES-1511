@@ -1,0 +1,253 @@
+// 폰 앱 그리기: 앱 목록, 의뢰 이력, 후기, 공지, 윤서 채팅, 사진첩, 체크리스트, 인증샷 목록.
+// 글은 전부 키로 가져오고, 긴 글은 phone_wrap::wrap으로 줄을 나눈다.
+// 앱 안의 글 줄은 스크롤(phone.scroll)만큼 위로 올라간다. 목록, 뒤로 칸, 선택지, 상태 문구는 움직이지 않는다.
+#![allow(dead_code)]
+
+use raylib::prelude::*;
+
+use crate::checklist;
+use crate::game::GameState;
+use crate::i18n::{self, Texts};
+use crate::phone::{self, PHONE_H, PHONE_W};
+use crate::phone_chat;
+use crate::phone_rules::{self, App, APPS};
+use crate::phone_wrap;
+use crate::text::{self, UiFont};
+
+const LINE: i32 = 24; // 본문 한 줄의 높이(픽셀)
+const BODY: i32 = 18; // 본문 글자 크기
+const PAD: i32 = 12; // 안쪽 여백
+const TOP: i32 = 52; // 앱 안 글이 시작하는 높이(폰 위쪽부터)
+const BOTTOM: i32 = 96; // 아래쪽 칸(뒤로, 상태 문구)이 차지하는 높이
+
+const HEAD_COL: Color = Color::new(255, 240, 200, 255);
+const SENDER_COL: Color = Color::new(170, 200, 230, 255);
+const DIM_COL: Color = Color::new(180, 180, 180, 255);
+const SOFT_COL: Color = Color::new(230, 230, 240, 255);
+
+type Lines = Vec<(String, Color)>;
+
+// 폰 그리기 진입점. 폰이 닫혀 있으면 아무것도 그리지 않는다.
+pub fn draw(d: &mut RaylibDrawHandle<'_>, s: &GameState, texts: &Texts, font: &UiFont) {
+    if !s.phone.open {
+        return;
+    }
+    let (x0, y0) = phone::frame_origin(s.screen_w, s.screen_h);
+    d.draw_rectangle(x0, y0, PHONE_W, PHONE_H, Color::new(0, 0, 0, 40));
+    d.draw_rectangle_lines(x0, y0, PHONE_W, PHONE_H, Color::new(220, 220, 220, 200));
+    draw_battery(d, s, texts, font, x0, y0);
+    match s.phone.app {
+        None => draw_list(d, s, texts, font, x0, y0),
+        Some(app) => {
+            draw_back(d, texts, font, x0, y0);
+            draw_app(d, s, app, texts, font, x0, y0);
+        }
+    }
+    // 상태 문구(셔터 문구 등). 목록에서도 보인다.
+    if let Some(k) = s.phone.status.current() {
+        text::draw(d, font, &i18n::t(texts, k), x0 + PAD, y0 + PHONE_H - 84, 20, HEAD_COL);
+    }
+}
+
+// 배터리 칸(오른쪽 위). 낮으면 경고 문구를 왼쪽에 쓴다.
+fn draw_battery(d: &mut RaylibDrawHandle<'_>, s: &GameState, texts: &Texts, font: &UiFont, x0: i32, y0: i32) {
+    let frame = Color::new(220, 220, 220, 200);
+    let bx = x0 + PHONE_W - 62;
+    let by = y0 + 14;
+    d.draw_rectangle_lines(bx, by, 44, 18, frame);
+    let fill = (40.0 * s.phone.battery) as i32;
+    let col = if s.phone.battery < 0.2 {
+        Color::new(255, 120, 120, 230)
+    } else {
+        Color::new(200, 230, 200, 230)
+    };
+    d.draw_rectangle(bx + 2, by + 2, fill, 14, col);
+    if s.phone.battery < 0.2 {
+        let warn = Color::new(255, 120, 120, 255);
+        text::draw(d, font, &i18n::t(texts, "phone.battery.low"), x0 + PAD, y0 + 12, 18, warn);
+    }
+}
+
+// 앱 목록: 앱 칸 일곱 개. 날짜 조건에 안 맞는 앱은 흐리게 그리고 열리지 않는다.
+fn draw_list(d: &mut RaylibDrawHandle<'_>, s: &GameState, texts: &Texts, font: &UiFont, x0: i32, y0: i32) {
+    text::draw(d, font, &i18n::t(texts, "app.list.client"), x0 + PAD, y0 + 14, 20, Color::WHITE);
+    let day = phone::day_of(s);
+    for (i, app) in APPS.iter().enumerate() {
+        let (rx, ry, rw, rh) = phone::list_row_rect(x0, y0, i);
+        let shown = phone_rules::app_visible(*app, day);
+        let bg = if shown { Color::new(255, 255, 255, 40) } else { Color::new(255, 255, 255, 12) };
+        d.draw_rectangle(rx, ry, rw, rh, bg);
+        d.draw_rectangle_lines(rx, ry, rw, rh, Color::new(220, 220, 220, 120));
+        let col = if shown { Color::WHITE } else { Color::new(160, 160, 160, 160) };
+        let label = format!("{}  {}", i + 1, i18n::t(texts, app.name_key()));
+        text::draw(d, font, &label, rx + 10, ry + 10, 20, col);
+    }
+}
+
+// 뒤로 칸(앱 안에서만)
+fn draw_back(d: &mut RaylibDrawHandle<'_>, texts: &Texts, font: &UiFont, x0: i32, y0: i32) {
+    let (rx, ry, rw, rh) = phone::back_rect(x0, y0);
+    d.draw_rectangle_lines(rx, ry, rw, rh, Color::new(220, 220, 220, 160));
+    text::draw(d, font, &i18n::t(texts, "phone.app.back"), rx + 8, ry + 6, 18, Color::WHITE);
+}
+
+// 앱 안 그림. 글 줄을 모두 만든 뒤 스크롤만큼 올려서, 보이는 범위 안 줄만 그린다.
+fn draw_app(d: &mut RaylibDrawHandle<'_>, s: &GameState, app: App, texts: &Texts, font: &UiFont, x0: i32, y0: i32) {
+    let day = phone::day_of(s);
+    let loops = s.progress.loops;
+    let wrap_w = PHONE_W - PAD * 2;
+    let mut lines: Lines = Vec::new();
+    match app {
+        App::Client => client_lines(texts, day, loops, font, wrap_w, &mut lines),
+        App::Review => review_lines(texts, day, loops, font, wrap_w, &mut lines),
+        App::Notice => notice_lines(texts, day, loops, font, wrap_w, &mut lines),
+        App::Chat => chat_lines(s, texts, day, loops, font, wrap_w, &mut lines),
+        App::Album => album_lines(s, texts, day, font, wrap_w, &mut lines),
+        App::Checklist => checklist_lines(s, texts, font, wrap_w, &mut lines),
+        App::Camera => camera_lines(s, texts, font, wrap_w, &mut lines),
+    }
+    let top = y0 + TOP;
+    let bottom = y0 + PHONE_H - BOTTOM;
+    let mut y = top - s.phone.scroll as i32;
+    for (line, col) in &lines {
+        if y >= top - LINE && y < bottom {
+            text::draw(d, font, line, x0 + PAD, y, BODY, *col);
+        }
+        y += LINE;
+    }
+    if app == App::Chat && phone_chat::choice_visible(&s.phone.chat, day) {
+        draw_choices(d, texts, font, x0, y0);
+    }
+}
+
+// 채팅 선택지 두 칸(예, 아니오). 답하면 사라진다.
+fn draw_choices(d: &mut RaylibDrawHandle<'_>, texts: &Texts, font: &UiFont, x0: i32, y0: i32) {
+    for (i, key) in phone_chat::CHOICE_KEYS.iter().enumerate() {
+        let (rx, ry, rw, rh) = phone::choice_rect(x0, y0, i);
+        d.draw_rectangle_lines(rx, ry, rw, rh, Color::new(220, 220, 220, 160));
+        text::draw(d, font, &i18n::t(texts, key), rx + 8, ry + 5, 18, Color::WHITE);
+    }
+}
+
+// 글 한 덩어리를 줄로 나눠 넣는다. 덩어리 뒤에 빈 줄 하나를 둔다.
+fn push_text(out: &mut Lines, font: &UiFont, texts: &Texts, key: &str, width: i32, col: Color) {
+    let body = i18n::t(texts, key);
+    for line in phone_wrap::wrap(font, &body, BODY, width) {
+        out.push((line, col));
+    }
+    out.push((String::new(), col));
+}
+
+// 제목 한 줄
+fn push_head(out: &mut Lines, texts: &Texts, key: &str) {
+    out.push((i18n::t(texts, key), HEAD_COL));
+}
+
+// 날짜 머리글 "[N일차]"
+fn push_day(out: &mut Lines, texts: &Texts, day: usize) {
+    let label = i18n::t(texts, "app.time.day").replace("{day}", &day.to_string());
+    out.push((format!("[{label}]"), DIM_COL));
+}
+
+// 의뢰 이력: 날짜 머리글 아래에 그 날 메시지를 적힌 순서로 쓴다.
+// 루프 조건 메시지는 맨 아래에 붙는다. 루프 3회 이후 발신은 관리실이다.
+fn client_lines(texts: &Texts, day: usize, loops: u32, font: &UiFont, w: i32, out: &mut Lines) {
+    push_head(out, texts, "app.client.title");
+    for d in 1..=day {
+        push_day(out, texts, d);
+        for key in phone_rules::day_keys(phone_rules::CLIENT_RULES, d) {
+            out.push((format!("{}:", i18n::t(texts, "msg.sender.client")), SENDER_COL));
+            push_text(out, font, texts, key, w, Color::WHITE);
+        }
+    }
+    for key in phone_rules::loop_keys(phone_rules::CLIENT_RULES, loops) {
+        let sender = if loops >= 3 { "msg.sender.office" } else { "msg.sender.client" };
+        out.push((format!("{}:", i18n::t(texts, sender)), SENDER_COL));
+        push_text(out, font, texts, key, w, Color::WHITE);
+    }
+}
+
+// 후기: 날짜 조건(집 후기, 익명 후기)과 루프 조건(문이 두 개)
+fn review_lines(texts: &Texts, day: usize, loops: u32, font: &UiFont, w: i32, out: &mut Lines) {
+    push_head(out, texts, "app.review.title");
+    if day < 2 {
+        push_text(out, font, texts, "app.empty.none", w, Color::WHITE);
+        return;
+    }
+    for d in 1..=day {
+        for key in phone_rules::day_keys(phone_rules::REVIEW_RULES, d) {
+            push_text(out, font, texts, key, w, Color::WHITE);
+        }
+    }
+    for key in phone_rules::loop_keys(phone_rules::REVIEW_RULES, loops) {
+        push_text(out, font, texts, key, w, Color::WHITE);
+    }
+}
+
+// 건물 공지(관리실): 날짜별 공지와 루프 조건 공지
+fn notice_lines(texts: &Texts, day: usize, loops: u32, font: &UiFont, w: i32, out: &mut Lines) {
+    push_head(out, texts, "app.notice.title");
+    for d in 1..=day {
+        for key in phone_rules::day_keys(phone_rules::NOTICE_RULES, d) {
+            push_text(out, font, texts, key, w, Color::WHITE);
+        }
+    }
+    for key in phone_rules::loop_keys(phone_rules::NOTICE_RULES, loops) {
+        push_text(out, font, texts, key, w, Color::WHITE);
+    }
+}
+
+// 윤서 채팅: 3일차부터. 선택지 칸은 draw_app 뒤에 따로 그린다.
+fn chat_lines(s: &GameState, texts: &Texts, day: usize, loops: u32, font: &UiFont, w: i32, out: &mut Lines) {
+    push_head(out, texts, "app.chat.title");
+    if day < 3 {
+        push_text(out, font, texts, "app.empty.none", w, Color::WHITE);
+        return;
+    }
+    for key in phone_chat::lines(&s.phone.chat, day, loops) {
+        push_text(out, font, texts, key, w, SOFT_COL);
+    }
+}
+
+// 사진첩: 찍은 사진(집 번호와 시각), 같은 집 사진의 자동 메모
+fn album_lines(s: &GameState, texts: &Texts, day: usize, font: &UiFont, w: i32, out: &mut Lines) {
+    push_head(out, texts, "app.album.title");
+    if s.phone.shots.is_empty() {
+        push_text(out, font, texts, "app.album.empty", w, Color::WHITE);
+        return;
+    }
+    let houses: Vec<usize> = s.phone.shots.iter().map(|sh| sh.house).collect();
+    push_text(out, font, texts, "app.album.hint", w, Color::WHITE);
+    for sh in s.phone.shots.iter().rev() {
+        out.push((format!("#{}  {}", sh.house, sh.clock), Color::WHITE));
+    }
+    out.push((String::new(), Color::WHITE));
+    for key in phone_rules::album_note_keys(&houses, day) {
+        push_text(out, font, texts, key, w, SOFT_COL);
+    }
+    push_text(out, font, texts, "app.album.compare", w, DIM_COL);
+}
+
+// 인증샷 앱: 찍은 목록과 안내. 셔터는 마우스 왼쪽 클릭(phone.rs).
+fn camera_lines(s: &GameState, texts: &Texts, font: &UiFont, w: i32, out: &mut Lines) {
+    push_head(out, texts, "phone.button.photo");
+    for sh in s.phone.shots.iter().rev() {
+        out.push((format!("#{}  {}", sh.house, sh.clock), Color::WHITE));
+    }
+    push_text(out, font, texts, "app.album.hint", w, DIM_COL);
+}
+
+// 체크리스트: 지금 집의 여덟 항목([x] 완료, [ ] 남음)
+fn checklist_lines(s: &GameState, texts: &Texts, font: &UiFont, w: i32, out: &mut Lines) {
+    push_head(out, texts, "chk.title");
+    let idx = s.cur_house.saturating_sub(1).min(4);
+    let list = &s.progress.checks[idx];
+    for (i, key) in checklist::KEYS.iter().enumerate() {
+        let mark = if list[i] { "[x] " } else { "[ ] " };
+        let line = format!("{}{}", mark, i18n::t(texts, key));
+        for part in phone_wrap::wrap(font, &line, BODY, w) {
+            out.push((part, Color::WHITE));
+        }
+    }
+    push_text(out, font, texts, "chk.optional.hint", w, DIM_COL);
+}

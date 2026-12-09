@@ -1,0 +1,9 @@
+; 3일차: 3호 청소. 욕실-거실 문(19,4)을 잠근다(확인용 잠금, 연출 칸).
+day 3
+set 18 5 .
+set 21 5 .
+water 20 2 0.75
+hair 21 4 3
+lock 19 4 1
+light 0.6
+req chk.trash,chk.floor,chk.window,chk.photo

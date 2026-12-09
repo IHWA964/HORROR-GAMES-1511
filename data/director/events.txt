@@ -1,0 +1,28 @@
+# 연출 이벤트 목록. 한 줄에 이벤트 하나. key=value 를 공백으로 나눈다. 값 안에 공백은 쓰지 않는다.
+# 조건 키: id(필수) house=1~5|any  day=1~5|any  cell=cx,cy|any  time=HH:MM-HH:MM|any
+#          check=이름:0|1 (trash floor window photo sink bed shoes mirror)  need=비트  no=비트
+# 비트 이름: hair_seen lamp_dim fridge_stop hint_shown
+# 동작 키 do= 는 ;로 이어 쓴다: sfx:이름 | light:배수0~1:초 | screen:flash|shake|vignette | flag:비트 | text:director.키
+# 이벤트는 게임 한 번에 한 번만 나온다. 연출 하나 뒤에는 25초 쉰다. 한 번에 하나만 나온다.
+# 모두 저강도 이상 현상이다. 큰 소리나 점프스케어는 여기 두지 않는다(scare.rs가 맡는다).
+
+id=d1_hint_quiet day=1 house=any time=09:05-09:15 no=hint_shown do=flag:hint_shown;text:director.d1.hint
+id=d1_room_tone_lower day=1 house=1 time=09:20-10:30 do=sfx:room_hum_lower
+id=d1_hair_quiet day=1 house=1 check=trash:1 time=09:30-11:00 do=flag:hair_seen;text:director.d1.hair
+id=d2_lamp_dim day=2 house=2 time=09:30-11:30 do=light:0.85:3;flag:lamp_dim
+id=d2_fridge_silence day=2 house=2 time=10:00-12:00 do=sfx:silence_cut;flag:fridge_stop
+id=d2_pulse_after_silence day=2 house=2 need=fridge_stop time=10:00-12:00 do=sfx:pulse_low
+id=d2_drip_far day=2 house=any time=09:00-18:00 do=sfx:drip_far
+id=d3_hall_flicker day=3 house=any time=09:00-18:00 do=light:0.6:0.4
+id=d3_knock_far day=3 house=3 need=lamp_dim time=10:00-12:00 do=sfx:knock_far;text:director.d3.knock
+id=d3_mirror_no_one day=3 house=3 cell=18,2 do=sfx:silence_cut;text:director.d3.mirror
+id=d4_hair_rustle day=4 house=4 check=floor:1 do=sfx:hair_rustle
+id=d4_quiet_room day=4 house=4 time=11:00-13:00 do=sfx:silence_cut;light:0.0:1.5
+id=d5_hall_hum day=5 house=any do=sfx:hall_hum;light:0.7:4
+id=d5_door_far day=5 house=any time=09:00-18:00 do=sfx:door_far;text:director.d5.door
+id=d5_phone_note day=5 house=any do=text:director.d5.phone
+# v9 ending: 옆집 TV 잡음(벽 너머 먹먹한 소리). 3일차와 4일차 저녁에 한 번씩.
+id=d3_tv_far day=3 house=any time=19:00-21:00 do=sfx:tv_far
+id=d4_tv_far day=4 house=any time=19:00-21:00 do=sfx:tv_far
+# v9 ending: 복도 끝 문 앞 칸(36,8)에서 무음으로 걸음 소리가 끊긴다(설계서 1장).
+id=d5_end_front_silence day=5 house=any cell=36,8 do=sfx:silence_cut

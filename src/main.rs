@@ -1,0 +1,379 @@
+mod audio;
+mod camera_shake;
+mod cinema; // [CINEMA] 영화 같은 카메라 연출 한 곳(v9)
+mod cinema_ease;
+mod cinema_params;
+mod cinema_motion;
+mod cinema_gaze;
+mod cinema_glance;
+mod cinema_fov;
+mod cinema_phone;
+mod cinema_letterbox;
+mod sequence; // [SEQ] 장면 시퀀스 엔진(v9)
+mod checklist;
+mod config;
+mod decor;
+mod doors;
+mod game;
+mod i18n;
+mod interact;
+mod light;
+mod map;
+mod menu;
+mod messages;
+mod phone;
+mod player;
+mod postfx;
+mod progress;
+mod props;
+mod render;
+mod save;
+mod scare;
+mod settings_menu;
+mod steam;
+mod text;
+mod textures; // [TEXTURE] 절차적 텍스처
+mod days; // [DAYS] 날짜별 변화
+mod director; // [DIRECTOR] 연출 엔진
+mod access; // [접근성] 점프스케어와 깜빡임 옵션
+mod director_fx; // [DIRECTOR] 연출 효과
+mod ending; // [ENDING] 루프 변화
+mod dread; // [DREAD] 긴장도 곡선과 층 규칙(v9)
+mod light_visual; // [VISUAL] 색온도, 구간 어둠, 물 하이라이트(v9)
+mod lighting_patterns; // [VISUAL] 깜빡임 패턴 데이터(v9)
+mod visual_fx; // [VISUAL] 가장자리 그림자, 반사, 문 틈(v9)
+mod visual_scene; // [VISUAL] 장면별 공포 값과 예산(v9)
+mod phone_apps; // [PHONE] 앱 그리기
+mod phone_chat; // [PHONE] 윤서 채팅
+mod phone_rules; // [PHONE] 앱 규칙
+mod phone_wrap; // [PHONE] 줄바꿈
+#[cfg(test)]
+mod tests;
+#[cfg(test)]
+mod tests_visual; // [VISUAL] 연출 조명 테스트(v9)
+
+use raylib::prelude::*;
+
+use camera_shake::Shake;
+use config::Config;
+use game::GameState;
+use menu::Screen;
+use settings_menu::Outcome;
+
+// 한 프레임의 최대 시간(초). 창 끌기나 렉이 걸려도 플레이어가 벽을 통과하지 않게 한다.
+const MAX_FRAME_DT: f32 = 0.1;
+
+fn main() {
+    let mut cfg = config::load(config::PATH);
+    let mut texts = i18n::load(&cfg.language);
+    if cfg!(debug_assertions) {
+        i18n::check_missing_keys(); // 개발용: 빠진 ko 키를 콘솔에 출력
+    }
+    let _ = steam::init(); // 스팀 기능이 꺼져 있으면 아무 일도 하지 않는다
+
+    let (mut rl, thread) = raylib::init()
+        .size(cfg.width, cfg.height)
+        .title(&i18n::t(&texts, "window.title"))
+        .build();
+    rl.set_target_fps(60);
+    rl.set_exit_key(None); // ESC는 일시정지와 뒤로 가기에 쓴다. 기본 종료 키를 끈다.
+    rl.enable_cursor(); // 시작은 메뉴이므로 커서를 보인다
+
+    let mut font = text::load(&mut rl, &thread, &texts);
+    let mut fx = postfx::new(&mut rl, &thread, cfg.retro, cfg.width, cfg.height)
+        .unwrap_or_else(|e| panic!("후처리 준비 실패: {e}"));
+    // [TEXTURE] 절차적 텍스처 준비. 실패하면 None이고, 그리기는 단색 큐브로 대체된다.
+    let mut assets = match textures::Assets::new(&mut rl, &thread, cfg.retro) {
+        Ok(a) => Some(a),
+        Err(e) => {
+            eprintln!("경고: 텍스처 준비 실패, 단색 큐브로 그립니다: {e}");
+            None
+        }
+    };
+
+    // 헤드폰 안내: 처음 한 번만 보여주고, 보여준 순간 headphone_seen=1을 저장한다
+    let mut headphone_open = !cfg.headphone_seen;
+    if headphone_open {
+        cfg.headphone_seen = true;
+        config::save_setting("headphone_seen", "1");
+    }
+
+    let mut screen = Screen::Menu;
+    let mut state: Option<GameState> = None;
+    let mut cursor = 0usize;
+    let mut settings_cursor = 0usize;
+    let mut settings_back = Screen::Menu;
+    let mut cursor_locked = false;
+    let mut time = 0.0f32;
+    let mut walk_phase = 0.0f32;
+    let mut walk_amount = 0.0f32;
+    let mut shake = Shake::default();
+
+    while !rl.window_should_close() {
+        steam::run_callbacks(); // 매 프레임: 스팀 알림 처리(스팀이 꺼져 있으면 아무 일도 없다)
+
+        let has_save = save::exists();
+        let frame_dt = rl.get_frame_time().min(MAX_FRAME_DT);
+        // 일시정지와 메뉴에서는 게임 시간이 멈춘다
+        let dt = if screen == Screen::Playing { frame_dt } else { 0.0 };
+        time += dt;
+        let sw = cfg.width;
+        let sh = cfg.height;
+
+        // 커서: 플레이 중에만 잠근다
+        let want_lock = screen == Screen::Playing;
+        if want_lock != cursor_locked {
+            if want_lock {
+                rl.disable_cursor();
+            } else {
+                rl.enable_cursor();
+            }
+            cursor_locked = want_lock;
+        }
+
+        // 헤드폰 안내가 떠 있으면 Enter, Esc, 클릭으로 닫는다. 이 프레임의 다른 입력은 받지 않는다.
+        let mut input_free = true;
+        if headphone_open {
+            input_free = false;
+            if rl.is_mouse_button_pressed(MouseButton::MOUSE_BUTTON_LEFT)
+                || rl.is_key_pressed(KeyboardKey::KEY_ENTER)
+                || rl.is_key_pressed(KeyboardKey::KEY_ESCAPE)
+            {
+                headphone_open = false;
+            }
+        }
+
+        match screen {
+            Screen::Menu => {
+                if input_free {
+                    let enabled = [true, has_save, true, true];
+                    if let Some(i) = menu::pick(&rl, sw, &mut cursor, &enabled) {
+                        match i {
+                            menu::MAIN_START => {
+                                // 새 게임은 기존 save.txt를 지우지 않고 save_prev.txt로 옮겨 둔다
+                                if save::exists() {
+                                    let _ = std::fs::rename(save::PATH, "save_prev.txt");
+                                }
+                                let mut g = new_game(&cfg);
+                                game::begin_opening(&mut g); // 새 게임: 오프닝 시퀀스
+                                if let Some(a) = g.audio.as_mut() {
+                                    a.play_notify(); // 첫 의뢰 메시지 알림
+                                }
+                                state = Some(g);
+                                cursor = 0;
+                                screen = Screen::Playing;
+                            }
+                            menu::MAIN_CONTINUE => {
+                                state = Some(load_game(&cfg));
+                                cursor = 0;
+                                screen = Screen::Playing;
+                            }
+                            menu::MAIN_SETTINGS => {
+                                settings_back = Screen::Menu;
+                                settings_cursor = 0;
+                                screen = Screen::Settings;
+                            }
+                            _ => break, // 종료
+                        }
+                    }
+                }
+            }
+            Screen::Playing => {
+                if input_free && rl.is_key_pressed(KeyboardKey::KEY_ESCAPE) {
+                    cursor = 0;
+                    screen = Screen::Paused;
+                } else if let Some(s) = state.as_mut() {
+                    s.sens = cfg.mouse_sensitivity;
+                    let before = progress_mark(s);
+                    let p0 = (s.player.x, s.player.z);
+                    let yaw0 = s.player.yaw;
+                    s.clock_s = time; // v9: 연출 시각은 main의 time과 같은 값
+                    game::update(s, &rl, dt);
+                    let moved = ((s.player.x - p0.0).powi(2) + (s.player.z - p0.1).powi(2)).sqrt();
+                    camera_shake::advance(&mut walk_phase, &mut walk_amount, moved, dt);
+                    // 영화 연출: 걸음, 숨, 시선 보조, 문과 폰 연출 값을 매 프레임 갱신한다
+                    let turning = (s.player.yaw - yaw0).abs() > 0.0005;
+                    let ev = game::event_offset(s);
+                    cinema::update(&mut s.cin, dt, time, walk_phase, walk_amount, moved > 0.0, turning, s.player.yaw, ev);
+                    shake = if cfg.camera_shake {
+                        camera_shake::shake(walk_phase, walk_amount, time)
+                    } else {
+                        Shake::default()
+                    };
+                    shake = shake_add(shake, director_fx::shake_extra(s.screen_fx, time));
+                    if cfg.camera_shake {
+                        shake = shake_add(shake, cinema_shake(&s.cin)); // v9: 연출 흔들림도 카메라 흔들림 설정을 따른다
+                    }
+                    check_achievements(s);
+                    // 인증 성공(또는 루프 완료) 때 저장한다
+                    if progress_mark(s) != before {
+                        save_state(s);
+                    }
+                }
+            }
+            Screen::Paused => {
+                if input_free {
+                    if rl.is_key_pressed(KeyboardKey::KEY_ESCAPE) {
+                        screen = Screen::Playing;
+                    } else if let Some(i) = menu::pick(&rl, sw, &mut cursor, &[true; 4]) {
+                        match i {
+                            menu::PAUSE_RESUME => screen = Screen::Playing,
+                            menu::PAUSE_SETTINGS => {
+                                settings_back = Screen::Paused;
+                                settings_cursor = 0;
+                                screen = Screen::Settings;
+                            }
+                            menu::PAUSE_TO_MENU => {
+                                if let Some(s) = state.as_ref() {
+                                    save_state(s);
+                                }
+                                state = None;
+                                cursor = 0;
+                                screen = Screen::Menu;
+                            }
+                            _ => break, // 종료(아래 마지막 저장)
+                        }
+                    }
+                }
+            }
+            Screen::Settings => {
+                if input_free {
+                    match settings_menu::update(&rl, sw, &mut settings_cursor, &mut cfg) {
+                        Outcome::Stay => {}
+                        Outcome::Back => screen = settings_back,
+                        Outcome::RetroChanged => {
+                            // 레트로가 바뀌면 렌더 텍스처를 새 크기로 만든다. 이전 것은 대입 때 해제된다.
+                            match postfx::new(&mut rl, &thread, cfg.retro, cfg.width, cfg.height) {
+                                Ok(n) => fx = n,
+                                Err(e) => eprintln!("경고: 레트로 효과 전환 실패: {e}"),
+                            }
+                            // [TEXTURE] 텍스처 필터도 새 설정에 맞춰 다시 만든다
+                            assets = textures::Assets::new(&mut rl, &thread, cfg.retro).ok();
+                        }
+                        Outcome::LanguageChanged => {
+                            texts = i18n::load(&cfg.language);
+                            font = text::load(&mut rl, &thread, &texts); // 글자 목록 다시 만들기
+                        }
+                    }
+                }
+            }
+        }
+
+        let mut d = rl.begin_drawing(&thread);
+        match state.as_ref() {
+            Some(s) => {
+                render::draw(&mut d, &thread, &mut fx, s, &texts, &font, time, &shake, assets.as_ref());
+                if screen != Screen::Menu {
+                    scare::draw_overlay(&mut d, s);
+                    director_fx::draw_screen(&mut d, s.screen_fx, s.screen_w, s.screen_h, s.access);
+                }
+            }
+            None => d.clear_background(Color::BLACK),
+        }
+        match screen {
+            Screen::Menu => menu::draw_main(&mut d, sw, &texts, &font, cursor, has_save),
+            Screen::Playing => {}
+            Screen::Paused => menu::draw_pause(&mut d, sw, sh, &texts, &font, cursor),
+            Screen::Settings => {
+                settings_menu::draw(&mut d, sw, sh, &cfg, settings_cursor, &texts, &font)
+            }
+        }
+        if headphone_open {
+            menu::draw_notice(&mut d, sw, sh, &texts, &font);
+        }
+    }
+
+    // 창을 닫거나 종료할 때 마지막으로 저장한다
+    if let Some(s) = state.as_ref() {
+        save_state(s);
+    }
+}
+
+// 새 게임은 1일차 맵으로 시작한다
+fn new_game(cfg: &Config) -> GameState {
+    new_game_day(cfg, 1)
+}
+
+// n일차 맵으로 새 상태를 만든다(날짜 변화 적용). 맵 파일이 없으면 패닉(맵 로드와 같은 규칙).
+fn new_game_day(cfg: &Config, n: usize) -> GameState {
+    let (m, d) = days::build_day_map(&cfg.map_path, n).unwrap_or_else(|e| panic!("날짜 맵 로드 실패: {e}"));
+    let mut s = game::new_state(m, cfg);
+    s.day_data = Some(d);
+    s
+}
+
+// 이어하기: save.txt를 읽는다. 저장된 날 번호로 맵을 먼저 만든 뒤 세이브 값을 얹는다.
+// 없으면 새 게임. 깨졌으면 save_broken.txt로 옮겨 두고 새 게임으로 시작한다.
+fn load_game(cfg: &Config) -> GameState {
+    let data = match save::read() {
+        Ok(Some(d)) => d,
+        Ok(None) => return new_game(cfg),
+        Err(e) => {
+            eprintln!("경고: 세이브를 무시하고 새 게임으로 시작합니다: {e}");
+            set_broken_save();
+            return new_game(cfg);
+        }
+    };
+    let mut s = new_game_day(cfg, data.day as usize);
+    if let Err(e) = save::apply(&mut s, &data) {
+        eprintln!("경고: 세이브를 적용하지 못해 새 게임으로 시작합니다: {e}");
+        set_broken_save();
+        s = new_game(cfg);
+    }
+    s
+}
+
+// 깨진 세이브를 지우지 않고 옆으로 옮긴다(진행을 되살릴 수 있게). 옮기지 못해도 게임은 계속된다.
+fn set_broken_save() {
+    let _ = std::fs::rename(save::PATH, "save_broken.txt");
+}
+
+fn save_state(s: &GameState) {
+    if let Err(e) = save::write(s) {
+        eprintln!("경고: 저장 실패: {e}");
+    }
+}
+
+// 인증 상태가 바뀌었는지 보려고 쓰는 값(검증된 집 수, 루프 횟수)
+fn progress_mark(s: &GameState) -> (usize, u32) {
+    (s.progress.verified.iter().filter(|v| **v).count(), s.progress.loops)
+}
+
+// 업적 조건 확인(매 프레임). 같은 업적은 steam::unlock이 한 번만 올린다.
+// 인증, 정산, 거울, 빈 사진, 루프 업적은 각 파일에서 바로 건다(progress.rs, phone.rs, scare는 여기서 본다).
+fn check_achievements(s: &GameState) {
+    let p = &s.player;
+    if map::house_at_pos(p.x, p.z) == Some(5) {
+        steam::unlock("ACH_FIFTH_DOOR");
+    }
+    if s.scare.used[1] {
+        steam::unlock("ACH_MIRROR");
+    }
+    if s.wipe_attempts >= 2 {
+        steam::unlock("ACH_WIPE_STOP");
+    }
+    if s.progress.day >= 3 {
+        steam::unlock("ACH_DAY_3");
+    }
+    let all_picked = (1..=4).all(|h| progress::hair_count(&s.progress, h, s.hair_base[h - 1]) == 0);
+    if all_picked {
+        steam::unlock("ACH_HAIR_ALL");
+    }
+}
+
+
+
+// 두 흔들림 값을 더한다(카메라 흔들림 + 연출 흔들림)
+fn shake_add(a: Shake, b: Shake) -> Shake {
+    Shake { lift: a.lift + b.lift, yaw: a.yaw + b.yaw, pitch: a.pitch + b.pitch, roll: a.roll + b.roll }
+}
+
+// 영화 연출의 흔들림과 시선 값을 카메라 흔들림 값으로 바꾼다(시선 값은 yaw, pitch에 더한다). v9.
+fn cinema_shake(c: &cinema::Cinema) -> Shake {
+    Shake {
+        lift: c.out_shake.lift,
+        yaw: c.out_shake.yaw + c.out_yaw,
+        pitch: c.out_shake.pitch + c.out_pitch,
+        roll: c.out_shake.roll,
+    }
+}

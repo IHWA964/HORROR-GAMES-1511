@@ -1,0 +1,47 @@
+; 영화 연출 값. 한 줄에 이름=값. ;로 시작하면 주석.
+; 이름은 코드에서 그대로 부른다. 없으면 코드의 기본값을 쓴다.
+; 모든 흔들림 값은 접근성 흔들림 줄이기일 때 access.reduce_scale(0~1)을 곱한다.
+
+; 접근성: 흔들림 줄이기일 때 흔들림 배수 (0이면 흔들림 0)
+access.reduce_scale=0.3
+
+; 1. 걸음 흔들림과 숨 (cinema_motion.rs)
+motion.breath_period=4.2
+motion.breath_pitch=0.004
+motion.still_pitch=0.0025
+motion.still_lift=0.006
+motion.still_yaw=0.0018
+motion.still_ramp_s=2.0
+motion.tense_bob_lift=0.012
+motion.tense_bob_yaw=0.0025
+motion.gasp_hz=1.1
+motion.gasp_lift=0.004
+
+; 2. 시선 유도 (cinema_gaze.rs)
+gaze.assist_strength=0.35
+gaze.assist_k=0.08
+gaze.assist_max=0.012
+gaze.door_bow=0.03
+gaze.door_follow_k=0.3
+gaze.door_follow_max=0.05
+
+; 3. FOV 연출 (cinema_fov.rs)
+fov.tension_zoom=2.0
+fov.silence_narrow=4.0
+fov.dizzy_period=9.0
+fov.dizzy_amp=0.6
+
+; 4. 강제 응시 (cinema_glance.rs), 초 단위
+glance.in_s=0.9
+glance.hold_s=0.9
+glance.out_s=1.2
+
+; 5. 폰 (cinema_phone.rs)
+phone.look_down=0.20
+phone.flash_s=0.25
+phone.flash_max=0.7
+phone.hand_shake=0.01
+phone.hand_hz=9.0
+
+; 6. 레터박스 (cinema_letterbox.rs), 화면 높이 비율
+letterbox.bar_frac=0.11

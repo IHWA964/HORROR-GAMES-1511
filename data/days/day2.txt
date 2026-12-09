@@ -1,0 +1,8 @@
+; 2일차: 2호 청소. 1호 재방문 확인용. 2호 바닥의 쓰레기 한 개와 얼룩 한 개를 치운다.
+day 2
+set 13 1 .
+set 12 4 .
+water 12 2 0.5
+hair 13 4 2
+light 0.85
+req chk.trash,chk.floor,chk.window,chk.photo

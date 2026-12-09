@@ -1,0 +1,5 @@
+target/
+*.log
+save.txt
+save_broken.txt
+settings.txt

@@ -1,0 +1,17 @@
+# 루프 변화 목록. 한 줄이 변화 하나. loop=N 은 N번째 루프부터 적용하며, 이후 루프에도 계속 적용된다(누적).
+# kind=text  key=문구 키 (값은 쓰지 않는다)
+# kind=water value=물 단계 증가(상한 1단계, src/ending.rs가 자른다)
+# kind=silence value=무음 구간 늘림(초)
+# kind=light value=조명 배수 (0.2~1.0으로 자른다)
+# 엔딩의 핵심(끝 문 너머는 같은 집, 청소는 끝나지 않음)은 여기서 바꾸지 않는다.
+loop=1 kind=text key=ending.loop1.line
+loop=1 kind=light value=1.0
+loop=2 kind=text key=ending.loop2.line
+loop=2 kind=text key=ending.loop2.sign
+loop=3 kind=text key=ending.loop3.line
+loop=3 kind=text key=msg.client.loop3.1
+loop=3 kind=silence value=1.0
+loop=4 kind=text key=ending.loop4.line
+loop=4 kind=water value=1
+loop=4 kind=silence value=2.0
+loop=4 kind=light value=0.95

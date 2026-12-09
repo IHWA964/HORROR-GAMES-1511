@@ -1,0 +1,32 @@
+name: check
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Show versions
+        shell: pwsh
+        run: |
+          rustc --version
+          cargo --version
+          cmake --version
+      - name: cargo check
+        shell: pwsh
+        run: |
+          cargo check --all-targets --color never 2>&1 | Tee-Object -FilePath check.log
+          exit $LASTEXITCODE
+      - name: cargo test
+        if: always()
+        shell: pwsh
+        run: |
+          cargo test --color never 2>&1 | Tee-Object -FilePath test.log
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: logs
+          path: "*.log"

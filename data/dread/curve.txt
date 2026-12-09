@@ -1,0 +1,28 @@
+# 긴장도(dread) 곡선 데이터. 줄 형식: 종류 키 값. '#' 줄은 설명이다.
+# day N 값       : N일차 기본값 (1~5)
+# house N 값     : N호 더하는 값 (1~5, 복도는 0)
+# time 분 값     : 게임 시계 분(540=09:00, 1320=22:00)과 더하는 값. 사이는 직선으로 잇는다
+# sfx 이름 값    : 효과음이 나면 긴장도에 더하는 값
+day 1 0.10
+day 2 0.30
+day 3 0.50
+day 4 0.65
+day 5 0.85
+house 1 0.00
+house 2 0.05
+house 3 0.10
+house 4 0.15
+house 5 0.20
+time 540 0.00
+time 900 0.03
+time 1080 0.08
+time 1200 0.12
+time 1320 0.16
+sfx hall_hum 0.05
+sfx knock_far 0.08
+sfx door_far 0.06
+sfx hair_rustle 0.04
+sfx pulse_low 0.04
+sfx drip_far 0.03
+sfx room_hum_lower 0.02
+sfx silence_cut 0.00

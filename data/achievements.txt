@@ -1,0 +1,14 @@
+; 업적 목록. 한 줄 = 업적 하나.
+; 형식: ID|숨김(1=스포일러 숨김, 0=보임)|영어 이름|한국어 이름|영어 설명|한국어 설명|해금 시점
+; ID는 코드의 steam::unlock("ID") 호출 이름과 같다.
+; Steamworks 파트너 사이트의 업적 설정에 같은 API 이름으로 등록해야 한다(파트너 사이트 등록은 출시 전 작업).
+; 영어/한국어 이름과 설명은 파트너 사이트 20개 언어 중 en, ko만 여기서 정한다. 나머지는 출시 전 번역.
+ACH_FIRST_VERIFY|0|First Verification|첫 인증|Your first photo of the cup. It counts.|컵이 사진에 찍혔다. 첫 인증이다.|1호에서 물 컵이 보이는 인증샷 성공 (progress.rs mark_verified, house=1)
+ACH_WIPE_STOP|0|Please Don't Clean That|그건 치우지 마세요|You tried to clean it twice. The client noticed.|두 번 닦으려 했다. 의뢰인이 알았다.|물 컵에 닦기 시도 2회 (main.rs check_achievements, wipe_attempts>=2)
+ACH_PAID|0|Payment Received|정산 도착|The payment arrived. Thank you for your work.|정산이 도착했다. 수고하셨습니다.|4호 인증 성공 후 정산 (progress.rs mark_verified, house=4)
+ACH_DAY_3|0|Day Three|3일차|Three days of cleaning. The cup is still there.|청소를 사흘 했다. 컵은 아직 거기 있다.|3일차 진입 (main.rs check_achievements, day>=3)
+ACH_MIRROR|1|Someone in the Mirror|거울 속 사람|Something stood in the bathroom mirror.|욕실 거울에 누군가 서 있었다.|3호 욕실 거울 실루엣 스케어 발생 (scare.used[1])
+ACH_EMPTY_SHOT|1|Nothing in the Photo|아무것도 안 찍힌 사진|The photo came out, and there was no cup in it.|찍힌 사진에 컵이 없다.|집 안에서 물 컵이 보이지 않는 상태로 인증샷 (phone.rs take_shot)
+ACH_HAIR_ALL|1|Every Hair|머리카락 전부|Every single hair is gone. The floor looks like before.|머리카락을 전부 주웠다. 바닥은 전과 같아 보인다.|1~4호 머리카락 전부 줍기 (main.rs check_achievements)
+ACH_LOOP_3|1|The Same House, Three Times|같은 집 세 번|The fifth house, verified three times. It still hasn't ended.|다섯 번째 집을 세 번 인증했다. 아직 끝나지 않았다.|다섯 번째 집 인증 3회 (progress.rs mark_verified, loops>=3)
+ACH_FIFTH_DOOR|1|Beyond the Door|문 너머|The door at the end opened. It's the same house.|복도 끝 문이 열렸다. 같은 집이다.|복도 끝 문 너머 다섯 번째 집 진입 (main.rs check_achievements, house 5)

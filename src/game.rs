@@ -1,0 +1,430 @@
+use raylib::prelude::*;
+
+use crate::access::{self, Access};
+use crate::cinema::{self, Cinema};
+use crate::dread;
+use crate::cinema_gaze;
+use crate::sequence::{self, Runner};
+use crate::audio::spatial::{Audio, Env};
+use crate::config::Config;
+use crate::days::DayData;
+use crate::director::{self, Action, Ctx, Director, ScreenFx};
+use crate::director_fx;
+use crate::doors;
+use crate::interact::{self, NEAR_PROP_DIST};
+use crate::map::{self, Map, CELL, HOUSE_COUNT, PropKind};
+use crate::messages::{self, Feed};
+use crate::phone::{self, Phone};
+use crate::player::{self, Player};
+use crate::progress::{Event, Progress};
+use crate::props::{self, Home};
+use crate::scare::{self, Scare};
+
+pub const CLOCK_START_MIN: f32 = 9.0 * 60.0; // 게임 안 시계는 09:00에서 시작
+pub const CLOCK_MIN_PER_SEC: f32 = 1.0; // 실제 1초 = 게임 1분
+pub const HALL_CENTER_Z: f32 = 9.0 * CELL + CELL * 0.5; // 복도 가운데 줄(cy 9)의 z
+
+// 게임의 모든 상태를 이 구조체 한 곳에 모은다.
+pub struct GameState {
+    pub map: Map,
+    pub player: Player,
+    pub flashlight_on: bool,
+    pub fov: f32,
+    pub sens: f32,
+    pub screen_w: i32,
+    pub screen_h: i32,
+    pub audio: Option<Audio>,
+    pub progress: Progress,
+    pub hair_base: [i32; HOUSE_COUNT], // 맵에 적힌 집별 기본 머리카락 수
+    pub phone: Phone,
+    pub client_msgs: Feed, // 의뢰인 메시지 창
+    pub toast: Feed,       // 행동 대사, 결말 문구
+    pub wipe_attempts: u32,
+    pub clock_min: f32, // 게임 안 시각(분)
+    pub scare: Scare,   // 점프스케어 3회 상태
+    pub water_sfx: [bool; HOUSE_COUNT], // 집마다 물소리를 한 번 냈는지
+    pub home: Home,     // 처음 맵에 놓인 쓰레기와 얼룩 자리
+    pub cur_house: usize, // 마지막으로 들어간 집 번호(0이면 아직 없음). 체크리스트 HUD에 쓴다
+    pub wipe_hold: f32,   // 얼룩을 누르고 있는 시간(초)
+    pub day_data: Option<DayData>,  // 지금 날의 변화 데이터(잠금, 조명 배수 등)
+    pub director: Director,         // 연출 엔진 상태(이벤트 발동 기록, 비트, 쉬는 시간)
+    pub light_mul: f32,             // 연출 조명 배수(1.0이 기준)
+    pub light_secs: f32,            // 조명 배수가 남은 시간(초)
+    pub screen_fx: Option<(ScreenFx, f32)>, // 화면 효과와 남은 시간(초)
+    pub access: Access,             // 접근성 옵션(점프스케어 약화, 깜빡임 줄이기)
+    pub cin: Cinema,                // v9: 영화 연출 상태(흔들림, 시선, FOV, 레터박스)
+    pub seq: Option<Runner>,        // v9: 지금 재생 중인 장면 시퀀스
+    pub seq_last: usize,            // v9: 마지막으로 효과를 낸 단계 번호(처음은 usize::MAX)
+    pub clock_s: f32,               // v9: 플레이 시간(초). 연출 시각으로 쓴다
+    pub dread: f32,                 // v9: 긴장도 0~1(소리와 화면이 함께 읽는다)
+    pub dread_curve: dread::Curve,  // v9: 긴장도 곡선 데이터(data/dread/curve.txt)
+}
+
+pub fn new_state(map: Map, cfg: &Config) -> GameState {
+    let (sx, sz) = map.spawn;
+    let mut hair_base = [0i32; HOUSE_COUNT];
+    for pr in &map.props {
+        if pr.kind == PropKind::Hair {
+            hair_base[pr.house() - 1] = pr.amount as i32;
+        }
+    }
+    let home = props::scan_home(&map);
+    let mut prog = Progress::new();
+    prog.visited[0] = true; // 1호 메시지는 시작할 때 바로 보여준다
+    let mut s = GameState {
+        map,
+        player: Player::new(sx, sz),
+        flashlight_on: true,
+        fov: cfg.fov,
+        sens: cfg.mouse_sensitivity,
+        screen_w: cfg.width,
+        screen_h: cfg.height,
+        audio: Audio::new(),
+        progress: prog,
+        hair_base,
+        phone: Phone::new(),
+        client_msgs: Feed::new(),
+        toast: Feed::new(),
+        wipe_attempts: 0,
+        clock_min: CLOCK_START_MIN,
+        scare: Scare::new(),
+        water_sfx: [false; HOUSE_COUNT],
+        home,
+        cur_house: 0,
+        wipe_hold: 0.0,
+        day_data: None,
+        director: new_director(),
+        light_mul: 1.0,
+        light_secs: 0.0,
+        screen_fx: None,
+        access: Access::from_config(cfg.reduce_scare, cfg.reduce_flicker),
+        cin: cinema::load(cfg.reduce_motion, cfg.cinema_letterbox),
+        seq: None,
+        seq_last: usize::MAX,
+        clock_s: 0.0,
+        dread: 0.0,
+        dread_curve: dread::load_curve(),
+    };
+    s.client_msgs.push("msg.client.house1.1", messages::CLIENT_SECS);
+    s
+}
+
+pub fn update(s: &mut GameState, rl: &RaylibHandle, dt: f32) {
+    s.clock_min += dt * CLOCK_MIN_PER_SEC;
+
+    // v9: 장면 시퀀스 재생과 건너뛰기. 잠금 단계면 아래 입력을 모두 막는다.
+    run_sequence(s, rl, dt);
+    let locked = s.seq.as_ref().is_some_and(sequence::input_locked);
+
+    if !locked && rl.is_key_pressed(KeyboardKey::KEY_F) {
+        s.flashlight_on = !s.flashlight_on;
+    }
+    if !locked && rl.is_key_pressed(KeyboardKey::KEY_TAB) {
+        phone::toggle(s);
+    }
+
+    let before = (s.player.x, s.player.z);
+    if !locked {
+        player::update(&mut s.player, &s.map, rl, dt, s.sens);
+    }
+    let moved = ((s.player.x - before.0).powi(2) + (s.player.z - before.1).powi(2)).sqrt();
+    if let Some(a) = s.audio.as_mut() {
+        a.on_walk(moved);
+    }
+    check_water_sound(s);
+
+    phone::update(s, dt);
+    if !locked {
+        // 얼룩을 누르고 있는 중이면 true. 이 프레임의 왼쪽 클릭은 얼룩 쪽이 쓴다.
+        let stain_busy = if s.phone.open { false } else { props::update_wipe(s, rl, dt) };
+        if s.phone.open {
+            phone::input(s, rl); // 폰이 열려 있으면 입력은 폰이 쓴다
+        } else {
+            // 같은 프레임의 E와 클릭은 한 번만 쓴다. E가 문이나 소품이나 머리카락을 쓰면 클릭은 무시한다.
+            let used_by_key = rl.is_key_pressed(KeyboardKey::KEY_E) && interact::on_interact(s);
+            if !used_by_key && !stain_busy && rl.is_mouse_button_pressed(MouseButton::MOUSE_BUTTON_LEFT) {
+                interact::on_wipe(s);
+            }
+        }
+    }
+
+    doors::update(&mut s.map, dt);
+    s.client_msgs.tick(dt);
+    s.toast.tick(dt);
+    track_house(s);
+    scare::update(s, dt);
+    run_director(s, dt);
+    update_dread(s, dt);
+    update_audio(s, dt);
+}
+
+// 물 컵에 처음 가까이 가면 집마다 물소리를 한 번 낸다(파일이 없으면 조용히 넘어간다)
+fn check_water_sound(s: &mut GameState) {
+    let (px, pz) = (s.player.x, s.player.z);
+    for pr in s.map.props.iter() {
+        if pr.kind != PropKind::Water {
+            continue;
+        }
+        let wx = pr.cx as f32 * CELL + CELL * 0.5;
+        let wz = pr.cy as f32 * CELL + CELL * 0.5;
+        let dist = ((wx - px).powi(2) + (wz - pz).powi(2)).sqrt();
+        let h = pr.house();
+        if dist <= NEAR_PROP_DIST && !s.water_sfx[h - 1] {
+            s.water_sfx[h - 1] = true;
+            if let Some(a) = s.audio.as_mut() {
+                a.play_water();
+            }
+        }
+    }
+}
+
+// 집에 들어가 있으면 현재 집을 기록하고, 처음 들어간 집이면 그 집의 의뢰 메시지를 낸다
+fn track_house(s: &mut GameState) {
+    let Some(h) = map::house_at_pos(s.player.x, s.player.z) else {
+        return;
+    };
+    s.cur_house = h;
+    if !s.progress.visited[h - 1] {
+        s.progress.visited[h - 1] = true;
+        messages::on_event(s, Event::EnterHouse(h));
+        // v9: 다섯 번째 집에 처음 들어가면 엔딩 컷을 튼다
+        if h == HOUSE_COUNT {
+            start_sequence(s, sequence::ending_cut());
+        }
+    }
+}
+
+// v9: 시퀀스를 시작한다. 파일을 못 읽으면 콘솔에 남기고 그냥 넘어간다. 시작하면 레터박스 목표를 컷신으로 바꾼다.
+pub fn start_sequence(s: &mut GameState, q: Result<sequence::Seq, String>) {
+    match q {
+        Ok(seq) => {
+            s.seq = Some(sequence::start(seq));
+            s.seq_last = usize::MAX;
+            cinema::set_cutscene(&mut s.cin, true);
+        }
+        Err(e) => eprintln!("경고: 장면 시퀀스를 읽지 못했습니다: {e}"),
+    }
+}
+
+// v9: 새 게임의 오프닝 시퀀스
+pub fn begin_opening(s: &mut GameState) {
+    start_sequence(s, sequence::opening());
+}
+
+// v9: 시퀀스 한 프레임. 건너뛰기 키(Space), 시간 흐름, 단계가 바뀐 순간의 효과(소리, 자막, 응시).
+fn run_sequence(s: &mut GameState, rl: &RaylibHandle, dt: f32) {
+    let Some(r) = s.seq.as_mut() else {
+        return;
+    };
+    if rl.is_key_pressed(KeyboardKey::KEY_SPACE) {
+        sequence::skip(r);
+    }
+    sequence::tick(r, dt);
+    let done = r.done;
+    let idx = r.idx;
+    let step = if done { None } else { sequence::current(r).cloned() };
+    if done {
+        cinema::set_cutscene(&mut s.cin, false); // 끝나면 레터박스를 내린다
+    }
+    // 단계 번호가 바뀌었을 때만 효과를 한 번 낸다
+    if let Some(st) = step {
+        if idx != s.seq_last {
+            s.seq_last = idx;
+            apply_step(s, &st);
+        }
+    }
+}
+
+// v9: 단계 하나의 효과. 소리, 자막(날 번호 붙이기), 응시 방향.
+fn apply_step(s: &mut GameState, st: &sequence::Step) {
+    if let Some(name) = st.sound.as_deref() {
+        play_seq_sound(s, name);
+    }
+    if let Some(sub) = st.sub.as_deref() {
+        // 날 자막 키는 끝에 날 번호를 붙인다(seq.day.note.1 ~ 5)
+        let key = if sub == concat!("seq.", "day.note") {
+            format!("{}.{}", sub, s.progress.day)
+        } else {
+            sub.to_string()
+        };
+        s.toast.push(&key, st.secs);
+    }
+    if let Some(g) = st.gaze.as_deref() {
+        let pitch = gaze_pitch(g);
+        let yaw = match gaze_point(s, g) {
+            Some((x, z)) => cinema_gaze::yaw_delta_to(s.player.x, s.player.z, s.player.yaw, x, z),
+            None => 0.0,
+        };
+        cinema::start_glance(&mut s.cin, s.clock_s, yaw, pitch);
+    }
+}
+
+// v9: 시퀀스 소리 이름을 소리 함수에 붙인다. 두 가지는 여기서, 나머지는 director_fx에 맡긴다.
+fn play_seq_sound(s: &mut GameState, name: &str) {
+    let paid = s.progress.paid;
+    if let Some(a) = s.audio.as_mut() {
+        match name {
+            "notify" => a.play_notify(),
+            "door" => a.play_door_kind(false, true),
+            _ => director_fx::play_sfx(a, name, paid, 0.0),
+        }
+    }
+}
+
+// v9: 응시 대상 이름의 세계 좌표(x, z). 위치가 없는 대상(바닥, 폰, 열쇠)은 None.
+fn gaze_point(s: &GameState, name: &str) -> Option<(f32, f32)> {
+    match name {
+        "hall_end" => Some((36.0 * CELL + CELL * 0.5, HALL_CENTER_Z)),
+        "door_end" => s.map.doors.get(4).map(|d| door_center(d.cx, d.cy)),
+        "door" => doors::door_in_front(&s.map, &s.player)
+            .map(|i| door_center(s.map.doors[i].cx, s.map.doors[i].cy)),
+        "cup" => s
+            .map
+            .props
+            .iter()
+            .find(|pr| pr.kind == PropKind::Water)
+            .map(|pr| (pr.cx as f32 * CELL + CELL * 0.5, pr.cy as f32 * CELL + CELL * 0.5)),
+        _ => None,
+    }
+}
+
+// v9: 응시 대상의 위아래 각(rad). 바닥과 폰과 열쇠는 아래를 본다.
+fn gaze_pitch(name: &str) -> f32 {
+    match name {
+        "floor" => -0.8,
+        "phone" => -0.35,
+        "key" => -0.2,
+        "cup" => -0.3,
+        _ => 0.0,
+    }
+}
+
+fn door_center(cx: usize, cy: usize) -> (f32, f32) {
+    (cx as f32 * CELL + CELL * 0.5, cy as f32 * CELL + CELL * 0.5)
+}
+
+// v9: 영화 연출이 보는 이벤트 쪽 위치(목표 - 플레이어). 응시 대상이 없으면 None.
+pub fn event_offset(s: &GameState) -> Option<(f32, f32)> {
+    let name = s.seq.as_ref().and_then(sequence::gaze_target)?;
+    let (x, z) = gaze_point(s, name)?;
+    Some((x - s.player.x, z - s.player.z))
+}
+
+// v9: 긴장도를 매 프레임 목표 쪽으로 움직인다. 무음 구간이면 조금씩 오른다.
+fn update_dread(s: &mut GameState, dt: f32) {
+    let house = map::house_at_pos(s.player.x, s.player.z).unwrap_or(0);
+    let target = dread::target_dread(&s.dread_curve, s.progress.day as usize, house, s.clock_min);
+    let in_silence = s.cin.silence_t > 0.0;
+    s.dread = dread::step_dread(s.dread, target, dt, in_silence);
+}
+
+// 룸톤과 복도 맥박에 필요한 상황 값을 넘긴다. 바닥 종류도 여기서 정한다.
+fn update_audio(s: &mut GameState, dt: f32) {
+    let in_hall = map::house_at_pos(s.player.x, s.player.z).is_none();
+    let max_h = s.progress.visited.iter().rposition(|&v| v).map_or(1, |i| i + 1);
+    let env = Env {
+        in_corridor: in_hall,
+        corridor_dist: (s.player.z - HALL_CENTER_Z).abs(),
+        water_level: ((max_h - 1) as f32 / 4.0 + crate::progress::water_level_extra(&s.progress)).min(1.0), // v9 ending: 루프 물 단계
+    };
+    if let Some(a) = s.audio.as_mut() {
+        a.set_floor(director_fx::floor_of(!in_hall));
+        a.set_dread(s.dread, false); // v9: 긴장도를 소리에 넘긴다
+        a.update(dt, &env);
+    }
+}
+
+// 연출 이벤트 파일을 읽어 연출 상태를 만든다. 줄 오류는 콘솔에 남기고 나머지는 그대로 쓴다.
+fn new_director() -> Director {
+    let (events, errs) = director::load_text(include_str!("../data/director/events.txt"));
+    for e in &errs {
+        eprintln!("경고: 연출 줄 오류: {e}");
+    }
+    Director::new(events)
+}
+
+// 조명 배수 = 날 파일의 light 값 x 연출 조명 배수(깜빡임 줄이기 적용). 그리기 쪽(render.rs)이 칸 밝기에 곱한다.
+pub fn light_scale(s: &GameState) -> f32 {
+    let day = s.day_data.as_ref().map_or(1.0, |d| d.light);
+    let ending = crate::ending::light_mul(crate::ending::all(), s.progress.loops); // 루프 변화 배수
+    day * access::light_mul(s.light_mul, s.access.reduce_flicker) * ending
+}
+
+// 매 프레임: 조명과 화면 효과의 남은 시간을 줄이고, 연출 조건을 보고, 발동한 동작을 처리한다.
+fn run_director(s: &mut GameState, dt: f32) {
+    if s.light_secs > 0.0 {
+        s.light_secs -= dt;
+        if s.light_secs <= 0.0 {
+            s.light_mul = 1.0;
+        }
+    }
+    // v9: 무음 긴장은 천천히 내려간다(약 4초)
+    s.cin.silence_t = crate::cinema_ease::approach(s.cin.silence_t, 0.0, dt, 0.25);
+    let fx_done = match s.screen_fx.as_mut() {
+        Some((_, t)) => {
+            *t -= dt;
+            *t <= 0.0
+        }
+        None => false,
+    };
+    if fx_done {
+        s.screen_fx = None;
+    }
+
+    // 지금 집(복도면 0)과 그 집의 체크리스트 비트
+    let house = map::house_at_pos(s.player.x, s.player.z).unwrap_or(0);
+    let mut checks: u32 = 0;
+    if house >= 1 {
+        for (i, on) in s.progress.checks[house - 1].iter().enumerate() {
+            if *on {
+                checks |= 1 << i;
+            }
+        }
+    }
+    let ctx = Ctx {
+        house,
+        day: s.progress.day as usize,
+        cell: map::cell_of(s.player.x, s.player.z),
+        clock_min: s.clock_min,
+        checks,
+    };
+    let mut acts: Vec<Action> = Vec::new();
+    director::update(&mut s.director, &ctx, dt, &mut acts);
+    for a in acts {
+        apply_action(s, a);
+    }
+}
+
+// 연출 동작 하나를 실제 처리로 넘긴다.
+fn apply_action(s: &mut GameState, a: Action) {
+    match a {
+        Action::Sfx(name) => {
+            s.dread = dread::kick(&s.dread_curve, s.dread, &name); // v9: 효과음이 긴장도를 올린다
+            if name == "silence_cut" {
+                s.cin.silence_t = 1.0; // v9: 무음이 시작하면 긴장 연출을 올린다
+            }
+            play_sfx(s, &name)
+        }
+        Action::Light { mul, secs } => {
+            s.light_mul = mul;
+            s.light_secs = secs;
+            // 깜빡임 소리는 옵션이 꺼져 있고 배수가 많이 내려갈 때만 낸다
+            if access::flicker_sound(mul, s.access.reduce_flicker) {
+                if let Some(au) = s.audio.as_mut() {
+                    au.play_flicker();
+                }
+            }
+        }
+        Action::Screen(fx) => s.screen_fx = Some((fx, director_fx::FX_SECS)),
+        Action::Text(key) => s.toast.push(&key, 3.0),
+        Action::SetFlag(_) => {} // 비트는 엔진 안에서 이미 처리했다
+    }
+}
+
+// 효과음 이름을 소리 함수에 붙인다(연결 목록은 director_fx.rs).
+fn play_sfx(s: &mut GameState, name: &str) {
+    let paid = s.progress.paid;
+    if let Some(a) = s.audio.as_mut() {
+        director_fx::play_sfx(a, name, paid, crate::progress::silence_extra_secs(&s.progress));
+    }
+}

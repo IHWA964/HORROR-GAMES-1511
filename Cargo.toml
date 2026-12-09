@@ -1,0 +1,15 @@
+[package]
+name = "horror_proto"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+
+[features]
+# 스팀 기능은 기본으로 꺼 둔다. 스팀 빌드: cargo build --release --features steam
+default = []
+steam = ["dep:steamworks"]
+
+[dependencies]
+raylib = "=6.0.0"
+kira = { version = "0.12", features = ["symphonia"] }
+steamworks = { version = "0.13.1", optional = true }

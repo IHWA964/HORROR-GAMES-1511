@@ -1,0 +1,11 @@
+# 엔딩 컷: 5호 문이 열리고, 똑같은 집에서 물이 넘치고, 복도로 돌아오는 검은 화면 1.5초.
+# 건너뛰기 없음(skip=0). 끝난 뒤 화면은 검다. 재시작 때 game.rs가 fade_in을 따로 부른다.
+seq ending skip=0
+step wait secs=3.0 gaze=door_end
+step sound secs=2.0 sound=door gaze=door_end
+step wait secs=4.0 gaze=cup
+step sound secs=3.0 sound=drip_far gaze=cup
+step wait secs=4.0 gaze=floor
+step caption secs=4.0 sub=ending.fifth.cup gaze=cup
+step fade_out secs=0.5
+step black secs=1.5

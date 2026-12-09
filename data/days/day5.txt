@@ -1,0 +1,7 @@
+; 5일차: 복도 끝 문 너머 다섯 번째 집. 맵 변경 없음. 복도 문(36,7)을 연다(결말 진입).
+day 5
+water 36 2 1.0
+hair 37 4 5
+lock 36 7 0
+light 0.3
+req chk.trash,chk.floor,chk.window,chk.photo

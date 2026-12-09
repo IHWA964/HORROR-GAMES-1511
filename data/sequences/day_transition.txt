@@ -1,0 +1,10 @@
+# 하루 전환(인증샷 뒤). 화면이 느리게 어두워지고 소리가 줄었다가 돌아온다.
+# sub=seq.day.note 는 키 끝에 날짜 번호를 붙여 쓴다(seq.day.note.1 ~ seq.day.note.5). game.rs가 붙인다.
+# 시계 값과 날마다 다른 소음은 game.rs가 날 번호로 정한다(설계서 3장).
+seq day_end skip=0
+step fade_out secs=6.0 sound=room_hum_lower
+step black secs=1.5
+step sound secs=2.0 sound=silence_cut
+step caption secs=4.0 sub=seq.day.note
+step lock secs=2.0
+step fade_in secs=3.0 sound=hall_hum

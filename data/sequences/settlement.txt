@@ -1,0 +1,9 @@
+# 4일차 정산 연출. 정산 메시지 뒤 컵을 보고, 복도 끝 문이 열린 소리를 듣는다.
+seq settle skip=0
+step sound secs=2.0 sound=notify gaze=phone
+step caption secs=4.0 sub=seq.settle.1 gaze=phone
+step wait secs=3.0 gaze=cup
+step sound secs=2.0 sound=drip_far gaze=cup
+step caption secs=4.0 sub=seq.settle.2 gaze=cup
+step lock secs=2.0 gaze=door_end
+step sound secs=2.0 sound=door_far gaze=door_end

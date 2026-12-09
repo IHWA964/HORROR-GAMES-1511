@@ -1,0 +1,15 @@
+# 오프닝 시퀀스(타이틀 직후). 대사 없음. 소리와 시선으로 E, 폰, 열쇠를 가르친다.
+# 줄 형식: step <종류> secs=<초> [sound=<이름>] [sub=<자막 키>] [gaze=<대상>] [lock=0|1]
+# 이 시퀀스는 복도 앞에서 시작한다. 복도를 걷는 40~60초는 시퀀스 밖(설계서 2장).
+seq opening skip=1
+step black secs=3.0 sound=hall_hum
+step fade_in secs=4.0 gaze=hall_end
+step wait secs=3.0 gaze=hall_end
+step sound secs=2.0 sound=notify gaze=phone
+step caption secs=3.0 sub=seq.open.phone gaze=phone
+step lock secs=2.0 gaze=key
+step sound secs=1.5 sound=door gaze=key
+step caption secs=3.0 sub=hud.interact.open gaze=door_end
+step wait secs=6.0 gaze=door_end
+step sound secs=2.0 sound=door_far gaze=door_end
+step wait secs=5.0 gaze=door_end
