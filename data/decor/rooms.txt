@@ -86,7 +86,6 @@ item h=2 k=doorframe x=2.5 y=3.5 w=1 d=0.1 ht=2.3 yb=0 c=5A4030
 item h=2 k=doorframe x=6.5 y=3.5 w=0.1 d=1 ht=2.3 yb=0 c=5A4030
 item h=2 k=plate x=4.50 y=4.60 w=0.22 d=0.15 ht=0.006 yb=0.018 c=1E150F
 item h=2 k=plate x=2.72 y=5.35 w=0.4 d=0.3 ht=0.01 yb=0 c=B8B09A
-item h=2 k=doorframe x=3.5 y=5.5 w=0.1 d=1 ht=2.3 yb=0 c=5A4030
 item h=2 k=plate x=5.72 y=5.35 w=0.4 d=0.3 ht=0.01 yb=0 c=B8B09A
 item h=2 k=plate x=2.50 y=6.60 w=0.22 d=0.15 ht=0.006 yb=0.018 c=1E150F
 item h=2 k=doorframe x=3.5 y=6.5 w=0.1 d=1 ht=2.3 yb=0 c=5A4030
@@ -292,7 +291,7 @@ item h=1 k=umbrella x=4.2 y=4.1 w=0.1 d=0.1 ht=1 yb=0 c=2A3A5A
 item h=1 k=plant x=4.2 y=1.4 w=0.4 d=0.4 ht=0.9 yb=0 c=8A6A4A
 item h=1 k=blind x=5.4 y=1.03 w=0.6 d=0.03 ht=0.6 yb=1.6 c=D8D0B8
 item h=1 k=frame x=5.4 y=1.2 w=0.3 d=0.04 ht=0.25 yb=1.6 c=3A3A44
-item h=1 k=calendar x=3.97 y=2.5 w=0.05 d=0.35 ht=0.5 yb=1.2 c=E0D8C0
+item h=1 k=calendar x=4.07 y=2.50 w=0.05 d=0.35 ht=0.5 yb=1.2 c=E0D8C0
 item h=1 k=cable x=4.5 y=1.4 w=0.9 d=0.02 ht=0.01 yb=0 c=1A1A1A
 item h=1 k=powerstrip x=5.9 y=1.25 w=0.2 d=0.1 ht=0.05 yb=0.02 c=D8D8D8
 item h=1 k=mug x=5.1 y=2.5 w=0.1 d=0.1 ht=0.1 yb=0.35 c=D8D0C0
@@ -352,7 +351,7 @@ item h=2 k=basket x=2.63 y=6.22 w=0.3 d=0.3 ht=0.25 yb=0 c=8A7252
 item h=2 k=trash x=2.53 y=5.22 w=0.3 d=0.3 ht=0.4 yb=0 c=3C3B36
 item h=2 k=newspaper x=2.23 y=4.32 w=0.3 d=0.3 ht=0.15 yb=0 c=B1A891
 item h=2 k=bottle x=1.13 y=4.62 w=0.1 d=0.1 ht=0.2 yb=0.9 c=9DB696
-item h=2 k=calendar x=3 y=5.32 w=0.05 d=0.35 ht=0.4 yb=1.3 c=DAD1BF
+item h=2 k=calendar x=2.93 y=5.32 w=0.05 d=0.35 ht=0.4 yb=1.3 c=DAD1BF
 item h=2 k=sofa x=4.63 y=2.02 w=1.2 d=0.7 ht=0.6 yb=0 c=545B65
 item h=2 k=pillow x=4.23 y=2.02 w=0.25 d=0.25 ht=0.12 yb=0.6 c=BFA889
 item h=2 k=tv x=4.53 y=1.27 w=1 d=0.12 ht=0.55 yb=0.4 c=272727
@@ -386,7 +385,7 @@ item h=2 k=pillow x=7.43 y=5.72 w=0.6 d=0.22 ht=0.08 yb=0.54 c=CCC5B2
 item h=2 k=curtain x=7.53 y=1.12 w=0.8 d=0.04 ht=1.1 yb=0.9 c=9D726E
 item h=2 k=blind x=7.23 y=1.05 w=0.6 d=0.03 ht=0.6 yb=1.6 c=CCC3AB
 item h=2 k=clock x=7.06 y=2.62 w=0.05 d=0.35 ht=0.35 yb=1.8 c=C5C3B8 time=07:14
-item h=2 k=frame x=8 y=3.52 w=0.05 d=0.35 ht=0.4 yb=1.4 c=B8A896
+item h=2 k=frame x=7.93 y=3.52 w=0.05 d=0.35 ht=0.4 yb=1.4 c=B8A896
 item h=2 k=calendar x=7.06 y=4.42 w=0.05 d=0.3 ht=0.4 yb=1.3 c=E1DDCD
 item h=2 k=shoes x=7.43 y=2.17 w=0.5 d=0.25 ht=0.12 yb=0 c=46362B
 item h=2 k=trash x=7.33 y=2.47 w=0.3 d=0.3 ht=0.4 yb=0 c=464545
@@ -425,7 +424,7 @@ item h=3 k=basket x=2.66 y=6.24 w=0.3 d=0.3 ht=0.25 yb=0 c=857259
 item h=3 k=trash x=2.56 y=5.24 w=0.3 d=0.3 ht=0.4 yb=0 c=373B3C
 item h=3 k=newspaper x=2.26 y=4.34 w=0.3 d=0.3 ht=0.15 yb=0 c=ACA898
 item h=3 k=bottle x=1.16 y=4.64 w=0.1 d=0.1 ht=0.2 yb=0.9 c=98B69D
-item h=3 k=calendar x=3.03 y=5.34 w=0.05 d=0.35 ht=0.4 yb=1.3 c=D5D1C5
+item h=3 k=calendar x=2.93 y=5.34 w=0.05 d=0.35 ht=0.4 yb=1.3 c=D5D1C5
 item h=3 k=sofa x=4.66 y=2.04 w=1.2 d=0.7 ht=0.6 yb=0 c=4F5B6B
 item h=3 k=pillow x=4.26 y=2.04 w=0.25 d=0.25 ht=0.12 yb=0.6 c=BAA88F
 item h=3 k=tv x=4.56 y=1.29 w=1 d=0.12 ht=0.55 yb=0.4 c=22272D
@@ -464,7 +463,7 @@ item h=3 k=shoes x=7.46 y=1.74 w=0.5 d=0.25 ht=0.12 yb=0 c=413632
 item h=3 k=trash x=7.36 y=2.04 w=0.3 d=0.3 ht=0.4 yb=0 c=41454B
 item h=3 k=newspaper x=7.56 y=4.14 w=0.4 d=0.3 ht=0.12 yb=0 c=ACA898
 item h=3 k=cable x=7.56 y=4.64 w=0.8 d=0.02 ht=0.01 yb=0 c=26282B
-item h=3 k=powerstrip x=8 y=4.74 w=0.06 d=0.3 ht=0.1 yb=0.1 c=D9DCDE
+item h=3 k=powerstrip x=7.93 y=4.74 w=0.06 d=0.3 ht=0.1 yb=0.1 c=D9DCDE
 item h=3 k=remote x=7.46 y=6.24 w=0.12 d=0.2 ht=0.03 yb=0.54 c=2D2F32
 item h=3 k=basket x=7.56 y=3.74 w=0.4 d=0.35 ht=0.3 yb=0 c=857259
 item h=3 k=noodle x=7.76 y=6.04 w=0.12 d=0.12 ht=0.1 yb=0 c=C89A3E
@@ -497,7 +496,7 @@ item h=4 k=basket x=2.69 y=6.26 w=0.3 d=0.3 ht=0.25 yb=0 c=886F56
 item h=4 k=trash x=2.59 y=5.26 w=0.36 d=0.24 ht=0.14 yb=0 c=393939
 item h=4 k=newspaper x=2.29 y=4.36 w=0.3 d=0.3 ht=0.15 yb=0 c=AFA695
 item h=4 k=bottle x=1.19 y=4.66 w=0.1 d=0.1 ht=0.2 yb=0.9 c=9AB39A
-item h=4 k=calendar x=3.06 y=5.36 w=0.05 d=0.35 ht=0.4 yb=1.3 c=D8CEC3
+item h=4 k=calendar x=2.93 y=5.36 w=0.05 d=0.35 ht=0.4 yb=1.3 c=D8CEC3
 item h=4 k=sofa x=4.69 y=2.06 w=1.2 d=0.7 ht=0.6 yb=0 c=515869
 item h=4 k=blanket x=5.04 y=1.31 w=0.5 d=0.6 ht=0.05 yb=0.55 c=885C51
 item h=4 k=pillow x=4.29 y=2.06 w=0.25 d=0.25 ht=0.12 yb=0.6 c=BCA68D
@@ -567,7 +566,7 @@ item h=5 k=basket x=2.62 y=6.28 w=0.3 d=0.3 ht=0.25 yb=0 c=887452
 item h=5 k=trash x=2.62 y=5.28 w=0.36 d=0.24 ht=0.14 yb=0 c=393E36
 item h=5 k=newspaper x=2.32 y=4.38 w=0.36 d=0.24 ht=0.14 yb=0 c=AFAA91
 item h=5 k=bottle x=1.22 y=4.68 w=0.1 d=0.1 ht=0.2 yb=0.9 c=9AB896
-item h=5 k=calendar x=3.09 y=5.38 w=0.05 d=0.35 ht=0.4 yb=1.3 c=D8D3BF
+item h=5 k=calendar x=2.93 y=5.38 w=0.05 d=0.35 ht=0.4 yb=1.3 c=D8D3BF
 item h=5 k=sofa x=4.72 y=2.08 w=1.2 d=0.7 ht=0.6 yb=0 c=515D65
 item h=5 k=blanket x=5.07 y=1.33 w=0.5 d=0.6 ht=0.05 yb=0.55 c=88614D
 item h=5 k=pillow x=4.32 y=2.08 w=0.25 d=0.25 ht=0.12 yb=0.6 c=BCAA89
@@ -585,7 +584,7 @@ item h=5 k=blind x=5.52 y=1.11 w=0.6 d=0.03 ht=0.6 yb=1.6 c=CAC5AB
 item h=5 k=frame x=5.52 y=1.28 w=0.3 d=0.04 ht=0.25 yb=1.6 c=444648
 item h=5 k=calendar x=4.09 y=2.58 w=0.05 d=0.35 ht=0.5 yb=1.2 c=D1CCB2
 item h=5 k=cable x=4.62 y=1.48 w=0.9 d=0.02 ht=0.01 yb=0 c=282B25
-item h=5 k=powerstrip x=6.02 y=1.33 w=0.2 d=0.1 ht=0.05 yb=0.02 c=CACCC6
+item h=5 k=powerstrip x=5.93 y=1.33 w=0.2 d=0.1 ht=0.05 yb=0.02 c=CACCC6
 item h=5 k=mug x=5.22 y=2.58 w=0.1 d=0.1 ht=0.1 yb=0.35 c=CAC5B2
 item h=5 k=shoes x=4.52 y=5.68 w=0.5 d=0.25 ht=0.12 yb=0 c=36322A
 item h=5 k=shoes x=5.02 y=5.68 w=0.5 d=0.25 ht=0.12 yb=0 c=44382B
