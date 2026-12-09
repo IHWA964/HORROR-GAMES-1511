@@ -37,8 +37,13 @@ pub fn nearest_prop(s: &GameState) -> Option<usize> {
 // E: 앞에 문이 있으면 문, 다음으로 앞의 소품, 마지막으로 가까운 머리카락을 집는다.
 // 돌려주는 값: E가 문, 소품, 머리카락에 쓰였으면 true(같은 프레임의 클릭을 막는다).
 pub fn on_interact(s: &mut GameState) -> bool {
+    // 조사 창이 열려 있으면 E는 닫기만 한다
+    if s.inspect_win.open_key.is_some() {
+        crate::inspect::toggle(&mut s.inspect_win, None);
+        return true;
+    }
     if let Some(i) = doors::door_in_front(&s.map, &s.player) {
-        if !doors::unlocked(&s.map, &s.progress, i) || doors::day_locked(&s.map, &s.day_data, i) {
+        if !doors::unlocked(&s.map, &s.progress, i) || (s.map_id == crate::world::MapId::House && doors::day_locked(&s.map, &s.day_data, i)) {
             s.toast.push("action.door.locked", TOAST_SECS);
         } else if doors::interact(&mut s.map, i, &s.player) {
             // 문 종류와 방향에 맞는 소리: 복도 문은 무겁게, 방 문은 가볍게. 열림은 target이 true다.
@@ -61,7 +66,13 @@ pub fn on_interact(s: &mut GameState) -> bool {
         }
         return true;
     }
-    if props::on_interact(s) {
+    // 우선순위: 문(위) > 조사물 > 소품 > 머리카락. 조사물은 문 다음, 소품 앞이다
+    if let Some(i) = crate::inspect::nearest(&s.inspect_targets, s.progress.day as u32, s.progress.loops, s.player.x / CELL, s.player.z / CELL) {
+        let key = s.inspect_targets[i].key.clone();
+        crate::inspect::toggle(&mut s.inspect_win, Some(key.as_str()));
+        return true;
+    }
+    if s.map_id == crate::world::MapId::House && props::on_interact(s) {
         return true;
     }
     if let Some(i) = nearest_prop(s) {

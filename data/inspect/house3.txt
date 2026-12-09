@@ -7,7 +7,7 @@ read.house3.item04|2|2|floor|always|0
 read.house3.item05|4|2|floor|always|0
 read.house3.item06|5|2|floor|always|0
 read.house3.item07|7|2|floor|always|0
-read.house3.item08|4|3|floor|always|0
+read.house3.item08|7|5|floor|always|0
 read.house3.item09|5|3|floor|always|0
 read.house3.item10|7|3|floor|always|0
 read.house3.item11|2|4|floor|always|0

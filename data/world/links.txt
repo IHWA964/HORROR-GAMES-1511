@@ -4,3 +4,5 @@ lobby 36 5 basement 2 6 elevator 3
 basement 1 6 lobby 36 6 elevator 0
 lobby 39 10 rooftop 29 5 stairs 4
 rooftop 28 5 lobby 39 9 stairs 0
+house 39 10 lobby 38 8 stairs 0
+lobby 39 8 house 38 10 stairs 0

@@ -36,6 +36,16 @@ pub fn draw(
     draw_edge_shadow(d, s, time);
     draw_cover(d, s, time);
     draw_hud(d, s, texts, font);
+    // 조사 창(열려 있을 때)이나 조사 안내(가까이 있을 때)
+    if let Some(k) = s.inspect_win.open_key.as_deref() {
+        crate::inspect::draw_window(d, font, &i18n::t(texts, k), s.screen_w, s.screen_h);
+    } else if crate::inspect::nearest(&s.inspect_targets, s.progress.day as u32, s.progress.loops, s.player.x / CELL, s.player.z / CELL).is_some() {
+        text::draw(d, font, &i18n::t(texts, "hud.inspect.read"), 20, s.screen_h - 64, 24, Color::WHITE);
+    }
+    // 맵 전환 덮개: 검게 했다가 밝힌다
+    if s.world.fade > 0.0 {
+        d.draw_rectangle(0, 0, s.screen_w, s.screen_h, Color::new(0, 0, 0, (s.world.fade * 255.0) as u8));
+    }
     crate::phone_apps::draw(d, s, texts, font);
 }
 
@@ -268,7 +278,9 @@ pub fn draw_scene(
         }
 
         // 장식 층: 바닥 장판, 벽 아랫부분, 문틀, 소품 디테일(맵 칸 위에 얹는다)
-        decor::draw(&mut d3, s, time, flicker);
+        if s.map_id == crate::world::MapId::House {
+            decor::draw(&mut d3, s, time, flicker); // 집 장식은 집 맵에서만
+        }
 
         // 물건: 신문지 + 컵 + 물, 머리카락(남은 올 수는 진행 상태에서 읽는다)
         for pr in &m.props {
@@ -382,7 +394,9 @@ pub fn draw_hud(d: &mut RaylibDrawHandle<'_>, s: &GameState, texts: &Texts, font
     text::draw(d, font, &i18n::t(texts, "hud.phone.open"), 20, 46, 20, Color::WHITE);
     let day = i18n::t(texts, "hud.day").replace("{day}", &s.progress.day.to_string());
     text::draw(d, font, &day, 20, 72, 20, Color::WHITE);
-    draw_checklist(d, s, texts, font);
+    if s.map_id == crate::world::MapId::House {
+        draw_checklist(d, s, texts, font); // 체크리스트는 집에서만
+    }
 
     // 오른쪽 위: 의뢰 메시지 창
     if let Some(k) = s.client_msgs.current() {

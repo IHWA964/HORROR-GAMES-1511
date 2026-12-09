@@ -98,6 +98,15 @@ fn state_with(map: Map) -> GameState {
         stats: crate::stats::new(),
         dread: 0.0,
         dread_curve: crate::dread::default_curve(), // v9
+        map_id: crate::world::MapId::House,
+        world: crate::world::new_world(crate::world::MapId::House),
+        unlock: Vec::new(),
+        links: Vec::new(),
+        spots: Vec::new(),
+        moods: Vec::new(),
+        house_stash: None,
+        inspect_targets: Vec::new(),
+        inspect_win: crate::inspect::Window::default(),
         ux: crate::ux_options::defaults(), // [menus_ux]
         keys: crate::keymap::defaults(), // [menus_ux]
         subs: Default::default(), // [menus_ux]

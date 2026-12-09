@@ -42,7 +42,8 @@ pub struct Data {
     pub gone: Vec<(usize, usize)>,  // 집어 간 쓰레기 자리
     pub wiped: Vec<(usize, usize)>, // 닦은 얼룩 자리
     pub director_fired: String,     // 연출 발동 기록 "0101..."
-    pub director_flags: u32,        // 연출 비트
+    pub director_flags: u32,
+    pub map_key: String, // 세이브한 맵 이름(없으면 house)        // 연출 비트
     pub setpiece_fired: String,     // v10: 세트피스 발동 기록 "0101..."(없으면 빈 글)
     pub state_props: String,        // v10: 이상 현상 A 상태(집마다)
 }
@@ -88,26 +89,27 @@ pub fn to_text(s: &GameState) -> String {
         .iter()
         .map(|sh| format!("{}|{}", sh.house, sh.clock))
         .collect();
-    let doors: Vec<String> = s.map.doors.iter().map(|d| format!("{:.3}", d.open)).collect();
+    let doors: Vec<String> = crate::wire_world::house_door_open(s).iter().map(|o| format!("{:.3}", o)).collect();
     let checks: Vec<String> = p.checks.iter().map(checklist::to_bits).collect();
     let gone: Vec<(usize, usize)> = s
         .home
         .trash
         .iter()
         .copied()
-        .filter(|&(x, y)| s.map.cells[y][x] != 't')
+        .filter(|&(x, y)| crate::wire_world::house_cell(s, x, y) != 't')
         .collect();
     let wiped: Vec<(usize, usize)> = s
         .home
         .stains
         .iter()
         .copied()
-        .filter(|&(x, y)| s.map.cells[y][x] != 's')
+        .filter(|&(x, y)| crate::wire_world::house_cell(s, x, y) != 's')
         .collect();
     let lines: Vec<String> = vec![
         "; 세이브 파일. 게임이 자동으로 씁니다.".to_string(),
         format!("version={VERSION}"),
         format!("day={}", p.day),
+        format!("map={}", s.map_id.key()),
         format!("verified={}", bools(&p.verified)),
         format!("visited={}", bools(&p.visited)),
         format!("hair_picked={}", ints(&p.hair_picked)),
@@ -197,6 +199,7 @@ pub fn parse(text: &str) -> Result<Data, String> {
         wiped: parse_coords(get(&m, "wiped")?)?,
         director_fired: get(&m, "director_fired")?.to_string(),
         director_flags: num(&m, "director_flags")?,
+        map_key: m.get("map").cloned().unwrap_or_else(|| "house".to_string()),
         setpiece_fired: m.get("setpiece_fired").cloned().unwrap_or_default(), // v10: 옛 세이브는 빈 글
         state_props: m.get("state_props").cloned().unwrap_or_default(),
     })
@@ -222,7 +225,7 @@ pub fn apply(s: &mut GameState, d: &Data) -> Result<(), String> {
         door.target = door.open >= 0.5;
     }
     props::apply_saved(&mut s.map, &s.home, &d.gone, &d.wiped);
-    if player::blocked(&s.map, d.px, d.pz) {
+    if d.map_key == "house" && player::blocked(&s.map, d.px, d.pz) {
         return Err("플레이어 위치가 벽 안입니다".to_string());
     }
     let p = &mut s.progress;
@@ -240,6 +243,7 @@ pub fn apply(s: &mut GameState, d: &Data) -> Result<(), String> {
         .map(|(h, c)| Shot { house: *h, clock: c.clone() })
         .collect();
     s.clock_min = d.clock_min;
+    crate::wire_world::enter_saved(s, &d.map_key); // 집이 아닌 맵이면 그 맵으로 옮긴다(집 칸 값은 위에서 집 맵에 이미 적용했다)
     s.player.x = d.px;
     s.player.z = d.pz;
     s.player.yaw = d.yaw;
@@ -248,7 +252,7 @@ pub fn apply(s: &mut GameState, d: &Data) -> Result<(), String> {
     s.scare.shots_seen = d.shots.len();
     // 저장 위치가 집 안이면 그 집을 마지막 집으로 본다(나올 때 2호 번쩍임이 빠지지 않게)
     s.scare.last_house = house_at_pos(d.px, d.pz);
-    s.cur_house = house_at_pos(d.px, d.pz).unwrap_or(0);
+    s.cur_house = if d.map_key == "house" { house_at_pos(d.px, d.pz).unwrap_or(0) } else { 0 };
     s.wipe_hold = 0.0;
     // 연출 발동 기록과 비트를 되돌린다. 이벤트 수가 달라 길이가 안 맞으면 발동 기록은 처음부터 다시 본다.
     // 이벤트 수가 바뀌어 길이가 안 맞으면 발동 기록을 버리고 처음부터 다시 본다(세이브를 버리지 않는다).

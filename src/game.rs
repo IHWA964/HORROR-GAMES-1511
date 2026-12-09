@@ -59,7 +59,16 @@ pub struct GameState {
     pub clock_s: f32,               // v9: 플레이 시간(초). 연출 시각으로 쓴다
     pub stats: crate::stats::Stats, // 통계(플레이 시간, 걸음 등)
     pub dread: f32,                 // v9: 긴장도 0~1(소리와 화면이 함께 읽는다)
-    pub dread_curve: dread::Curve,  // v9: 긴장도 곡선 데이터(data/dread/curve.txt)
+    pub dread_curve: dread::Curve,
+    pub map_id: crate::world::MapId, // 지금 맵 이름(세이브 map= 과 같다)
+    pub world: crate::world::World, // 맵 전환 페이드 상태
+    pub unlock: Vec<(crate::world::MapId, u8)>, // 맵이 열리는 날(data/world/unlock.txt)
+    pub links: Vec<crate::world::Link>, // 전환 칸(data/world/links.txt)
+    pub spots: Vec<crate::world::Spot>, // 물건 이름 목록(data/world/spots.txt). 조사 창은 inspect 데이터를 쓴다
+    pub moods: Vec<crate::world::Mood>, // 분위기 값(data/world/mood.txt)
+    pub house_stash: Option<crate::map::Map>, // 집 맵을 떠날 때 보관한다(돌아오면 그대로 쓴다)
+    pub inspect_targets: Vec<crate::inspect::Target>, // 지금 맵의 조사 대상
+    pub inspect_win: crate::inspect::Window, // 조사 창 상태  // v9: 긴장도 곡선 데이터(data/dread/curve.txt)
     pub ux: crate::ux_options::UxOptions, // [menus_ux] 사용성 설정 값(큰 소리 제한, 자막)
     pub keys: crate::keymap::Keymap, // [menus_ux] 키 배치
     pub subs: crate::ux_subs::Subs, // [menus_ux] 소리 설명 자막 줄
@@ -115,6 +124,15 @@ pub fn new_state(map: Map, cfg: &Config) -> GameState {
         stats: crate::stats::new(),
         dread: 0.0,
         dread_curve: dread::load_curve(),
+        map_id: crate::world::MapId::House,
+        world: crate::world::new_world(crate::world::MapId::House),
+        unlock: crate::world::parse_unlock(include_str!("../data/world/unlock.txt")).unwrap_or_default(),
+        links: crate::world::parse_links(include_str!("../data/world/links.txt")).unwrap_or_default(),
+        spots: crate::world::parse_spots(include_str!("../data/world/spots.txt")).unwrap_or_default(),
+        moods: crate::world::parse_moods(include_str!("../data/world/mood.txt")).unwrap_or_default(),
+        house_stash: None,
+        inspect_targets: crate::wire_world::inspect_for(crate::world::MapId::House),
+        inspect_win: crate::inspect::Window::default(),
         ux: crate::ux_options::load(crate::config::PATH), // [menus_ux]
         keys: crate::keymap::load(crate::config::PATH), // [menus_ux]
         subs: Default::default(), // [menus_ux]
@@ -142,6 +160,10 @@ pub fn update(s: &mut GameState, rl: &RaylibHandle, dt: f32) {
     // v9: 장면 시퀀스 재생과 건너뛰기. 잠금 단계면 아래 입력을 모두 막는다.
     run_sequence(s, rl, dt);
     let locked = s.seq.as_ref().is_some_and(sequence::input_locked);
+    let locked = locked || crate::world::is_busy(&s.world); // 맵 전환 중에는 입력을 막는다
+    if let Some((to, spawn)) = crate::world::step_fade(&mut s.world, dt) {
+        crate::wire_world::swap_map(s, to, spawn); // 화면이 검게 된 순간 맵을 바꾼다
+    }
 
     if !locked && crate::keymap::pressed(rl, &s.keys, crate::keymap::Action::Flashlight) {
         s.flashlight_on = !s.flashlight_on;
@@ -159,11 +181,19 @@ pub fn update(s: &mut GameState, rl: &RaylibHandle, dt: f32) {
         a.on_walk(moved);
     }
     check_water_sound(s);
+    // 전환 칸에 서면 전환을 시작한다(날짜가 맞고 그 맵이 열려 있을 때만. 전환 중이면 무시)
+    if let Some((cx, cy)) = map::cell_of(s.player.x, s.player.z) {
+        if let Some(l) = crate::world::link_at(&s.links, s.map_id, cx, cy, s.progress.day) {
+            if crate::world::is_open(&s.unlock, l.to, s.progress.day) {
+                let _ = crate::world::begin(&mut s.world, l.to, crate::world::spawn_at(l.tx, l.ty));
+            }
+        }
+    }
 
     phone::update(s, dt);
     if !locked {
         // 얼룩을 누르고 있는 중이면 true. 이 프레임의 왼쪽 클릭은 얼룩 쪽이 쓴다.
-        let stain_busy = if s.phone.open { false } else { props::update_wipe(s, rl, dt) };
+        let stain_busy = if s.phone.open || s.map_id != crate::world::MapId::House { false } else { props::update_wipe(s, rl, dt) }; // 얼룩 닦기는 집에서만
         if s.phone.open {
             phone::input(s, rl); // 폰이 열려 있으면 입력은 폰이 쓴다
         } else {
@@ -179,9 +209,15 @@ pub fn update(s: &mut GameState, rl: &RaylibHandle, dt: f32) {
     s.client_msgs.tick(dt);
     s.toast.tick(dt);
     s.subs.tick(dt); // [menus_ux] 자막 남은 시간
-    track_house(s);
-    scare::update(s, dt);
-    run_director(s, dt);
+    if s.map_id == crate::world::MapId::House {
+        track_house(s); // 집 칸 기록과 집 메시지는 집 맵에서만
+    }
+    if s.map_id == crate::world::MapId::House {
+        scare::update(s, dt); // 점프스케어는 집 맵에서만
+    }
+    if s.map_id == crate::world::MapId::House {
+        run_director(s, dt); // 집용 연출 규칙은 집 맵에서만
+    }
     update_dread(s, dt);
     update_audio(s, dt);
 }
@@ -345,7 +381,7 @@ pub fn event_offset(s: &GameState) -> Option<(f32, f32)> {
 
 // v9: 긴장도를 매 프레임 목표 쪽으로 움직인다. 무음 구간이면 조금씩 오른다.
 fn update_dread(s: &mut GameState, dt: f32) {
-    let house = map::house_at_pos(s.player.x, s.player.z).unwrap_or(0);
+    let house = if s.map_id == crate::world::MapId::House { map::house_at_pos(s.player.x, s.player.z).unwrap_or(0) } else { 0 };
     let target = dread::target_dread(&s.dread_curve, s.progress.day as usize, house, s.clock_min);
     let in_silence = s.cin.silence_t > 0.0;
     s.dread = dread::step_dread(s.dread, target, dt, in_silence);
@@ -353,7 +389,7 @@ fn update_dread(s: &mut GameState, dt: f32) {
 
 // 룸톤과 복도 맥박에 필요한 상황 값을 넘긴다. 바닥 종류도 여기서 정한다.
 fn update_audio(s: &mut GameState, dt: f32) {
-    let in_hall = map::house_at_pos(s.player.x, s.player.z).is_none();
+    let in_hall = s.map_id != crate::world::MapId::House || map::house_at_pos(s.player.x, s.player.z).is_none();
     let max_h = s.progress.visited.iter().rposition(|&v| v).map_or(1, |i| i + 1);
     let env = Env {
         in_corridor: in_hall,
@@ -438,7 +474,7 @@ fn run_director(s: &mut GameState, dt: f32) {
     }
 
     // 지금 집(복도면 0)과 그 집의 체크리스트 비트
-    let house = map::house_at_pos(s.player.x, s.player.z).unwrap_or(0);
+    let house = if s.map_id == crate::world::MapId::House { map::house_at_pos(s.player.x, s.player.z).unwrap_or(0) } else { 0 };
     let mut checks: u32 = 0;
     if house >= 1 {
         for (i, on) in s.progress.checks[house - 1].iter().enumerate() {

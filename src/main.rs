@@ -53,6 +53,7 @@ mod stats; // [STAT] 통계 수집
 mod setpiece;
 mod state_props;
 mod world;
+mod wire_world; // [wire_world] 맵 전환 적용과 맵별 조사 목록(v10)
 mod inspect;
 mod keymap;
 mod ux_credits;
@@ -68,6 +69,8 @@ mod phone_wrap; // [PHONE] 줄바꿈
 mod tests;
 #[cfg(test)]
 mod tests_visual; // [VISUAL] 연출 조명 테스트(v9)
+#[cfg(test)]
+mod tests_wire_world; // [wire_world] 전환과 조사 데이터 테스트(v10)
 #[cfg(test)]
 mod tests_wire_menus; // [menus_ux] 연결 테스트
 #[cfg(test)]
