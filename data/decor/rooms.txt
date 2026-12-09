@@ -534,9 +534,9 @@ item h=4 k=shoes x=7.49 y=2.21 w=0.5 d=0.25 ht=0.12 yb=0 c=44342F
 item h=4 k=trash x=7.84 y=2.51 w=0.3 d=0.3 ht=0.4 yb=0 c=444349
 item h=4 k=newspaper x=7.59 y=4.16 w=0.4 d=0.3 ht=0.12 yb=0 c=AFA695
 item h=4 k=cable x=7.59 y=4.66 w=0.8 d=0.02 ht=0.01 yb=0 c=282628
-item h=4 k=remote x=7.49 y=6.26 w=0.12 d=0.2 ht=0.03 yb=0.54 c=2F2D2F
+item h=4 k=remote x=7.49 y=5.93 w=0.12 d=0.2 ht=0.03 yb=0.54 c=2F2D2F
 item h=4 k=basket x=7.59 y=3.76 w=0.4 d=0.35 ht=0.3 yb=0 c=886F56
-item h=4 k=noodle x=7.79 y=6.06 w=0.12 d=0.12 ht=0.1 yb=0 c=CA983B
+item h=4 k=noodle x=7.79 y=5.93 w=0.12 d=0.12 ht=0.1 yb=0 c=CA983B
 item h=4 k=cabinet x=7.59 y=2.96 w=0.9 d=0.1 ht=0.5 yb=0 c=BCBDC3
 item h=4 k=plate x=2.59 y=1.86 w=0.473 d=0.63 ht=0.006 yb=0.004 c=1E1A16
 item h=4 k=plate x=2.04 y=6.56 w=0.945 d=0.892 ht=0.006 yb=0.004 c=1E1A16
@@ -604,9 +604,9 @@ item h=5 k=shoes x=7.52 y=2.23 w=0.5 d=0.25 ht=0.12 yb=0 c=44382B
 item h=5 k=trash x=7.42 y=2.68 w=0.3 d=0.3 ht=0.4 yb=0 c=444845
 item h=5 k=newspaper x=7.62 y=4.18 w=0.4 d=0.3 ht=0.12 yb=0 c=AFAA91
 item h=5 k=cable x=7.62 y=4.68 w=0.8 d=0.02 ht=0.01 yb=0 c=282B25
-item h=5 k=remote x=7.52 y=6.28 w=0.12 d=0.2 ht=0.03 yb=0.54 c=2F322B
+item h=5 k=remote x=7.52 y=5.93 w=0.12 d=0.2 ht=0.03 yb=0.54 c=2F322B
 item h=5 k=basket x=7.62 y=3.68 w=0.4 d=0.35 ht=0.3 yb=0 c=887452
-item h=5 k=noodle x=7.82 y=6.08 w=0.12 d=0.12 ht=0.1 yb=0 c=CA9D37
+item h=5 k=noodle x=7.82 y=5.93 w=0.12 d=0.12 ht=0.1 yb=0 c=CA9D37
 item h=5 k=cabinet x=7.62 y=2.98 w=0.9 d=0.1 ht=0.5 yb=0 c=BCC2BF
 item h=5 k=plate x=2.62 y=1.88 w=0.473 d=0.63 ht=0.006 yb=0.004 c=1E1A16
 item h=5 k=plate x=2.17 y=2.58 w=0.525 d=0.525 ht=0.006 yb=0.004 c=1E1A16
