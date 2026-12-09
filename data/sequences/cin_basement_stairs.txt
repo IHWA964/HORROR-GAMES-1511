@@ -1,0 +1,8 @@
+seq cin_basement_stairs skip=1
+step fade_out secs=2.0 sound=room_hum_lower gaze=floor
+step black secs=2.0 gaze=floor
+step sound secs=6.0 sound=hall_stretch gaze=floor
+step wait secs=25.0 gaze=floor
+step sound secs=4.0 sound=drip_far gaze=floor
+step fade_in secs=4.0 gaze=floor
+step wait secs=10.0 gaze=floor

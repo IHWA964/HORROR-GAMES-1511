@@ -1,0 +1,8 @@
+seq cin_house5_enter skip=0
+step lock secs=2.0 gaze=door
+step sound secs=3.0 sound=door gaze=door
+step wait secs=25.0 gaze=door_end
+step sound secs=3.0 sound=silence_cut gaze=door_end
+step lock secs=3.0 gaze=door_end
+step sound secs=4.0 sound=pulse_low gaze=hall_end
+step wait secs=20.0 gaze=hall_end

@@ -1,0 +1,5 @@
+seq cin_ceiling_hold skip=1
+step lock secs=2.0 gaze=ceiling
+step wait secs=30.0 gaze=ceiling
+step sound secs=4.0 sound=hair_fall gaze=ceiling
+step wait secs=25.0 gaze=ceiling

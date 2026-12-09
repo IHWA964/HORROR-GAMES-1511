@@ -1,0 +1,6 @@
+seq cin_door_breath skip=1
+step lock secs=2.0 gaze=door
+step wait secs=12.0 gaze=door
+step sound secs=3.0 sound=door gaze=door
+step wait secs=8.0 gaze=door_end
+step lock secs=2.0 gaze=floor

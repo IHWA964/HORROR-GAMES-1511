@@ -1,0 +1,5 @@
+seq cin_hair_floor skip=1
+step lock secs=2.0 gaze=floor
+step wait secs=20.0 gaze=floor
+step sound secs=4.0 sound=hair_fall gaze=floor
+step wait secs=25.0 gaze=floor

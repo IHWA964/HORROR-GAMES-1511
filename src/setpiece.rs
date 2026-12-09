@@ -208,7 +208,7 @@ fn parse_fire(v: &str) -> Result<Fire, String> {
         .ok_or_else(|| format!("동작 형식 오류: {v}"))?;
     match k {
         "seq" => {
-            if SEQ_NAMES.contains(&arg) {
+            if SEQ_NAMES.contains(&arg) || crate::cinema_seq::is_name(arg) {
                 Ok(Fire::Seq(arg.to_string()))
             } else {
                 Err(format!("알 수 없는 세트피스: {arg}"))
@@ -669,7 +669,7 @@ pub fn seq_text(name: &str) -> Option<&'static str> {
         "sp_b6_ceiling_hair" => Some(include_str!("../data/sequences/sp_b6_ceiling_hair.txt")),
         "sp_b7_sofa_figure" => Some(include_str!("../data/sequences/sp_b7_sofa_figure.txt")),
         "sp_b8_clock_back" => Some(include_str!("../data/sequences/sp_b8_clock_back.txt")),
-        _ => None,
+        _ => crate::cinema_seq::text(name),
     }
 }
 

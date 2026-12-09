@@ -1,0 +1,16 @@
+# v12_cinema 연출 이벤트. 형식은 data/director/events.txt 와 같다(key=value, 공백 구분, 값 안에 공백 없음).
+# 원칙: 점프스케어 없음. 날짜별로 주된 단서 하나. 소리는 짧고 조용하게. 모두 events.txt 뒤에 붙어 우선순위가 낮다.
+# 조건 키: id day house cell time check. 동작: sfx:이름 | light:배수:초 | screen:flash|shake|vignette
+# 이름 목록은 src/director.rs SFX_NAMES 에 있는 것만 쓴다(room_hum_lower hall_hum pulse_low drip_far knock_far hair_rustle silence_cut door_far tv_far).
+# 문구 키는 쓰지 않는다(i18n 추가 없이 돌아가게 하려는 것). 문구는 이후 작업에서 추가한다.
+
+id=v12c_d1_hall_breath day=1 time=09:50-10:20 do=light:0.9:1.5
+id=v12c_d1_room_tone day=1 house=1 time=10:20-11:00 do=sfx:room_hum_lower
+id=v12c_d2_drip_hall day=2 time=11:30-13:00 do=sfx:drip_far
+id=v12c_d2_fridge_pulse day=2 house=2 time=15:00-16:00 do=sfx:pulse_low;screen:vignette
+id=v12c_d3_knock_hall day=3 time=15:00-16:00 do=sfx:knock_far;screen:vignette
+id=v12c_d3_tv_far day=3 house=any time=19:00-21:00 do=sfx:tv_far
+id=v12c_d4_hair_rustle day=4 house=4 check=floor:1 do=sfx:hair_rustle
+id=v12c_d4_quiet_hall day=4 time=13:00-14:00 do=sfx:silence_cut;light:0.0:1.5
+id=v12c_d5_door_far day=5 time=12:00-13:00 do=sfx:door_far;light:0.7:3
+id=v12c_d5_end_silence day=5 cell=36,8 do=sfx:silence_cut

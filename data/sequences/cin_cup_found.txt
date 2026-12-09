@@ -1,0 +1,6 @@
+seq cin_cup_found skip=0
+step lock secs=2.0 gaze=floor
+step wait secs=10.0 gaze=cup
+step sound secs=4.0 sound=drip_far gaze=cup
+step wait secs=20.0 gaze=cup
+step wait secs=12.0 gaze=cup

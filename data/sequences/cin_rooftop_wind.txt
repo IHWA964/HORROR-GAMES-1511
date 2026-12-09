@@ -1,0 +1,6 @@
+seq cin_rooftop_wind skip=1
+step lock secs=2.0 gaze=ceiling
+step sound secs=3.0 sound=door_far gaze=ceiling
+step wait secs=25.0 gaze=ceiling
+step sound secs=8.0 sound=hall_hum gaze=ceiling
+step wait secs=20.0 gaze=ceiling

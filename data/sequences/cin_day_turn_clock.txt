@@ -1,0 +1,6 @@
+seq cin_day_turn_clock skip=1
+step fade_out secs=2.0 sound=room_hum_lower gaze=ceiling
+step black secs=3.0 gaze=ceiling
+step sound secs=2.0 sound=notify gaze=ceiling
+step fade_in secs=5.0 gaze=ceiling
+step wait secs=15.0 gaze=ceiling

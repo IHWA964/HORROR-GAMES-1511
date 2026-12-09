@@ -1,0 +1,6 @@
+seq cin_mirror_fixed skip=1
+step lock secs=2.0 gaze=mirror
+step wait secs=28.0 gaze=mirror
+step sound secs=3.0 sound=mirror_step gaze=mirror
+step wait secs=25.0 gaze=mirror
+step wait secs=10.0 gaze=floor

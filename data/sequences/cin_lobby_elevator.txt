@@ -1,0 +1,7 @@
+seq cin_lobby_elevator skip=1
+step lock secs=2.0 gaze=hall_end
+step wait secs=15.0 gaze=hall_end
+step sound secs=4.0 sound=elevator_bell gaze=hall_end
+step wait secs=25.0 gaze=door_end
+step sound secs=4.0 sound=door_far gaze=door_end
+step wait secs=10.0 gaze=door_end

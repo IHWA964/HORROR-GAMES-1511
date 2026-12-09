@@ -10,6 +10,7 @@ use crate::cinema_letterbox;
 use crate::cinema_motion;
 use crate::cinema_params::{self, Params};
 use crate::cinema_phone;
+use crate::camera_rig;
 
 // 연출 상태. main.rs가 들고 있다가 매 프레임 넘긴다.
 pub struct Cinema {
@@ -35,6 +36,7 @@ pub struct Cinema {
     pub out_fov: f32,
     pub out_yaw: f32,
     pub out_pitch: f32,
+    pub rig_t0: f32, // v12_cinema: 카메라 리그 시작 시각(초, -1이면 없음)
 }
 
 pub fn new(params: Params, reduce_motion: bool, letterbox_on: bool) -> Cinema {
@@ -60,6 +62,7 @@ pub fn new(params: Params, reduce_motion: bool, letterbox_on: bool) -> Cinema {
         out_fov: 0.0,
         out_yaw: 0.0,
         out_pitch: 0.0,
+        rig_t0: -1.0,
     }
 }
 
@@ -146,6 +149,20 @@ pub fn update(
 
     // FOV 연출 값
     c.out_fov = cinema_fov::fov_add(c.tension, c.silence_t, time, &c.params, mul);
+    // v12_cinema: 카메라 리그(천천히 좁아지는 돌리 줌 + 핸드헬드 호흡). start_rig 뒤 14초.
+    if c.rig_t0 >= 0.0 {
+        let e = time - c.rig_t0;
+        let rm = camera_rig::motion_scale(c.reduce_motion);
+        let t = clamp01(e / 6.0);
+        c.out_fov += camera_rig::dolly_zoom_fov_scaled(60.0, 1.0, 1.15, t, rm) - 60.0;
+        let (hy, hp, hr) = camera_rig::handheld(time, 0.5 + c.tension * 0.5, rm);
+        c.out_yaw += hy;
+        c.out_pitch += hp;
+        c.out_shake.roll += hr;
+        if e > 14.0 {
+            c.rig_t0 = -1.0;
+        }
+    }
 }
 
 // 문을 열기 시작할 때 부른다
@@ -157,6 +174,11 @@ pub fn on_door_open(c: &mut Cinema, time: f32) {
 pub fn on_door_close(c: &mut Cinema, time: f32, delta_yaw: f32) {
     c.door_close_at = time;
     c.door_yaw_delta = delta_yaw;
+}
+
+// v12_cinema: 카메라 리그 시작(돌리 줌과 호흡). 가까이 보는 단계(컵, 거울, 문)에서 부른다.
+pub fn start_rig(c: &mut Cinema, time: f32) {
+    c.rig_t0 = time;
 }
 
 // 폰 셔터를 눌렀을 때 부른다

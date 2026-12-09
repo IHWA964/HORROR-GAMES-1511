@@ -319,6 +319,9 @@ fn apply_step(s: &mut GameState, st: &sequence::Step) {
             None => 0.0,
         };
         cinema::start_glance(&mut s.cin, s.clock_s, yaw, pitch);
+        if matches!(g, "cup" | "mirror" | "door") {
+            cinema::start_rig(&mut s.cin, s.clock_s);
+        }
     }
 }
 
@@ -409,7 +412,7 @@ fn update_audio(s: &mut GameState, dt: f32) {
 // 연출 이벤트 파일을 읽어 연출 상태를 만든다. 줄 오류는 콘솔에 남기고 나머지는 그대로 쓴다.
 // v10: 세트피스 이벤트 파일을 읽는다. 줄 오류는 콘솔에 남기고 나머지는 그대로 쓴다.
 fn new_setpieces() -> Vec<crate::setpiece::Event> {
-    let (events, errs) = crate::setpiece::load_text(crate::setpiece::DATA_TEXT);
+    let (events, errs) = crate::setpiece::load_text(&format!("{}\n{}", crate::setpiece::DATA_TEXT, crate::cinema_seq::LINKS));
     for e in &errs {
         eprintln!("경고: 세트피스 줄 오류: {e}");
     }
@@ -437,7 +440,7 @@ fn apply_setpiece(s: &mut GameState, fire: crate::setpiece::Fire, house: usize) 
 }
 
 fn new_director() -> Director {
-    let (events, errs) = director::load_text(include_str!("../data/director/events.txt"));
+    let (events, errs) = director::load_text(&format!("{}\n{}", include_str!("../data/director/events.txt"), include_str!("../data/director/events_cinema.txt")));
     for e in &errs {
         eprintln!("경고: 연출 줄 오류: {e}");
     }

@@ -1,0 +1,5 @@
+seq cin_silence_end skip=1
+step sound secs=4.0 sound=silence_cut gaze=hall_end
+step lock secs=3.0 gaze=hall_end
+step wait secs=25.0 gaze=hall_end
+step sound secs=6.0 sound=tv_far gaze=hall_end

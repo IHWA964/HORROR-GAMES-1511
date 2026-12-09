@@ -1,0 +1,5 @@
+seq cin_loop_return skip=0
+step fade_out secs=3.0 sound=room_hum_lower gaze=floor
+step black secs=6.0 gaze=floor
+step fade_in secs=6.0 gaze=floor
+step wait secs=12.0 gaze=floor

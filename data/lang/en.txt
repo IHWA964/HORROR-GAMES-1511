@@ -886,3 +886,4 @@ hud.door.lock.hall=Finish the previous unit first. This door is still locked.
 hud.door.lock.end=Settlement first. Check the work log on the phone.
 seq.open.hall=A hallway of identical doors. The first one is yours.
 seq.open.door=Unit 1. The door in front of you. [E] opens it.
+

@@ -1,0 +1,5 @@
+seq cin_phone_notify skip=1
+step lock secs=2.0 gaze=phone
+step sound secs=2.0 sound=notify gaze=phone
+step wait secs=25.0 gaze=phone
+step lock secs=2.0 gaze=floor

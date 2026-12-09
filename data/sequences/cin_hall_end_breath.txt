@@ -1,0 +1,6 @@
+seq cin_hall_end_breath skip=1
+step lock secs=2.0 gaze=hall_end
+step wait secs=25.0 gaze=hall_end
+step sound secs=6.0 sound=hall_hum gaze=hall_end
+step wait secs=25.0 gaze=hall_end
+step sound secs=8.0 sound=room_hum_lower gaze=hall_end

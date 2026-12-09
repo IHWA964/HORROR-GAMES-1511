@@ -886,3 +886,4 @@ hud.door.lock.hall=앞 집을 먼저 인증하세요. 이 문은 아직 잠겨 �
 hud.door.lock.end=정산이 먼저다. 폰의 근무 기록을 확인하세요.
 seq.open.hall=똑같은 문이 늘어선 복도. 첫 번째 문이 당신 몫이다.
 seq.open.door=1호. 눈앞의 문. E로 연다.
+

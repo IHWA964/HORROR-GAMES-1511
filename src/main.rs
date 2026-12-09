@@ -1,6 +1,8 @@
 mod audio;
 mod autoshot; // [autoshot] 자동 촬영 모드(v11). 인자가 있을 때만 쓴다
 mod camera_shake;
+mod camera_rig; // v12_cinema: 카메라워크 값 계산(순수 함수)
+mod cinema_seq; // v12_cinema: 연출 시퀀스 목록과 발동 연결
 mod render_arch; // v11_arch: 복도 건축 디테일
 mod cinema; // [CINEMA] 영화 같은 카메라 연출 한 곳(v9)
 mod cinema_ease;
