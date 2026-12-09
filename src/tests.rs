@@ -94,6 +94,7 @@ fn state_with(map: Map) -> GameState {
         seq: None,
         seq_last: usize::MAX,
         clock_s: 0.0,
+        stats: crate::stats::new(),
         dread: 0.0,
         dread_curve: crate::dread::default_curve(), // v9
     }
