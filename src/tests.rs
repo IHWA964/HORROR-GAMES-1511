@@ -1370,7 +1370,7 @@ fn unknown_step_rejected() {
 #[test]
 fn unknown_sound_gaze_sub_rejected() {
     assert!(sequence::parse("t", "seq t\nstep sound secs=1 sound=boom\n").is_err());
-    assert!(sequence::parse("t", "seq t\nstep wait secs=1 gaze=ceiling\n").is_err());
+    assert!(sequence::parse("t", "seq t\nstep wait secs=1 gaze=nowhere_xyz\n").is_err());
     assert!(sequence::parse("t", "seq t\nstep caption secs=1 sub=bad.key\n").is_err());
 }
 
