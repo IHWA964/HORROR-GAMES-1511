@@ -19,7 +19,7 @@ pub fn ease_in_out(t: f32) -> f32 {
 
 // 0 → 1 → 0 으로 부드럽게 솟았다 내려가는 곡선 (가운데가 가장 높다)
 pub fn bell(t: f32) -> f32 {
-    (clamp01(t) * PI).sin()
+    (clamp01(t) * PI).sin().max(0.0) // t=1에서 부동소수 오차로 아주 작은 음수가 나오지 않게 한다
 }
 
 // 현재 값 cur를 target 쪽으로 rate 속도로 조금씩 옮긴다 (프레임 시간 dt 사용)
