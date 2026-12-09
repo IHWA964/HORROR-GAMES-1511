@@ -32,7 +32,7 @@ use crate::wire_world;
 use crate::world::{self, MapId};
 
 pub const FLAG: &str = "--autoshot";
-pub const DEFAULT_LIST: &str = "data/autoshot.txt";
+pub const DEFAULT_LIST: &str = "data/autoshot2.txt";
 pub const SHOT_W: i32 = 1280;
 pub const SHOT_H: i32 = 720;
 pub const DT: f32 = 1.0 / 60.0;
@@ -392,6 +392,10 @@ fn capture(
             ScreenKind::Play => {}
         }
         if last {
+            // 배치를 먼저 비운다. 안 비우면 PNG에 이번 프레임이 아니라 그려지지 않은 화면이 찍힌다.
+            unsafe {
+                raylib::ffi::rlDrawRenderBatchActive();
+            }
             d.take_screenshot(thread, path);
         }
     }

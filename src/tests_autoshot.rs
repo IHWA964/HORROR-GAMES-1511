@@ -116,14 +116,14 @@ fn list_reports_bad_line_with_number_and_keeps_the_rest() {
 
 #[test]
 fn shipped_list_parses_clean_with_enough_scenes() {
-    let (shots, errs) = parse_list(include_str!("../data/autoshot.txt"));
+    let (shots, errs) = parse_list(include_str!("../data/autoshot2.txt"));
     assert!(errs.is_empty(), "목록 오류: {:?}", errs);
     assert!(shots.len() >= 60, "장면 수 {}", shots.len());
 }
 
 #[test]
 fn shipped_list_names_are_unique() {
-    let (shots, _) = parse_list(include_str!("../data/autoshot.txt"));
+    let (shots, _) = parse_list(include_str!("../data/autoshot2.txt"));
     let names: HashSet<String> = shots.iter().map(|s| s.name.clone()).collect();
     assert_eq!(names.len(), shots.len());
 }
