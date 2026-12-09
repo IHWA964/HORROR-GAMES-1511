@@ -165,7 +165,7 @@ pub fn hall_shell_blocked(map: &Map, cx: usize, cy: usize) -> bool {
     if map.cells.get(7).and_then(|r| r.get(4)) != Some(&'D') {
         return false;
     }
-    if cy == 8 && map.cells.get(7).and_then(|r| r.get(cx)) == Some(&'D') {
+    if cy == 8 && (cx - 1..=cx + 1).any(|x| map.cells.get(7).and_then(|r| r.get(x)) == Some(&'D')) {
         return false;
     }
     map.cells.get(cy).and_then(|r| r.get(cx)) == Some(&'.')
