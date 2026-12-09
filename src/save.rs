@@ -54,9 +54,21 @@ pub fn exists() -> bool {
 
 // 임시 파일에 쓴 뒤 이름을 바꾼다. 쓰는 도중 꺼져도 예전 파일이 남는다.
 pub fn write(s: &GameState) -> Result<(), String> {
-    let tmp = format!("{PATH}.tmp");
-    std::fs::write(&tmp, to_text(s)).map_err(|e| format!("{tmp}: {e}"))?;
-    std::fs::rename(&tmp, PATH).map_err(|e| format!("{PATH}: {e}"))
+    write_to(PATH, s)
+}
+
+// [menus_ux v12] 저장 한 칸(path)에 쓴다. 임시 파일(path + .tmp)에 다 쓴 뒤에만 본파일 이름으로 바꾼다.
+// 쓰는 도중 실패해도 예전 저장은 그대로 남는다. 실패한 임시 파일은 지운다.
+pub fn write_to(path: &str, s: &GameState) -> Result<(), String> {
+    let tmp = format!("{path}.tmp");
+    if let Err(e) = std::fs::write(&tmp, to_text(s)) {
+        let _ = std::fs::remove_file(&tmp);
+        return Err(format!("{tmp}: {e}"));
+    }
+    std::fs::rename(&tmp, path).map_err(|e| {
+        let _ = std::fs::remove_file(&tmp);
+        format!("{path}: {e}")
+    })
 }
 
 // 파일이 없으면 Ok(None). 있는데 읽지 못하거나 깨졌으면 Err.

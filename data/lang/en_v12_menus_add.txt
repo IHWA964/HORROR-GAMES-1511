@@ -1,0 +1,12 @@
+; [v12_menus] 타이틀, 일시정지, 슬롯, 설정 화면 문구(영어). 키는 en과 같이 key=글 한 줄씩.
+slots.name=Slot
+slots.empty=Empty
+slots.used=Saved
+slots.confirm=This slot has a save. Press it again to overwrite.
+slots.saved=Saved to this slot.
+slots.save_failed=Could not save. The old save is still there.
+slots.corrupt=This save could not be read. The file was kept as a .bak copy.
+slots.hint=Enter / Click: choose   Esc: back
+ux.set.hint=Arrows: change   Enter / Click: change or open   Esc: back
+slots.new_warn=A save exists. It will be kept as save_prev.txt.
+confirm.new_yes=Start a new job

@@ -886,4 +886,14 @@ hud.door.lock.hall=앞 집을 먼저 인증하세요. 이 문은 아직 잠겨 �
 hud.door.lock.end=정산이 먼저다. 폰의 근무 기록을 확인하세요.
 seq.open.hall=똑같은 문이 늘어선 복도. 첫 번째 문이 당신 몫이다.
 seq.open.door=1호. 눈앞의 문. E로 연다.
-
+slots.name=슬롯
+slots.empty=비어 있음
+slots.used=저장됨
+slots.confirm=이 칸에 저장이 있습니다. 한 번 더 누르면 덮어씁니다.
+slots.saved=이 칸에 저장했습니다.
+slots.save_failed=저장하지 못했습니다. 예전 저장은 그대로 남아 있습니다.
+slots.corrupt=이 저장을 읽지 못했습니다. 원본은 .bak 파일로 남겼습니다.
+slots.hint=Enter/클릭: 고르기  Esc: 뒤로
+ux.set.hint=방향키: 값 바꾸기  Enter/클릭: 바꾸거나 열기  Esc: 뒤로
+slots.new_warn=저장이 있습니다. save_prev.txt로 옮겨 보관합니다.
+confirm.new_yes=새 의뢰 시작

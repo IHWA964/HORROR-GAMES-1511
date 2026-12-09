@@ -68,6 +68,7 @@ mod inspect;
 mod keymap;
 mod ux_credits;
 mod ux_keys;
+mod ux_overlay; // [menus_ux v12] 겹침 화면 스택(슬롯, 크레딧, 키 설정, 설정, 새 의뢰 확인)
 mod ux_options;
 mod ux_pause;
 mod ux_settings;
@@ -108,6 +109,7 @@ fn main() {
     }
     let mut cfg = config::load(config::PATH);
     let mut texts = i18n::load(&cfg.language);
+    ux_overlay::merge_add(&mut texts, &cfg.language); // v12 새 문구(add 파일)
     if cfg!(debug_assertions) {
         i18n::check_missing_keys(); // 개발용: 빠진 ko 키를 콘솔에 출력
     }
@@ -147,9 +149,11 @@ fn main() {
     let mut settings_back = Screen::Menu;
     let mut cursor_locked = false;
     let mut time = 0.0f32;
+    let mut ui_time = 0.0f32; // [menus_ux v12] 메뉴에서도 흐르는 시계(타이틀 배경 연출)
     let mut walk_phase = 0.0f32;
     let mut walk_amount = 0.0f32;
     let mut shake = Shake::default();
+    let mut ov: Vec<ux_overlay::Overlay> = Vec::new(); // [menus_ux v12] 겹침 화면 스택
 
     while !rl.window_should_close() {
         steam::run_callbacks(); // 매 프레임: 스팀 알림 처리(스팀이 꺼져 있으면 아무 일도 없다)
@@ -159,6 +163,7 @@ fn main() {
         // 일시정지와 메뉴에서는 게임 시간이 멈춘다
         let dt = if screen == Screen::Playing { frame_dt } else { 0.0 };
         time += dt;
+        ui_time += frame_dt;
         let sw = cfg.width;
         let sh = cfg.height;
 
@@ -185,36 +190,96 @@ fn main() {
             }
         }
 
+        // [menus_ux v12] 겹침 화면이 열려 있으면 그 화면이 입력을 먼저 받는다.
+        let overlay_open = !ov.is_empty();
+        if input_free && overlay_open {
+            match ux_overlay::step(&mut rl, sw, sh, frame_dt, &mut ov, &mut cfg) {
+                ux_overlay::Act::Stay => {}
+                ux_overlay::Act::SaveSlot(n) => {
+                    let key = match state.as_ref() {
+                        Some(s) => match ux_overlay::write_slot(s, n) {
+                            Ok(()) => "slots.saved",
+                            Err(e) => {
+                                eprintln!("경고: 슬롯 {} 저장 실패: {e}", n + 1);
+                                "slots.save_failed"
+                            }
+                        },
+                        None => "slots.save_failed",
+                    };
+                    ux_overlay::set_msg(&mut ov, key);
+                }
+                ux_overlay::Act::LoadSlot(n) => match load_slot(&cfg, n) {
+                    Ok(g) => {
+                        state = Some(g);
+                        ov.clear();
+                        cursor = 0;
+                        screen = Screen::Playing;
+                    }
+                    Err(e) => {
+                        eprintln!("경고: 슬롯 {} 불러오기 실패: {e}", n + 1);
+                        ux_overlay::quarantine(&ux_slots::slot_path(n));
+                        ux_overlay::set_msg(&mut ov, "slots.corrupt");
+                    }
+                },
+                ux_overlay::Act::StartNew => {
+                    state = Some(start_new(&cfg));
+                    ov.clear();
+                    cursor = 0;
+                    screen = Screen::Playing;
+                }
+                ux_overlay::Act::KeysDone(km) => {
+                    if let Some(g) = state.as_mut() {
+                        g.keys = km;
+                    }
+                }
+                ux_overlay::Act::UxChanged(retro, lang) => {
+                    if lang {
+                        texts = i18n::load(&cfg.language);
+                        ux_overlay::merge_add(&mut texts, &cfg.language);
+                        font = text::load(&mut rl, &thread, &texts);
+                    }
+                    if retro {
+                        match postfx::new(&mut rl, &thread, cfg.retro, cfg.width, cfg.height) {
+                            Ok(n) => fx = n,
+                            Err(e) => eprintln!("경고: 레트로 효과 전환 실패: {e}"),
+                        }
+                        assets = textures::Assets::new(&mut rl, &thread, cfg.retro).ok();
+                    }
+                    if let Some(g) = state.as_mut() {
+                        g.ux = ux_options::load(config::PATH);
+                        g.keys = keymap::load(config::PATH);
+                        g.access = access::Access::from_config(cfg.reduce_scare, cfg.reduce_flicker);
+                        g.cin = cinema::load(cfg.reduce_motion, cfg.cinema_letterbox);
+                    }
+                }
+            }
+        }
+
         match screen {
             Screen::Menu => {
-                if input_free {
-                    // [menus_ux] 타이틀 입력은 아래 ux_title로 받는다
-                    if let Some(i) = title_index(ux_title::update(&rl, sw, &mut cursor, has_save)) {
+                if input_free && !overlay_open {
+                    let t = ux_title::update(&rl, sw, sh, &mut cursor, has_save);
+                    if t == ux_title::TitleOut::Slots {
+                        ov.push(ux_overlay::Overlay::slots(false));
+                    } else if t == ux_title::TitleOut::Credits {
+                        ov.push(ux_overlay::Overlay::credits());
+                    } else if let Some(i) = title_index(t) {
                         match i {
                             menu::MAIN_START => {
-                                // 새 게임은 기존 save.txt를 지우지 않고 save_prev.txt로 옮겨 둔다
-                                if save::exists() {
-                                    let _ = std::fs::rename(save::PATH, "save_prev.txt");
+                                if has_save {
+                                    ov.push(ux_overlay::Overlay::confirm_new());
+                                } else {
+                                    state = Some(start_new(&cfg));
+                                    cursor = 0;
+                                    screen = Screen::Playing;
                                 }
-                                let mut g = new_game(&cfg);
-                                game::begin_opening(&mut g); // 새 게임: 오프닝 시퀀스
-                                if let Some(a) = g.audio.as_mut() {
-                                    a.play_notify(); // 첫 의뢰 메시지 알림
-                                }
-                                state = Some(g);
-                                cursor = 0;
-                                screen = Screen::Playing;
                             }
                             menu::MAIN_CONTINUE => {
                                 state = Some(load_game(&cfg));
                                 cursor = 0;
                                 screen = Screen::Playing;
                             }
-                            menu::MAIN_SETTINGS => {
-                                settings_back = Screen::Menu;
-                                settings_cursor = 0;
-                                screen = Screen::Settings;
-                            }
+                            menu::MAIN_SETTINGS => ov.push(ux_overlay::Overlay::ux()),
                             _ => break, // 종료
                         }
                     }
@@ -254,23 +319,15 @@ fn main() {
                 }
             }
             Screen::Paused => {
-                if input_free {
+                if input_free && !overlay_open {
                     if rl.is_key_pressed(KeyboardKey::KEY_ESCAPE) {
                         screen = Screen::Playing;
-                    } else if let Some(i) = menu::pick(&rl, sw, &mut cursor, &[true; 6]) {
+                    } else if let Some(i) = menu::pick_at(&rl, &mut cursor, &[true; ux_pause::PAUSE_ROWS], &|i: usize| ux_title::row_rect(sw, sh, i)) {
                         match i {
                             ux_pause::P_RESUME => screen = Screen::Playing,
-                            // [menus_ux] 키 재설정은 아직 연결 전이라 설정 화면으로 보낸다
-                            ux_pause::P_KEYS | ux_pause::P_SETTINGS => {
-                                settings_back = Screen::Paused;
-                                settings_cursor = 0;
-                                screen = Screen::Settings;
-                            }
-                            ux_pause::P_SLOT_SAVE => {
-                                if let Some(s) = state.as_ref() {
-                                    save_state(s); // [menus_ux] 슬롯 0(save.txt)에 저장
-                                }
-                            }
+                            ux_pause::P_SETTINGS => ov.push(ux_overlay::Overlay::ux()),
+                            ux_pause::P_KEYS => ov.push(ux_overlay::Overlay::keys()),
+                            ux_pause::P_SLOT_SAVE => ov.push(ux_overlay::Overlay::slots(true)),
                             ux_pause::P_TO_TITLE => {
                                 if let Some(s) = state.as_ref() {
                                     save_state(s);
@@ -327,12 +384,15 @@ fn main() {
             None => d.clear_background(Color::BLACK),
         }
         match screen {
-            Screen::Menu => ux_title::draw(&mut d, sw, sh, &texts, &font, cursor, has_save, time, 1.0),
+            Screen::Menu => ux_title::draw_with(&mut d, sw, sh, &texts, &font, cursor, has_save, ui_time, 1.0, cfg.reduce_motion, cfg.reduce_flicker),
             Screen::Playing => {}
             Screen::Paused => ux_pause::draw(&mut d, sw, sh, &texts, &font, cursor),
             Screen::Settings => {
                 settings_menu::draw(&mut d, sw, sh, &cfg, settings_cursor, &texts, &font)
             }
+        }
+        if let Some(top) = ov.last() {
+            ux_overlay::draw(&mut d, sw, sh, &texts, &font, top, &cfg); // [menus_ux v12] 겹침 화면
         }
         if headphone_open {
             menu::draw_notice(&mut d, sw, sh, &texts, &font);
@@ -393,6 +453,29 @@ fn load_game(cfg: &Config) -> GameState {
 // 깨진 세이브를 지우지 않고 옆으로 옮긴다(진행을 되살릴 수 있게). 옮기지 못해도 게임은 계속된다.
 fn set_broken_save() {
     let _ = std::fs::rename(save::PATH, "save_broken.txt");
+}
+
+// [menus_ux v12] 슬롯 n의 저장을 읽어 게임 상태를 만든다. 실패하면 Err(글)이고 상태는 만들지 않는다.
+fn load_slot(cfg: &Config, n: usize) -> Result<GameState, String> {
+    let path = ux_slots::slot_path(n);
+    let text = std::fs::read_to_string(&path).map_err(|e| format!("{path}: {e}"))?;
+    let data = save::parse(&text)?;
+    let mut s = new_game_day(cfg, data.day as usize);
+    save::apply(&mut s, &data)?;
+    Ok(s)
+}
+
+// [menus_ux v12] 새 의뢰: 기존 저장은 save_prev.txt로 옮겨 두고 1일차 오프닝으로 시작한다.
+fn start_new(cfg: &Config) -> GameState {
+    if save::exists() {
+        let _ = std::fs::rename(save::PATH, "save_prev.txt");
+    }
+    let mut g = new_game(cfg);
+    game::begin_opening(&mut g);
+    if let Some(a) = g.audio.as_mut() {
+        a.play_notify(); // 첫 의뢰 메시지 알림
+    }
+    g
 }
 
 fn save_state(s: &GameState) {

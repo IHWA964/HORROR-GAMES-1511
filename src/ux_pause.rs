@@ -1,10 +1,11 @@
-// 일시정지 메뉴의 줄 목록과 그리기. 재개, 설정, 키 설정, 타이틀로, 종료.
-// 줄 위치는 menu::item_rect를 쓰므로 메뉴와 같다. 입력은 menu::pick으로 받는다.
+// 일시정지 메뉴의 줄 목록과 그리기. 재개, 설정, 키 설정, 슬롯 저장, 타이틀로, 종료.
+// 줄 위치는 타이틀과 같은 창 높이 기준(ux_title::row_rect)을 쓴다. 입력은 menu::pick_at으로 받는다.
 use raylib::prelude::*;
 
 use crate::i18n::{self, Texts};
 use crate::menu;
 use crate::text::{self, UiFont};
+use crate::ux_title;
 
 pub const P_RESUME: usize = 0;
 pub const P_SETTINGS: usize = 1;
@@ -16,7 +17,7 @@ pub const PAUSE_ROWS: usize = 6;
 
 pub const PAUSE_KEYS: [&str; PAUSE_ROWS] = [
     "ux.pause.resume",
-    "menu.settings",
+    "ux.set.title",
     "ux.pause.keys",
     "ux.pause.save_slot",
     "menu.pause.to_menu",
@@ -55,10 +56,11 @@ pub fn wants_resume(rl: &RaylibHandle) -> bool {
 // 그리기. 뒤의 장면 위에 어둡게 덮고 줄을 쓴다.
 pub fn draw(d: &mut RaylibDrawHandle<'_>, sw: i32, sh: i32, texts: &Texts, font: &UiFont, cursor: usize) {
     d.draw_rectangle(0, 0, sw, sh, Color::new(0, 0, 0, 170));
+    let fs = ux_title::row_font(sh);
     let title = i18n::t(texts, "menu.pause.title");
-    text::draw(d, font, &title, menu::center_x(sw, &title, 44), 160, 44, Color::new(230, 225, 210, 255));
+    text::draw(d, font, &title, menu::center_x(sw, &title, fs + 10), sh * 14 / 100, fs + 10, Color::new(230, 225, 210, 255));
     for i in 0..PAUSE_ROWS {
         let label = i18n::t(texts, PAUSE_KEYS[i]);
-        menu::draw_row(d, menu::item_rect(sw, i), &label, cursor == i, true, font);
+        ux_title::draw_row(d, ux_title::row_rect(sw, sh, i), &label, cursor == i, true, font, fs);
     }
 }
