@@ -1,0 +1,25 @@
+name: convert
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: branch
+        required: true
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.branch }}
+      - name: Convert textures
+        run: |
+          sudo apt-get install -y imagemagick >/dev/null
+          for f in assets/textures/*_color.jpg; do convert "$f" -resize 256x256! "${f%.jpg}.png"; git rm -q "$f"; done
+          git config user.name ci
+          git config user.email ci@example.com
+          git add assets/textures
+          git commit -m "convert textures to png" || true
+          git push
