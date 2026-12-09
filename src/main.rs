@@ -35,6 +35,7 @@ mod objective; // v12_first: 목표 안내 순서와 잠긴 문 문구
 mod postfx;
 mod progress;
 mod props;
+mod lit; // v13_lightshader: 픽셀 단위 조명 셰이더
 mod render;
 mod save;
 mod scare;
