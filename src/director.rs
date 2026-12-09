@@ -10,7 +10,13 @@ pub const MAX_DAY: usize = 5;
 pub const COOLDOWN_SEC: f32 = 25.0;
 
 // 데이터에서 쓸 수 있는 소리 이름. 실제 파일 연결은 game.rs와 audio 쪽에서 한다.
-pub const SFX_NAMES: [&str; 9] = [
+pub const SFX_NAMES: [&str; 15] = [
+    "paper_soak",
+    "drain_gurgle",
+    "stair_echo",
+    "radio_static",
+    "pipe_ring",
+    "walk_on_water",
     "room_hum_lower",
     "hall_hum",
     "pulse_low",
