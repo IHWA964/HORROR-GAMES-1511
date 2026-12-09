@@ -116,6 +116,14 @@ fn draw_app(d: &mut RaylibDrawHandle<'_>, s: &GameState, app: App, texts: &Texts
         }
         y += LINE;
     }
+    if app == App::Log && crate::phone_log::end_offered(s.progress.loops) {
+        // [menus_ux] 근무 기록의 선택 두 칸(계속 근무, 근무 종료)
+        for (i, key) in crate::phone_log::choice_keys(s.progress.loops).iter().enumerate() {
+            let (rx, ry, rw, rh) = phone::choice_rect(x0, y0, i);
+            d.draw_rectangle_lines(rx, ry, rw, rh, Color::new(220, 220, 220, 160));
+            text::draw(d, font, &i18n::t(texts, *key), rx + 8, ry + 5, 18, Color::WHITE);
+        }
+    }
     if app == App::Chat && phone_chat::choice_visible(&s.phone.chat, day) {
         draw_choices(d, texts, font, x0, y0);
     }

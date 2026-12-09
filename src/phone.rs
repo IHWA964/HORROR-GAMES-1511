@@ -93,6 +93,17 @@ pub fn input(s: &mut GameState, rl: &RaylibHandle) {
     if !s.phone.open {
         return;
     }
+    // [menus_ux] 근무 기록에서 루프 4회 이후 선택: 1 계속 근무, 2 근무 종료
+    if s.phone.app == Some(App::Log) && crate::phone_log::end_offered(s.progress.loops) {
+        if rl.is_key_pressed(KeyboardKey::KEY_ONE) {
+            pick_log_choice(s, 0);
+            return;
+        }
+        if rl.is_key_pressed(KeyboardKey::KEY_TWO) {
+            pick_log_choice(s, 1);
+            return;
+        }
+    }
     // 숫자키: 앱 전환(목록이든 앱 안이든)
     for (i, key) in DIGIT_KEYS.iter().enumerate() {
         if rl.is_key_pressed(*key) {
@@ -111,6 +122,14 @@ pub fn input(s: &mut GameState, rl: &RaylibHandle) {
     if rl.is_mouse_button_pressed(MouseButton::MOUSE_BUTTON_LEFT) {
         let m = rl.get_mouse_position();
         click(s, m.x as i32, m.y as i32);
+    }
+}
+
+// [menus_ux] 근무 기록 선택: 0은 계속 근무(폰을 닫는다), 1은 근무 종료(크레딧 시퀀스를 튼다)
+fn pick_log_choice(s: &mut GameState, i: usize) {
+    toggle(s);
+    if i == 1 {
+        crate::game::start_sequence(s, crate::sequence::credits());
     }
 }
 
@@ -135,6 +154,16 @@ fn click(s: &mut GameState, mx: i32, my: i32) {
                     answer_chat(s, Answer::Yes);
                 } else if hit(mx, my, choice_rect(x0, y0, 1)) {
                     answer_chat(s, Answer::No);
+                }
+            }
+        }
+        Some(App::Log) => {
+            // [menus_ux] 근무 기록의 선택 두 칸
+            if crate::phone_log::end_offered(s.progress.loops) {
+                if hit(mx, my, choice_rect(x0, y0, 0)) {
+                    pick_log_choice(s, 0);
+                } else if hit(mx, my, choice_rect(x0, y0, 1)) {
+                    pick_log_choice(s, 1);
                 }
             }
         }

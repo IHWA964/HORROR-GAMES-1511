@@ -69,6 +69,8 @@ mod tests;
 #[cfg(test)]
 mod tests_visual; // [VISUAL] 연출 조명 테스트(v9)
 #[cfg(test)]
+mod tests_wire_menus; // [menus_ux] 연결 테스트
+#[cfg(test)]
 mod tests_wire_visuals; // [WIRE] 연결 테스트
 
 use raylib::prelude::*;
@@ -166,8 +168,8 @@ fn main() {
         match screen {
             Screen::Menu => {
                 if input_free {
-                    let enabled = [true, has_save, true, true];
-                    if let Some(i) = menu::pick(&rl, sw, &mut cursor, &enabled) {
+                    // [menus_ux] 타이틀 입력은 아래 ux_title로 받는다
+                    if let Some(i) = title_index(ux_title::update(&rl, sw, &mut cursor, has_save)) {
                         match i {
                             menu::MAIN_START => {
                                 // 새 게임은 기존 save.txt를 지우지 않고 save_prev.txt로 옮겨 둔다
@@ -235,15 +237,21 @@ fn main() {
                 if input_free {
                     if rl.is_key_pressed(KeyboardKey::KEY_ESCAPE) {
                         screen = Screen::Playing;
-                    } else if let Some(i) = menu::pick(&rl, sw, &mut cursor, &[true; 4]) {
+                    } else if let Some(i) = menu::pick(&rl, sw, &mut cursor, &[true; 6]) {
                         match i {
-                            menu::PAUSE_RESUME => screen = Screen::Playing,
-                            menu::PAUSE_SETTINGS => {
+                            ux_pause::P_RESUME => screen = Screen::Playing,
+                            // [menus_ux] 키 재설정은 아직 연결 전이라 설정 화면으로 보낸다
+                            ux_pause::P_KEYS | ux_pause::P_SETTINGS => {
                                 settings_back = Screen::Paused;
                                 settings_cursor = 0;
                                 screen = Screen::Settings;
                             }
-                            menu::PAUSE_TO_MENU => {
+                            ux_pause::P_SLOT_SAVE => {
+                                if let Some(s) = state.as_ref() {
+                                    save_state(s); // [menus_ux] 슬롯 0(save.txt)에 저장
+                                }
+                            }
+                            ux_pause::P_TO_TITLE => {
                                 if let Some(s) = state.as_ref() {
                                     save_state(s);
                                 }
@@ -260,7 +268,14 @@ fn main() {
                 if input_free {
                     match settings_menu::update(&rl, sw, &mut settings_cursor, &mut cfg) {
                         Outcome::Stay => {}
-                        Outcome::Back => screen = settings_back,
+                        Outcome::Back => {
+                            screen = settings_back;
+                            // [menus_ux] 설정 값과 키 배치를 게임 상태에 다시 읽는다
+                            if let Some(g) = state.as_mut() {
+                                g.ux = ux_options::load(config::PATH);
+                                g.keys = keymap::load(config::PATH);
+                            }
+                        }
                         Outcome::RetroChanged => {
                             // 레트로가 바뀌면 렌더 텍스처를 새 크기로 만든다. 이전 것은 대입 때 해제된다.
                             match postfx::new(&mut rl, &thread, cfg.retro, cfg.width, cfg.height) {
@@ -291,9 +306,9 @@ fn main() {
             None => d.clear_background(Color::BLACK),
         }
         match screen {
-            Screen::Menu => menu::draw_main(&mut d, sw, &texts, &font, cursor, has_save),
+            Screen::Menu => ux_title::draw(&mut d, sw, sh, &texts, &font, cursor, has_save, time, 1.0),
             Screen::Playing => {}
-            Screen::Paused => menu::draw_pause(&mut d, sw, sh, &texts, &font, cursor),
+            Screen::Paused => ux_pause::draw(&mut d, sw, sh, &texts, &font, cursor),
             Screen::Settings => {
                 settings_menu::draw(&mut d, sw, sh, &cfg, settings_cursor, &texts, &font)
             }
@@ -306,6 +321,17 @@ fn main() {
     // 창을 닫거나 종료할 때 마지막으로 저장한다
     if let Some(s) = state.as_ref() {
         save_state(s);
+    }
+}
+
+// [menus_ux] 타이틀 선택을 예전 메뉴 번호로 바꾼다. 아직 없는 줄(슬롯, 크레딧)은 None이다. 종료는 break로 간다.
+fn title_index(o: ux_title::TitleOut) -> Option<usize> {
+    match o {
+        ux_title::TitleOut::NewGame => Some(menu::MAIN_START),
+        ux_title::TitleOut::Continue => Some(menu::MAIN_CONTINUE),
+        ux_title::TitleOut::Settings => Some(menu::MAIN_SETTINGS),
+        ux_title::TitleOut::Quit => Some(usize::MAX),
+        _ => None,
     }
 }
 

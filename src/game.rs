@@ -60,6 +60,9 @@ pub struct GameState {
     pub stats: crate::stats::Stats, // 통계(플레이 시간, 걸음 등)
     pub dread: f32,                 // v9: 긴장도 0~1(소리와 화면이 함께 읽는다)
     pub dread_curve: dread::Curve,  // v9: 긴장도 곡선 데이터(data/dread/curve.txt)
+    pub ux: crate::ux_options::UxOptions, // [menus_ux] 사용성 설정 값(큰 소리 제한, 자막)
+    pub keys: crate::keymap::Keymap, // [menus_ux] 키 배치
+    pub subs: crate::ux_subs::Subs, // [menus_ux] 소리 설명 자막 줄
     pub setpiece: crate::setpiece::Engine,  // v10: 세트피스 발동 엔진(한 번씩, 쿨다운 25초)
     pub setpiece_live: crate::setpiece::Live, // v10: 세트피스가 도는 동안의 상태(지연 버퍼, 머리카락)
     pub setpiece_seq_name: Option<String>,  // v10: 지금 도는 세트피스 시퀀스 이름
@@ -112,6 +115,9 @@ pub fn new_state(map: Map, cfg: &Config) -> GameState {
         stats: crate::stats::new(),
         dread: 0.0,
         dread_curve: dread::load_curve(),
+        ux: crate::ux_options::load(crate::config::PATH), // [menus_ux]
+        keys: crate::keymap::load(crate::config::PATH), // [menus_ux]
+        subs: Default::default(), // [menus_ux]
         setpiece: crate::setpiece::new(new_setpieces()),
         setpiece_live: crate::setpiece::live_new(),
         setpiece_seq_name: None,
@@ -137,10 +143,10 @@ pub fn update(s: &mut GameState, rl: &RaylibHandle, dt: f32) {
     run_sequence(s, rl, dt);
     let locked = s.seq.as_ref().is_some_and(sequence::input_locked);
 
-    if !locked && rl.is_key_pressed(KeyboardKey::KEY_F) {
+    if !locked && crate::keymap::pressed(rl, &s.keys, crate::keymap::Action::Flashlight) {
         s.flashlight_on = !s.flashlight_on;
     }
-    if !locked && rl.is_key_pressed(KeyboardKey::KEY_TAB) {
+    if !locked && crate::keymap::pressed(rl, &s.keys, crate::keymap::Action::Phone) {
         phone::toggle(s);
     }
 
@@ -162,7 +168,7 @@ pub fn update(s: &mut GameState, rl: &RaylibHandle, dt: f32) {
             phone::input(s, rl); // 폰이 열려 있으면 입력은 폰이 쓴다
         } else {
             // 같은 프레임의 E와 클릭은 한 번만 쓴다. E가 문이나 소품이나 머리카락을 쓰면 클릭은 무시한다.
-            let used_by_key = rl.is_key_pressed(KeyboardKey::KEY_E) && interact::on_interact(s);
+            let used_by_key = crate::keymap::pressed(rl, &s.keys, crate::keymap::Action::Interact) && interact::on_interact(s);
             if !used_by_key && !stain_busy && rl.is_mouse_button_pressed(MouseButton::MOUSE_BUTTON_LEFT) {
                 interact::on_wipe(s);
             }
@@ -172,6 +178,7 @@ pub fn update(s: &mut GameState, rl: &RaylibHandle, dt: f32) {
     doors::update(&mut s.map, dt);
     s.client_msgs.tick(dt);
     s.toast.tick(dt);
+    s.subs.tick(dt); // [menus_ux] 자막 남은 시간
     track_house(s);
     scare::update(s, dt);
     run_director(s, dt);
@@ -237,7 +244,7 @@ fn run_sequence(s: &mut GameState, rl: &RaylibHandle, dt: f32) {
     let Some(r) = s.seq.as_mut() else {
         return;
     };
-    if rl.is_key_pressed(KeyboardKey::KEY_SPACE) {
+    if crate::keymap::pressed(rl, &s.keys, crate::keymap::Action::Skip) {
         sequence::skip(r);
     }
     sequence::tick(r, dt);
@@ -282,6 +289,7 @@ fn apply_step(s: &mut GameState, st: &sequence::Step) {
 
 // v9: 시퀀스 소리 이름을 소리 함수에 붙인다. 두 가지는 여기서, 나머지는 director_fx에 맡긴다.
 fn play_seq_sound(s: &mut GameState, name: &str) {
+    sub_sound(s, name); // [menus_ux] 자막
     let paid = s.progress.paid;
     if let Some(a) = s.audio.as_mut() {
         match name {
@@ -358,7 +366,7 @@ fn update_audio(s: &mut GameState, dt: f32) {
         if let Some(h) = map::house_at_pos(s.player.x, s.player.z) {
             a.set_house(h); // v10: 집마다 다른 룸톤
         }
-        a.set_dread(s.dread, false); // v9: 긴장도를 소리에 넘긴다
+        a.set_dread(s.dread, s.ux.loud_limit); // v9: 긴장도를 소리에 넘긴다
         a.update(dt, &env);
     }
 }
@@ -503,7 +511,19 @@ fn apply_action(s: &mut GameState, a: Action) {
 }
 
 // 효과음 이름을 소리 함수에 붙인다(연결 목록은 director_fx.rs).
+// [menus_ux] 소리 이름을 자막 문구 키로 바꿔 자막 줄에 넣는다. 자막이 꺼져 있으면 아무 일도 없다.
+fn sub_sound(s: &mut GameState, name: &str) {
+    if !s.ux.subtitles {
+        return;
+    }
+    let table = crate::ux_subs::parse_table(&std::fs::read_to_string("data/ux/subtitles.txt").unwrap_or_default());
+    if let Some(key) = crate::ux_subs::key_for(&table, name) {
+        s.subs.push(&s.ux, key, 0);
+    }
+}
+
 fn play_sfx(s: &mut GameState, name: &str) {
+    sub_sound(s, name); // [menus_ux] 자막
     let paid = s.progress.paid;
     if let Some(a) = s.audio.as_mut() {
         director_fx::play_sfx(a, name, paid, crate::progress::silence_extra_secs(&s.progress));
