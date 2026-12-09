@@ -1,0 +1,2 @@
+lit_debug=17
+world_mode=2
