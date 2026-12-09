@@ -129,7 +129,7 @@ fn pick_model(list: &[Vec<Model>], cx: usize, cy: usize, salt: usize, age: usize
     if list.is_empty() {
         return None;
     }
-    let v = tex_extra::pick(cx, cy, salt, list.len());
+    let v = tex_extra::pick(cx, cy, salt as u32, list.len());
     Some(&list[v][age.clamp(1, AGES) - 1])
 }
 
