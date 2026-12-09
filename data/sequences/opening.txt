@@ -4,12 +4,17 @@
 seq opening skip=1
 step black secs=3.0 sound=hall_hum
 step fade_in secs=4.0 gaze=hall_end
-step wait secs=3.0 gaze=hall_end
+step wait secs=5.0 gaze=hall_end
+step caption secs=3.0 sub=seq.open.hall gaze=hall_end
+step wait secs=5.0 gaze=hall_end
 step sound secs=2.0 sound=notify gaze=phone
 step caption secs=3.0 sub=seq.open.phone gaze=phone
+step wait secs=4.0 gaze=phone
 step lock secs=2.0 gaze=key
 step sound secs=1.5 sound=door gaze=key
-step caption secs=3.0 sub=hud.interact.open gaze=door_end
+step caption secs=3.0 sub=hud.interact.open gaze=door
+step wait secs=5.0 gaze=door
+step caption secs=3.0 sub=seq.open.door gaze=door_end
 step wait secs=6.0 gaze=door_end
 step sound secs=2.0 sound=door_far gaze=door_end
 step wait secs=5.0 gaze=door_end

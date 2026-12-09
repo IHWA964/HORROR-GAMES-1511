@@ -29,6 +29,7 @@ mod menu;
 mod messages;
 mod phone;
 mod player;
+mod objective; // v12_first: 목표 안내 순서와 잠긴 문 문구
 mod postfx;
 mod progress;
 mod props;

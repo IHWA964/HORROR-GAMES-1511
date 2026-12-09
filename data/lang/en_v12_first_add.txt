@@ -1,0 +1,12 @@
+; v12_first 추가 문구(영어). en.txt에도 같은 줄을 넣었다(런타임은 en.txt와 ko.txt만 읽는다).
+hud.obj.confirm=Today's request is on the phone. Read the address.
+hud.obj.door=Open this unit's door. [E]
+hud.obj.trash=Pick up the trash on the floor. [E]
+hud.obj.floor=Wipe every stain. Hold the mouse button on each one.
+hud.obj.window=Check the window. [E]
+hud.obj.photo=Photograph the cup. Tab, then 8.
+hud.obj.done=This unit is done. The next request is on the phone.
+hud.door.lock.hall=Finish the previous unit first. This door is still locked.
+hud.door.lock.end=Settlement first. Check the work log on the phone.
+seq.open.hall=A hallway of identical doors. The first one is yours.
+seq.open.door=Unit 1. The door in front of you. [E] opens it.

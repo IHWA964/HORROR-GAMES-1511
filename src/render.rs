@@ -399,6 +399,11 @@ pub fn draw_hud(d: &mut RaylibDrawHandle<'_>, s: &GameState, texts: &Texts, font
     let day = i18n::t(texts, "hud.day").replace("{day}", &s.progress.day.to_string());
     text::draw(d, font, &day, 20, 72, 20, Color::WHITE);
     if s.map_id == crate::world::MapId::House {
+        let h = crate::objective::current_house(&s.progress.verified);
+        let open = h < 4 && crate::objective::hall_door_open(&s.map, h);
+        text::draw(d, font, &i18n::t(texts, crate::objective::hint(&s.progress, open)), 20, 98, 20, Color::new(230, 225, 210, 255));
+    }
+    if s.map_id == crate::world::MapId::House {
         draw_checklist(d, s, texts, font); // 체크리스트는 집에서만
     }
 

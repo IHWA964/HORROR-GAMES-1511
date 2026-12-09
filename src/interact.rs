@@ -44,7 +44,7 @@ pub fn on_interact(s: &mut GameState) -> bool {
     }
     if let Some(i) = doors::door_in_front(&s.map, &s.player) {
         if !doors::unlocked(&s.map, &s.progress, i) || (s.map_id == crate::world::MapId::House && doors::day_locked(&s.map, &s.day_data, i)) {
-            s.toast.push("action.door.locked", TOAST_SECS);
+            s.toast.push(crate::objective::lock_key(&s.progress), TOAST_SECS);
         } else if doors::interact(&mut s.map, i, &s.player) {
             // 문 종류와 방향에 맞는 소리: 복도 문은 무겁게, 방 문은 가볍게. 열림은 target이 true다.
             let heavy = matches!(s.map.doors[i].kind, DoorKind::Hall);

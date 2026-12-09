@@ -91,7 +91,7 @@ pub fn new_state(map: Map, cfg: &Config) -> GameState {
     prog.visited[0] = true; // 1호 메시지는 시작할 때 바로 보여준다
     let mut s = GameState {
         map,
-        player: Player::new(sx, sz),
+        player: { let mut p = Player::new(sx, sz); p.yaw = std::f32::consts::FRAC_PI_2; p }, // v12_first: 복도 축(동쪽)을 본다
         flashlight_on: true,
         fov: cfg.fov,
         sens: cfg.mouse_sensitivity,

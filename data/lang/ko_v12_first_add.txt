@@ -1,0 +1,12 @@
+; v12_first 추가 문구(한국어). ko.txt에도 같은 줄을 넣었다.
+hud.obj.confirm=오늘 의뢰는 폰에 있다. 주소를 읽으세요.
+hud.obj.door=이 집 문을 여세요. [E]
+hud.obj.trash=바닥의 쓰레기를 주우세요. [E]
+hud.obj.floor=얼룩을 모두 닦으세요. 각 얼룩에서 마우스를 누르고 계세요.
+hud.obj.window=창문을 확인하세요. [E]
+hud.obj.photo=컵을 찍으세요. Tab, 그다음 8.
+hud.obj.done=이 집 완료. 다음 의뢰는 폰에 있다.
+hud.door.lock.hall=앞 집을 먼저 인증하세요. 이 문은 아직 잠겨 있다.
+hud.door.lock.end=정산이 먼저다. 폰의 근무 기록을 확인하세요.
+seq.open.hall=똑같은 문이 늘어선 복도. 첫 번째 문이 당신 몫이다.
+seq.open.door=1호. 눈앞의 문. E로 연다.
