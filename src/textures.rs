@@ -11,6 +11,7 @@
 // 벽(2m 가로, 2.6m 세로)은 세로로 1.3배 늘어난다(기본값, 보고서 참조).
 use std::f32::consts::TAU;
 use crate::tex_extra;
+use crate::photo_tex;
 use crate::map;
 
 use raylib::consts::{MaterialMapIndex, TextureFilter};
@@ -31,6 +32,7 @@ pub struct Assets {
     pub ceiling: Model, // 천장
     pub paper: Model,   // 신문지(물 컵 밑)
     pub mold: Model,    // 곰팡이 알파(decor.rs가 쓸 때 알파 혼합을 켜야 한다)
+    pub photo: Option<photo_tex::Photo>, // v13_assets: 사진 텍스처(없으면 절차적)
     keep: Vec<Texture2D>, // 모델이 가리키는 텍스처의 주인. 이 벡터가 살아 있어야 그릴 수 있다.
 }
 
@@ -55,17 +57,27 @@ impl Assets {
         let ceiling = put_on_cube(rl, thread, tex_extra::to_image(&tex_extra::ceiling_leak()), f, &mut keep)?;
         let paper = put_on_cube(rl, thread, img_newspaper(HUE_NONE), f, &mut keep)?;
         let mold = put_on_cube(rl, thread, img_mold(), f, &mut keep)?;
-        Ok(Assets { wall_v, floor_v, hall_v, door, ceiling, paper, mold, keep })
+        let photo = photo_tex::load(rl, thread);
+        Ok(Assets { wall_v, floor_v, hall_v, door, ceiling, paper, mold, keep, photo })
     }
 
     // v11_tex: 칸 좌표 해시로 변주를 고른다(같은 칸은 늘 같다).
     pub fn wall_at(&self, cx: usize, cy: usize) -> &Model {
+        if let Some(m) = self.photo.as_ref().and_then(|p| p.wall_at(cx, cy, tex_extra::age_of(map::house_at(cx, cy)))) {
+            return m;
+        }
         &self.wall_v[tex_extra::wall_index(cx, cy, tex_extra::age_of(map::house_at(cx, cy)), self.wall_v.len())]
     }
     pub fn floor_at(&self, cx: usize, cy: usize) -> &Model {
+        if let Some(m) = self.photo.as_ref().and_then(|p| p.floor_at(cx, cy, tex_extra::age_of(map::house_at(cx, cy)))) {
+            return m;
+        }
         &self.floor_v[tex_extra::pick(cx, cy, 11, self.floor_v.len())]
     }
     pub fn hall_at(&self, cx: usize, cy: usize) -> &Model {
+        if let Some(m) = self.photo.as_ref().and_then(|p| p.hall_at(cx, cy, tex_extra::age_of(map::house_at(cx, cy)))) {
+            return m;
+        }
         &self.hall_v[tex_extra::pick(cx, cy, 13, self.hall_v.len())]
     }
 
