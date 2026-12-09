@@ -1,10 +1,13 @@
-// v11_tex: 질감 변주와 얼룩. 순수 Rust 버퍼(RGBA)로 만들고 to_image로 Image가 된다.
-// 결정적: 같은 입력이면 같은 버퍼. 변주는 칸 좌표 해시(pick)로 고른다.
+// v11_tex2: 질감 변주와 얼룩. 순수 Rust 버퍼(RGBA)로 만들고 to_image로 Image가 된다.
+// 결정적: 같은 입력이면 같은 버퍼. 집 번호(age 1~5)가 낡음 정도를 정한다.
 use crate::textures::SIZE;
 use raylib::prelude::*;
 use std::f32::consts::TAU;
 
 pub type Buf = Vec<[u8; 4]>;
+
+// 벽 가장자리 어둠(AO)을 굽는 세기. 0이면 끈다. 약하게(0.07) 두었다.
+pub const AO_EDGE: f32 = 0.07;
 
 fn hh(x: i32, y: i32, seed: u32) -> f32 {
     let mut v = (x as u32).wrapping_mul(0x27d4_eb2d) ^ (y as u32).wrapping_mul(0x1656_67b1) ^ seed.wrapping_mul(0x9e37_79b9);
@@ -64,6 +67,23 @@ fn px(b: &mut Buf, x: i32, y: i32, c: [f32; 3]) {
     b[(y * SIZE + x) as usize] = [c8(c[0]), c8(c[1]), c8(c[2]), 255];
 }
 
+fn mul_px(b: &mut Buf, x: i32, y: i32, f: f32) {
+    let i = (y * SIZE + x) as usize;
+    let p = b[i];
+    b[i] = [c8(p[0] as f32 * f), c8(p[1] as f32 * f), c8(p[2] as f32 * f), 255];
+}
+
+// 가장자리 AO: 텍스처 테두리에서 약 6픽셀 안쪽까지 살짝 어둡다.
+fn ao(x: i32, y: i32) -> f32 {
+    let d = x.min(SIZE - 1 - x).min(y).min(SIZE - 1 - y) as f32;
+    1.0 - AO_EDGE * ss(6.0, 0.0, d)
+}
+
+// 집 번호 1~5를 0~4의 낡음 정도로 바꾼다.
+fn age_f(age: usize) -> f32 {
+    (age.clamp(1, 5) - 1) as f32
+}
+
 // 둥근 얼룩: 가운데가 k배로 어둡고 가장자리로 갈수록 원래 색
 fn smudge(b: &mut Buf, cx: i32, cy: i32, r: i32, k: f32) {
     for y in (cy - r).max(0)..(cy + r).min(SIZE) {
@@ -71,35 +91,67 @@ fn smudge(b: &mut Buf, cx: i32, cy: i32, r: i32, k: f32) {
             let d = (((x - cx) * (x - cx) + (y - cy) * (y - cy)) as f32).sqrt();
             if d < r as f32 {
                 let t = k + (1.0 - k) * ss(0.0, r as f32, d);
-                let i = (y * SIZE + x) as usize;
-                let p = b[i];
-                b[i] = [c8(p[0] as f32 * t), c8(p[1] as f32 * t), c8(p[2] as f32 * t), 255];
+                mul_px(b, x, y, t);
             }
         }
     }
 }
 
-// 벽지: 옅은 세로 무늬, 아래에서 위로 번진 습기, 큰 얼룩, 걸레받이 선, 스위치 손때
-pub fn wall_damp(v: u32) -> Buf {
+// 스위치와 콘센트 주변 손때: 판 둘레가 어둡고, 판 가장자리가 진하다.
+fn switch_grime(b: &mut Buf, v: u32) {
+    let s = 1700 + v * 7;
+    let (sx, sy) = ((SIZE as f32 * 0.66) as i32, (SIZE as f32 * 0.46) as i32);
+    let (w, h) = (SIZE / 14, SIZE / 9);
+    let (ox, oy) = (sx + w / 2, sy + h / 2);
+    let (cx2, cy2) = (sx + w / 2, sy + (SIZE as f32 * 0.3) as i32);
+    let (ow, oh) = (SIZE / 22, SIZE / 16);
+    for y in 0..SIZE {
+        for x in 0..SIZE {
+            let d1 = (((x - ox) * (x - ox) + (y - oy) * (y - oy)) as f32).sqrt();
+            let d2 = (((x - cx2) * (x - cx2) + (y - cy2) * (y - cy2)) as f32).sqrt();
+            let halo = ss(SIZE as f32 * 0.16, 0.0, d1).max(ss(SIZE as f32 * 0.12, 0.0, d2)) * (0.5 + 0.5 * fbm(x, y, s));
+            let mut f = 1.0 - 0.18 * halo;
+            if x >= sx && x < sx + w && y >= sy && y < sy + h {
+                f *= 0.9;
+                if x == sx || x == sx + w - 1 || y == sy || y == sy + h - 1 {
+                    f *= 0.8;
+                }
+            }
+            if x >= cx2 - ow / 2 && x < cx2 + ow / 2 && y >= cy2 - oh / 2 && y < cy2 + oh / 2 {
+                f *= 0.88;
+            }
+            mul_px(b, x, y, f);
+        }
+    }
+}
+
+// 벽지: 옅은 세로 무늬, 아래에서 위로 번진 습기, 얼룩, 걸레받이 선, 스위치 손때.
+// age가 클수록 습기, 곰팡이, 큰 얼룩이 늘어난다(1호는 거의 없다).
+pub fn wall_damp(v: u32, age: usize) -> Buf {
     let s = 300 + v * 17;
+    let g = age_f(age);
     let mut b = new_buf();
     let base = [206.0, 196.0, 168.0];
     let blot_x = hh(v as i32, 3, s) * SIZE as f32;
     let blot_y = hh(5, v as i32, s) * SIZE as f32;
+    let damp_k = 0.05 + 0.045 * g;
+    let mold_thr = 0.80 - 0.03 * g;
+    let mold_k = 0.05 * g;
+    let big_k = 0.03 + 0.03 * g;
     for y in 0..SIZE {
         for x in 0..SIZE {
-            let stripe = 1.0 + 0.012 * (TAU * x as f32 / 16.0).cos();
+            let stripe = 1.0 + 0.008 * (TAU * x as f32 / 16.0).cos();
             let grain = (fbm(x, y, s) - 0.5) * 10.0;
             let rise = ss(SIZE as f32 * 0.55, SIZE as f32, y as f32) * (0.6 + 0.4 * fbm(x, y, s + 5));
-            let damp = rise * 0.28;
-            let mold = ss(0.6, 0.8, fbm(x, y, s + 6)) * rise * 0.25;
+            let damp = rise * damp_k;
+            let mold = ss(mold_thr, mold_thr + 0.1, fbm(x, y, s + 6)) * rise * mold_k;
             let dx = x as f32 - blot_x;
             let dy = y as f32 - blot_y;
-            let big = ss(0.7, 0.85, fbm(x, y, s + 9)) * 0.10 * (1.0 - ((dx * dx + dy * dy).sqrt() / (SIZE as f32 * 0.5)).min(1.0));
+            let big = ss(0.7, 0.85, fbm(x, y, s + 9)) * big_k * (1.0 - ((dx * dx + dy * dy).sqrt() / (SIZE as f32 * 0.5)).min(1.0));
             let seam = if x % (SIZE / 2) == 0 { 0.94 } else { 1.0 };
             let yb = SIZE - 1 - y;
             let baseline = if (6..9).contains(&yb) { 0.72 } else { 1.0 };
-            let k = stripe * (1.0 - damp - big) * seam * baseline;
+            let k = stripe * (1.0 - damp - big) * seam * baseline * ao(x, y);
             px(
                 &mut b,
                 x,
@@ -108,42 +160,54 @@ pub fn wall_damp(v: u32) -> Buf {
             );
         }
     }
-    smudge(&mut b, SIZE / 3 + (v as i32 * 7) % 9, SIZE / 2, SIZE / 14, 0.78);
+    smudge(&mut b, SIZE / 3 + (v as i32 * 7) % 9, SIZE / 2, SIZE / 14, 0.9 - 0.03 * g);
+    switch_grime(&mut b, v);
     b
 }
 
-// 벽지: 물 자국 링(진한 테두리와 옅은 안쪽), 이음매
-pub fn wall_ring(v: u32) -> Buf {
+// 물 자국 링: 반지름에 노이즈, 불완전한 호(일부 각도만), 바깥 가장자리가 진하고 안쪽은 번진다.
+pub fn wall_ring(v: u32, age: usize) -> Buf {
     let s = 1100 + v * 31;
+    let g = age_f(age);
     let mut b = new_buf();
     let cx = SIZE as f32 * (0.3 + 0.4 * hh(2, v as i32, s));
     let cy = SIZE as f32 * (0.35 + 0.3 * hh(4, v as i32, s));
-    let r = SIZE as f32 * 0.22;
+    let r = SIZE as f32 * (0.18 + 0.06 * hh(6, v as i32, s));
+    let start = hh(7, v as i32, s) * TAU;
+    let sweep = TAU * (0.5 + 0.3 * hh(8, v as i32, s));
     for y in 0..SIZE {
         for x in 0..SIZE {
-            let stripe = 1.0 + 0.012 * (TAU * x as f32 / 16.0).cos();
+            let stripe = 1.0 + 0.008 * (TAU * x as f32 / 16.0).cos();
             let grain = (fbm(x, y, s + 1) - 0.5) * 10.0;
             let fx = x as f32 - cx;
             let fy = y as f32 - cy;
             let d = (fx * fx + fy * fy).sqrt();
-            let ring = if (d - r).abs() < 1.6 { 0.76 } else { 1.0 - 0.05 * ss(r, r * 0.6, d) };
+            let rel = (fy.atan2(fx) - start).rem_euclid(TAU);
+            let arc = ss(0.0, 0.4, rel) * ss(sweep, sweep - 0.4, rel);
+            let rn = r + (fbm(x, y, s + 9) - 0.5) * r * 0.5;
+            let t = d - rn;
+            let outer = ss(0.3, 1.6, t) * (1.0 - ss(1.6, 3.5, t));
+            let inner = ss(0.0, -r * 0.7, t) * (0.5 + 0.5 * fbm(x, y, s + 4));
+            let dark = arc * (outer * (0.18 + 0.08 * g) + inner * 0.05);
             let seam = if x % (SIZE / 2) == 0 { 0.95 } else { 1.0 };
-            let k = stripe * ring * seam;
+            let k = stripe * (1.0 - dark) * seam * ao(x, y);
             px(&mut b, x, y, [(218.0 + grain) * k, (206.0 + grain) * k - 3.0, (176.0 + grain) * k - 8.0]);
         }
     }
+    switch_grime(&mut b, v);
     b
 }
 
-// 벗겨진 페인트: 회녹색 페인트 아래로 회색 회반죽이 드러난 조각, 갈라진 가장자리
-pub fn wall_peel(v: u32) -> Buf {
+// 벗겨진 페인트: 회녹색 페인트 아래로 회색 회반죽이 드러난 조각. age가 클수록 면적이 넓다(1호는 거의 없다).
+pub fn wall_peel(v: u32, age: usize) -> Buf {
     let s = 1200 + v * 13;
+    let g = age_f(age);
+    let thr = 0.92 - 0.09 * g;
     let mut b = new_buf();
     for y in 0..SIZE {
         for x in 0..SIZE {
             let grain = (fbm(x, y, s + 1) - 0.5) * 12.0;
             let f = fbm(x, y, s + 3);
-            let thr = 0.6 + (hh(x, y, s + 4) - 0.5) * 0.03;
             let under = f > thr;
             let edge = (f - thr).abs() < 0.012;
             let c = if under {
@@ -151,10 +215,11 @@ pub fn wall_peel(v: u32) -> Buf {
             } else {
                 [172.0 + grain, 178.0 + grain, 164.0 + grain]
             };
-            let k = (if edge { 0.7 } else { 1.0 }) * (if hh(x, y, s + 8) > 0.993 { 0.8 } else { 1.0 });
+            let k = (if edge { 0.7 } else { 1.0 }) * (if hh(x, y, s + 8) > 0.993 { 0.8 } else { 1.0 }) * ao(x, y);
             px(&mut b, x, y, [c[0] * k, c[1] * k, c[2] * k]);
         }
     }
+    switch_grime(&mut b, v);
     b
 }
 
@@ -204,7 +269,7 @@ pub fn floor_vinyl(v: u32) -> Buf {
     b
 }
 
-// 콘크리트: 거푸집 이음매(세로 한 줄, 가로 여러 줄), 나사 구멍, 기공, 균열(v가 클수록 많다), 얼룩
+// 콘크리트: 거푸집 이음매, 나사 구멍, 기공, 균열(v가 클수록 많다), 얼룩
 pub fn hall_formwork(v: u32) -> Buf {
     let s = 900 + v * 29;
     let mut b = new_buf();
@@ -287,9 +352,16 @@ pub fn door_grain() -> Buf {
     b
 }
 
-// 변주 목록. 같은 종류 여러 가지를 칸 해시로 고른다.
+// 벽 변주: 집 번호 1~5 각각에 벽지 4가지(습기, 습기2, 물 자국 링, 벗겨짐). 모두 20장.
 pub fn walls() -> Vec<Buf> {
-    vec![wall_damp(0), wall_damp(1), wall_ring(0), wall_peel(0)]
+    let mut out = Vec::new();
+    for a in 1..=5 {
+        out.push(wall_damp(0, a));
+        out.push(wall_damp(1, a));
+        out.push(wall_ring(0, a));
+        out.push(wall_peel(0, a));
+    }
+    out
 }
 
 pub fn floors() -> Vec<Buf> {
@@ -307,6 +379,23 @@ pub fn pick(cx: usize, cy: usize, salt: u32, n: usize) -> usize {
     }
     let f = hh(cx as i32, cy as i32, salt);
     ((f * n as f32) as usize).min(n - 1)
+}
+
+// 집 번호로 낡음 단계(1~5)를 고른다. 집이 아닌 칸(복도 쪽)은 3단계.
+pub fn age_of(house: Option<usize>) -> usize {
+    match house {
+        Some(h) => h.clamp(1, 5),
+        None => 3,
+    }
+}
+
+// 벽 모델 번호: 낡음 단계 묶음(4장) 안에서 칸 해시로 한 장을 고른다.
+pub fn wall_index(cx: usize, cy: usize, age: usize, n: usize) -> usize {
+    if n == 0 {
+        return 0;
+    }
+    let base = (age.clamp(1, 5) - 1) * 4;
+    (base + pick(cx, cy, 7, 4)).min(n - 1)
 }
 
 // 버퍼를 raylib 이미지로 옮긴다.
@@ -328,6 +417,7 @@ mod tests {
     #[test]
     fn sizes_are_full() {
         let n = (crate::textures::SIZE * crate::textures::SIZE) as usize;
+        assert_eq!(walls().len(), 20);
         for b in walls().iter().chain(floors().iter()).chain(halls().iter()) {
             assert_eq!(b.len(), n);
         }
@@ -337,16 +427,24 @@ mod tests {
 
     #[test]
     fn output_is_deterministic() {
-        assert!(wall_damp(1) == wall_damp(1));
+        assert!(wall_damp(1, 3) == wall_damp(1, 3));
+        assert!(wall_ring(0, 2) == wall_ring(0, 2));
         assert!(floor_plank(0) == floor_plank(0));
         assert!(hall_formwork(2) == hall_formwork(2));
         assert!(ceiling_leak() == ceiling_leak());
     }
 
     #[test]
-    fn variants_differ() {
-        assert!(wall_damp(0) != wall_damp(1));
+    fn variants_and_ages_differ() {
+        assert!(wall_damp(0, 2) != wall_damp(1, 2));
+        assert!(wall_damp(0, 1) != wall_damp(0, 5));
         assert!(hall_formwork(0) != hall_formwork(2));
+    }
+
+    #[test]
+    fn older_is_darker() {
+        let sum = |b: &Buf| b.iter().map(|p| p[0] as u32 + p[1] as u32 + p[2] as u32).sum::<u32>();
+        assert!(sum(&wall_damp(0, 5)) < sum(&wall_damp(0, 1)));
     }
 
     #[test]
@@ -356,13 +454,17 @@ mod tests {
     }
 
     #[test]
-    fn pick_stays_in_range_and_stable() {
+    fn pick_and_index_stay_in_range() {
         for cx in 0..20 {
             for cy in 0..5 {
                 assert!(pick(cx, cy, 7, 4) < 4);
                 assert_eq!(pick(cx, cy, 7, 4), pick(cx, cy, 7, 4));
+                assert!(wall_index(cx, cy, 5, 20) < 20);
+                assert!(wall_index(cx, cy, 1, 20) < 4);
             }
         }
         assert_eq!(pick(1, 1, 3, 0), 0);
+        assert_eq!(age_of(Some(9)), 5);
+        assert_eq!(age_of(None), 3);
     }
 }

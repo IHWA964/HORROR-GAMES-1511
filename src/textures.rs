@@ -11,6 +11,7 @@
 // 벽(2m 가로, 2.6m 세로)은 세로로 1.3배 늘어난다(기본값, 보고서 참조).
 use std::f32::consts::TAU;
 use crate::tex_extra;
+use crate::map;
 
 use raylib::consts::{MaterialMapIndex, TextureFilter};
 use raylib::prelude::*;
@@ -59,7 +60,7 @@ impl Assets {
 
     // v11_tex: 칸 좌표 해시로 변주를 고른다(같은 칸은 늘 같다).
     pub fn wall_at(&self, cx: usize, cy: usize) -> &Model {
-        &self.wall_v[tex_extra::pick(cx, cy, 7, self.wall_v.len())]
+        &self.wall_v[tex_extra::wall_index(cx, cy, tex_extra::age_of(map::house_at(cx, cy)), self.wall_v.len())]
     }
     pub fn floor_at(&self, cx: usize, cy: usize) -> &Model {
         &self.floor_v[tex_extra::pick(cx, cy, 11, self.floor_v.len())]
