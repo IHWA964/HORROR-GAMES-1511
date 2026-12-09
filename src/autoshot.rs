@@ -225,7 +225,7 @@ pub fn run(a: &Args) -> i32 {
         Err(e) => {
             log.push(format!("촬영 목록을 읽지 못함 {}: {}", a.list_path, e));
             finish(a, &log, 0, 0);
-            return 0;
+            return 1;
         }
     };
     let (shots, errs) = parse_list(&text);
@@ -247,7 +247,7 @@ pub fn run(a: &Args) -> i32 {
         Err(e) => {
             log.push(format!("후처리 준비 실패: {}", e));
             finish(a, &log, 0, shots.len());
-            return 0;
+            return 1;
         }
     };
     let assets = crate::textures::Assets::new(&mut rl, &thread, cfg.retro).ok();
@@ -265,7 +265,7 @@ pub fn run(a: &Args) -> i32 {
         }
     }
     finish(a, &log, ok, shots.len());
-    0
+    if ok == shots.len() && !shots.is_empty() { 0 } else { 1 }
 }
 
 fn finish(a: &Args, log: &[String], ok: usize, total: usize) {
