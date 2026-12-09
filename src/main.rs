@@ -1,6 +1,7 @@
 mod audio;
 mod autoshot; // [autoshot] 자동 촬영 모드(v11). 인자가 있을 때만 쓴다
 mod camera_shake;
+mod render_arch; // v11_arch: 복도 건축 디테일
 mod cinema; // [CINEMA] 영화 같은 카메라 연출 한 곳(v9)
 mod cinema_ease;
 mod cinema_params;

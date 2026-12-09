@@ -82,6 +82,9 @@ pub fn draw_scene(
     {
         // begin_mode3D 가드는 이 블록 끝에서 해제된다. 2D 글자는 블록 밖(draw_hud)에서 그린다.
         let mut d3 = t.begin_mode3D(cam);
+        for (bp, bs, bc) in crate::render_arch::arch_boxes(s, p.x, p.z).into_iter().chain(crate::render_arch::door_frames(s)) {
+            d3.draw_cube(bp, bs.x, bs.y, bs.z, bc);
+        }
         let m = &s.map;
 
         for cy in 0..m.h {

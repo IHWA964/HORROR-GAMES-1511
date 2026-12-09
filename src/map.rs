@@ -1,5 +1,5 @@
 pub const CELL: f32 = 2.0; // 격자 한 칸의 실제 크기(미터 비슷하게)
-pub const WALL_H: f32 = 2.6;
+pub const WALL_H: f32 = 2.8;
 pub const HOUSE_COLS: usize = 8; // 집 하나가 차지하는 칸 수(집 간격)
 pub const ROOM_ROWS: usize = 6; // 방 세로 칸 수(y 1~6). y 0은 윗벽, y 7은 문 줄
 pub const HOUSE_COUNT: usize = 5; // 1~4호 + 복도 끝 문 너머 다섯 번째 집
