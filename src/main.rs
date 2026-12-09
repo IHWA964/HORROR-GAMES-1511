@@ -318,6 +318,7 @@ fn main() {
                 if screen != Screen::Menu {
                     scare::draw_overlay(&mut d, s);
                     director_fx::draw_screen(&mut d, s.screen_fx, s.screen_w, s.screen_h, s.access);
+                    crate::ux_subs::draw(&mut d, s.screen_w, s.screen_h, &texts, &font, &s.ux, &s.subs);
                 }
             }
             None => d.clear_background(Color::BLACK),

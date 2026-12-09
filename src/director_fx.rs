@@ -53,6 +53,18 @@ pub fn play_sfx(a: &mut Audio, name: &str, paid: bool, extra_secs: f32) {
         "cup_drop" => a.play_cup_drop(),
         "tap_drip" => a.play_tap_drip(),
         "elevator_bell" => a.play_elevator_bell(),
+        "paper_soak" => a.play_named("paper_soak", -20.0),
+        "cloth_rustle" => a.play_named("cloth_rustle", -22.0),
+        "key_click" => a.play_named("key_click", -20.0),
+        "stair_echo" => a.play_named("stair_echo", -16.0),
+        "pipe_ring" => a.play_named("pipe_ring", -18.0),
+        "radio_static" => a.play_named("radio_static", -26.0),
+        "radio_crackle" => a.play_named("radio_crackle", -20.0),
+        "drain_gurgle" => a.play_named("drain_gurgle", -16.0),
+        "walk_on_water" => a.play_named("walk_on_water", -16.0),
+        "phone_vibrate" => a.play_named("phone_vibrate", -14.0),
+        "music_fade" => a.play_named("fade_tone", -20.0),
+        "music_wrong" => a.play_named("drone_dissonant", -24.0),
         _ => {}
     }
 }

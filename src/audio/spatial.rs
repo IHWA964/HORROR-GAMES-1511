@@ -107,6 +107,7 @@ pub struct Audio {
     room: Option<StaticSoundData>, // v10: 집 룸톤(8초 루프). 집이 바뀌면 set_house가 새로 만든다
     room_h: usize,    // v10: 지금 룸톤의 집 번호(0이면 아직 없음)
     room_t: f32,      // v10: 룸톤 주기 시계(초)
+    named: Vec<(String, StaticSoundData)>, // v12: 이름으로 재생하는 소리 칸
 }
 
 impl Audio {
@@ -148,6 +149,7 @@ impl Audio {
             room: None,
             room_h: 0,
             room_t: 8.0,
+            named: Vec::new(),
         })
     }
 
@@ -220,7 +222,14 @@ impl Audio {
 
     // 물컵 근처 미세한 물소리(한 번). 연출 drip_far가 쓴다.
     pub fn play_water_near(&mut self) {
-        self.play_slot(K_NEAR, "water_near.ogg", -10.0, || sfxgen::water_near(7));
+        if self.room_h == 2 || self.room_h == 5 {
+            // v12: 2호는 물소리가 왼쪽 멀리, 5호는 오른쪽 가까이서 들린다
+            let (pan, dist, db) = if self.room_h == 2 { (-0.7, 2.0, -10.0) } else { (0.5, 1.0, -13.0) };
+            let s = sfxgen::water_near(7);
+            self.play_panned(&s, pan, dist, db);
+        } else {
+            self.play_slot(K_NEAR, "water_near.ogg", -10.0, || sfxgen::water_near(7));
+        }
     }
 
     pub fn play_shutter(&mut self) {
@@ -479,6 +488,27 @@ impl Audio {
         }
     }
 
+    // v12: 좌우 패닝(pan -1~1)과 거리 감쇠(dist, m)를 넣어 한 번 재생한다. 샘플은 모노다.
+    pub fn play_panned(&mut self, samples: &[f32], pan: f32, dist: f32, db: f32) {
+        let data = sfxgen2::to_stereo(samples, pan);
+        fire_one(&mut self.manager, &data, db + dist_db(dist));
+    }
+
+    // v12: 이름으로 소리 하나를 재생한다. 처음 한 번만 만든다. 이름 목록은 named_samples가 정한다.
+    pub fn play_named(&mut self, name: &str, db: f32) {
+        let idx = match self.named.iter().position(|(n, _)| n.as_str() == name) {
+            Some(i) => i,
+            None => {
+                let Some(samples) = named_samples(name, self.room_h.max(1) as u8) else {
+                    return;
+                };
+                self.named.push((name.to_string(), sfxgen::to_sound(samples)));
+                self.named.len() - 1
+            }
+        };
+        fire_one(&mut self.manager, &self.named[idx].1, db);
+    }
+
     // 칸을 채우고(처음 한 번만 파일 또는 합성) 바로 재생한다.
     fn play_slot(&mut self, key: usize, file: &str, db: f32, make: impl FnOnce() -> Vec<f32>) {
         let data = slot(&mut self.cache, key, file, make);
@@ -520,6 +550,32 @@ fn load(name: &str) -> Option<StaticSoundData> {
 fn fire_one(manager: &mut AudioManager<DefaultBackend>, data: &StaticSoundData, db: f32) {
     let settings = StaticSoundSettings::new().volume(Decibels(db));
     let _ = manager.play(data.clone().with_settings(settings));
+}
+
+// v12: 거리 감쇠 dB. 0m는 0dB, 거리가 두 배가 되면 약 6dB 작아진다(1/(1+d)).
+pub fn dist_db(dist: f32) -> f32 {
+    20.0 * (1.0 / (1.0 + dist.max(0.0))).log10()
+}
+
+// v12: 이름으로 된 소리의 샘플을 만든다. 이름은 data/audio/sounds.txt 와 scenes.txt 의 이름이다.
+pub fn named_samples(name: &str, house: u8) -> Option<Vec<f32>> {
+    Some(match name {
+        "paper_soak" => sfxgen3::paper_soak(3),
+        "hair_rustle" => sfxgen3::hair_rustle(4),
+        "cloth_rustle" => sfxgen3::cloth_rustle(6),
+        "key_click" => sfxgen3::key_click(house % 4),
+        "phone_vibrate" => sfxgen3::phone_vibrate_variant(house % 3),
+        "stair_echo" => sfxgen3::stair_echo(10),
+        "pipe_ring" => sfxgen3::pipe_ring(12),
+        "radio_static" => sfxgen3::radio_static(15),
+        "radio_crackle" => sfxgen3::radio_crackle(16),
+        "drain_gurgle" => sfxgen3::drain_gurgle(17),
+        "walk_on_water" => sfxgen3::walk_on_water(18),
+        "elevator_chime" => sfxgen3::elevator_chime(),
+        "fade_tone" => sfxgen3::fade_tone(),
+        "drone_dissonant" => sfxgen3::drone_dissonant(),
+        _ => return None,
+    })
 }
 
 // 기준 dB에 층 세기 g(0~1)를 곱한 dB를 준다. g가 아주 작으면 None(재생하지 않는다).

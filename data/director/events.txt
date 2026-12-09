@@ -21,6 +21,13 @@ id=d4_quiet_room day=4 house=4 time=11:00-13:00 do=sfx:silence_cut;light:0.0:1.5
 id=d5_hall_hum day=5 house=any do=sfx:hall_hum;light:0.7:4
 id=d5_door_far day=5 house=any time=09:00-18:00 do=sfx:door_far;text:director.d5.door
 id=d5_phone_note day=5 house=any do=text:director.d5.phone
+# v12: 소리 연결(paper_soak, drain_gurgle, stair_echo, radio_static, pipe_ring, walk_on_water). 모두 저강도다.
+id=d1_paper_soak day=1 house=1 time=09:40-10:40 do=sfx:paper_soak
+id=d2_drain_gurgle day=2 house=2 time=11:00-13:00 do=sfx:drain_gurgle
+id=d3_stair_echo day=3 house=any time=12:00-14:00 do=sfx:stair_echo
+id=d4_radio_static day=4 house=any time=20:00-21:00 do=sfx:radio_static
+id=d5_pipe_ring day=5 house=any time=10:00-12:00 do=sfx:pipe_ring
+id=d5_walk_water day=5 house=5 time=13:00-15:00 do=sfx:walk_on_water
 # v9 ending: 옆집 TV 잡음(벽 너머 먹먹한 소리). 3일차와 4일차 저녁에 한 번씩.
 id=d3_tv_far day=3 house=any time=19:00-21:00 do=sfx:tv_far
 id=d4_tv_far day=4 house=any time=19:00-21:00 do=sfx:tv_far
