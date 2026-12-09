@@ -48,7 +48,7 @@ pub fn load(rl: &mut RaylibHandle, thread: &RaylibThread) -> Option<Photo> {
         if kind != "wall" && kind != "floor" && kind != "hall" {
             continue;
         }
-        let path = format!("{DIR}{name}_color.jpg");
+        let path = format!("{DIR}{name}_color.png");
         let mut models: Vec<Model> = Vec::with_capacity(AGES);
         let mut texes: Vec<Texture2D> = Vec::with_capacity(AGES);
         for age in 1..=AGES {
