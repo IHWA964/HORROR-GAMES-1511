@@ -10,7 +10,7 @@ pub const SHADER_PATH: &str = "assets/shaders/postfx.fs";
 
 // 효과 세기. 여기서 한 곳만 바꾸면 된다.
 const VIGNETTE: f32 = 0.45;
-const GRAIN: f32 = 0.035;
+const GRAIN: f32 = 0.05;
 const DESAT: f32 = 0.25;
 const FOG: f32 = 0.35;
 const WOBBLE: f32 = 0.6;

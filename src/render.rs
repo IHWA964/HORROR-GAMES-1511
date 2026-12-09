@@ -557,7 +557,7 @@ fn cell_light(
 // 밝기 배수 f와 색온도 배수 tm을 함께 곱한다(RGB 채널마다 따로).
 fn tinted(c: Color, f: f32, tm: [f32; 3]) -> Color {
     let s = |v: u8, k: f32| (v as f32 * f * k).clamp(0.0, 255.0) as u8;
-    Color::new(s(c.r, tm[0]), s(c.g, tm[1]), s(c.b, tm[2]), 255)
+    crate::look::grade(Color::new(s(c.r, tm[0]), s(c.g, tm[1]), s(c.b, tm[2]), 255))
 }
 
 // 시야 가장자리 그림자: 화면 좌우 가장자리를 어둡게 덮는다. 맥박처럼 천천히 세졌다 약해진다.

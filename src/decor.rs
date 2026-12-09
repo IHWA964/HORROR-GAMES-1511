@@ -246,7 +246,7 @@ fn hex(s: &str) -> Color {
 // 밝기 배수를 색에 곱한다(render.rs의 shade와 같은 규칙)
 fn shade(c: Color, f: f32) -> Color {
     let s = |v: u8| (v as f32 * f).clamp(0.0, 255.0) as u8;
-    Color::new(s(c.r), s(c.g), s(c.b), 255)
+    crate::look::grade(Color::new(s(c.r), s(c.g), s(c.b), 255))
 }
 
 // 중심이 맵의 F 칸 위에 있는가(충돌 있는 가구는 이 칸에서만 그린다)
