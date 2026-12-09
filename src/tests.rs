@@ -595,7 +595,7 @@ fn progress_house5_verify_starts_loop_and_resets() {
 
 #[test]
 fn v12_p0_fifth_house_regular_stain_not_blocked() {
-    assert!(!ending::wipe_blocked(5), "5호 일반 얼룩도 닦인다");
+    assert!(!crate::ending::wipe_blocked(5), "5호 일반 얼룩도 닦인다");
 }
 
 #[test]
@@ -1533,9 +1533,9 @@ mod ending_add_tests {
 
     #[test]
     fn fifth_house_regular_stain_is_wipeable() {
-        assert!(!ending::wipe_blocked(5));
+        assert!(!crate::ending::wipe_blocked(5));
         for h in 1..=4 {
-            assert!(!ending::wipe_blocked(h));
+            assert!(!crate::ending::wipe_blocked(h));
         }
     }
 
