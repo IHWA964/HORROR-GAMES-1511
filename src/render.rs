@@ -97,7 +97,7 @@ pub fn draw_scene(
                     '#' => match tex {
                         // [TEXTURE] 벽: 벽지 모델. 밝기 배수는 틴트 색으로 준다.
                         Some(a) => d3.draw_model_ex(
-                            &a.wall,
+                            a.wall_at(cx, cy),
                             Vector3::new(wx, WALL_H * 0.5, wz),
                             up,
                             0.0,
@@ -116,7 +116,7 @@ pub fn draw_scene(
                         // 창문 칸: 어두운 벽 블록 위에 밝은 유리 판을 얹는다
                         match tex {
                             Some(a) => d3.draw_model_ex(
-                                &a.wall,
+                                a.wall_at(cx, cy),
                                 Vector3::new(wx, WALL_H * 0.5, wz),
                                 up,
                                 0.0,
@@ -143,7 +143,7 @@ pub fn draw_scene(
                         // 바닥 위에 소품을 얹는다. [TEXTURE] 바닥은 방이면 장판, 복도면 콘크리트 모델.
                         match tex {
                             Some(a) => {
-                                let fl = if map::house_at(cx, cy).is_none() { &a.hall } else { &a.floor };
+                                let fl = if map::house_at(cx, cy).is_none() { a.hall_at(cx, cy) } else { a.floor_at(cx, cy) };
                                 d3.draw_model_ex(
                                     fl,
                                     Vector3::new(wx, -0.025, wz),

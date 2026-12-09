@@ -10,11 +10,12 @@
 // 칸 크기: 한 칸 2m. 단위 큐브의 각 면은 UV 0~1 전체를 쓰므로 바닥과 천장(2m x 2m)은 텍스처 한 장이 한 칸에 맞는다.
 // 벽(2m 가로, 2.6m 세로)은 세로로 1.3배 늘어난다(기본값, 보고서 참조).
 use std::f32::consts::TAU;
+use crate::tex_extra;
 
 use raylib::consts::{MaterialMapIndex, TextureFilter};
 use raylib::prelude::*;
 
-pub const SIZE: i32 = 64; // 텍스처 한 변(픽셀). 한 면에 한 번 펼쳐진다.
+pub const SIZE: i32 = 128; // 텍스처 한 변(픽셀). 한 면에 한 번 펼쳐진다.
 
 // 색조 배수(R, G, B). [1,1,1]이면 원래 색. 방마다 색을 다르게 하려면 Hue를 바꿔 Assets를 만든다.
 pub type Hue = [f32; 3];
@@ -22,9 +23,9 @@ pub const HUE_NONE: Hue = [1.0, 1.0, 1.0];
 
 // 텍스처가 입혀진 큐브 모델 모음. 단위 큐브(1x1x1)를 쓰고, 그릴 때 크기만 늘린다.
 pub struct Assets {
-    pub wall: Model,    // 벽지
-    pub floor: Model,   // 장판 바닥(방 안)
-    pub hall: Model,    // 복도 콘크리트 바닥
+    pub wall_v: Vec<Model>, // v11_tex: 벽 변주(칸 해시로 고른다)
+    pub floor_v: Vec<Model>, // v11_tex: 방 바닥 변주
+    pub hall_v: Vec<Model>, // v11_tex: 복도 바닥 변주
     pub door: Model,    // 나무 문
     pub ceiling: Model, // 천장
     pub paper: Model,   // 신문지(물 컵 밑)
@@ -37,14 +38,34 @@ impl Assets {
     pub fn new(rl: &mut RaylibHandle, thread: &RaylibThread, retro: bool) -> Result<Assets, String> {
         let f = filter_for(retro);
         let mut keep: Vec<Texture2D> = Vec::with_capacity(7);
-        let wall = put_on_cube(rl, thread, img_wallpaper(HUE_NONE), f, &mut keep)?;
-        let floor = put_on_cube(rl, thread, img_floor_tiles(HUE_NONE), f, &mut keep)?;
-        let hall = put_on_cube(rl, thread, img_hall_floor(HUE_NONE), f, &mut keep)?;
-        let door = put_on_cube(rl, thread, img_wood_door(HUE_NONE), f, &mut keep)?;
-        let ceiling = put_on_cube(rl, thread, img_ceiling(HUE_NONE), f, &mut keep)?;
+        let mut wall_v = Vec::new();
+        for b in tex_extra::walls() {
+            wall_v.push(put_on_cube(rl, thread, tex_extra::to_image(&b), f, &mut keep)?);
+        }
+        let mut floor_v = Vec::new();
+        for b in tex_extra::floors() {
+            floor_v.push(put_on_cube(rl, thread, tex_extra::to_image(&b), f, &mut keep)?);
+        }
+        let mut hall_v = Vec::new();
+        for b in tex_extra::halls() {
+            hall_v.push(put_on_cube(rl, thread, tex_extra::to_image(&b), f, &mut keep)?);
+        }
+        let door = put_on_cube(rl, thread, tex_extra::to_image(&tex_extra::door_grain()), f, &mut keep)?;
+        let ceiling = put_on_cube(rl, thread, tex_extra::to_image(&tex_extra::ceiling_leak()), f, &mut keep)?;
         let paper = put_on_cube(rl, thread, img_newspaper(HUE_NONE), f, &mut keep)?;
         let mold = put_on_cube(rl, thread, img_mold(), f, &mut keep)?;
-        Ok(Assets { wall, floor, hall, door, ceiling, paper, mold, keep })
+        Ok(Assets { wall_v, floor_v, hall_v, door, ceiling, paper, mold, keep })
+    }
+
+    // v11_tex: 칸 좌표 해시로 변주를 고른다(같은 칸은 늘 같다).
+    pub fn wall_at(&self, cx: usize, cy: usize) -> &Model {
+        &self.wall_v[tex_extra::pick(cx, cy, 7, self.wall_v.len())]
+    }
+    pub fn floor_at(&self, cx: usize, cy: usize) -> &Model {
+        &self.floor_v[tex_extra::pick(cx, cy, 11, self.floor_v.len())]
+    }
+    pub fn hall_at(&self, cx: usize, cy: usize) -> &Model {
+        &self.hall_v[tex_extra::pick(cx, cy, 13, self.hall_v.len())]
     }
 
     // 텍스처 개수(진단용). 일곱 장이어야 한다.
@@ -164,6 +185,7 @@ fn edge_dist(x: i32, y: i32) -> f32 {
 // ---------- 텍스처 그림 (hue는 방별 색조, HUE_NONE이면 원래 색) ----------
 
 // 벽지: 은은한 세로 무늬(가로 주기 8픽셀), 누런 얼룩, 가장자리 그림자(모서리 쪽이 어둡다)
+#[allow(dead_code)] // v11_tex: 벽은 tex_extra 변주를 쓴다
 fn img_wallpaper(hue: Hue) -> Image {
     let mut img = new_img();
     for y in 0..SIZE {
@@ -188,6 +210,7 @@ fn img_wallpaper(hue: Hue) -> Image {
 }
 
 // 장판 바닥: 32픽셀 타일 격자, 타일마다 색이 조금 다르고 틈은 어둡다, 마모 흔적(밝은 긁힘 띠)
+#[allow(dead_code)] // v11_tex: 바닥은 tex_extra 변주를 쓴다
 fn img_floor_tiles(hue: Hue) -> Image {
     let mut img = new_img();
     for y in 0..SIZE {
@@ -205,6 +228,7 @@ fn img_floor_tiles(hue: Hue) -> Image {
 }
 
 // 복도 콘크리트: 회색 판, 판 사이 줄, 작은 얼룩 점, 가는 균열
+#[allow(dead_code)] // v11_tex: 복도 바닥은 tex_extra 변주를 쓴다
 fn img_hall_floor(hue: Hue) -> Image {
     let mut img = new_img();
     for y in 0..SIZE {
@@ -223,6 +247,7 @@ fn img_hall_floor(hue: Hue) -> Image {
 }
 
 // 나무 문: 세로 결(열마다 다름), 테두리, 패널 선, 손잡이 자리(밝은 금속 원과 어두운 받침)
+#[allow(dead_code)] // v11_tex: 문은 tex_extra::door_grain을 쓴다
 fn img_wood_door(hue: Hue) -> Image {
     let mut img = new_img();
     for y in 0..SIZE {
@@ -261,6 +286,7 @@ fn img_wood_door(hue: Hue) -> Image {
 }
 
 // 천장: 흐린 흰색, 물 얼룩 자국, 작은 점, 등 자국(가운데 어두운 원형 띠)
+#[allow(dead_code)] // v11_tex: 천장은 tex_extra::ceiling_leak을 쓴다
 fn img_ceiling(hue: Hue) -> Image {
     let mut img = new_img();
     for y in 0..SIZE {
