@@ -93,6 +93,9 @@ fn solid(map: &Map, cx: i32, cz: i32) -> bool {
     if is_solid_char(c) {
         return true;
     }
+    if crate::map::hall_shell_blocked(map, ux, uy) {
+        return true; // v11_arch: 복도 가벽 칸
+    }
     match c {
         // 복도 문과 방 사이 문: 절반 이상 열려야 통과(닫힌 I는 막는다)
         'D' | 'I' => match door_index_at(map, ux, uy) {

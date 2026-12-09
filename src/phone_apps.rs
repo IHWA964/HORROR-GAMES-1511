@@ -33,7 +33,7 @@ pub fn draw(d: &mut RaylibDrawHandle<'_>, s: &GameState, texts: &Texts, font: &U
         return;
     }
     let (x0, y0) = phone::frame_origin(s.screen_w, s.screen_h);
-    d.draw_rectangle(x0, y0, PHONE_W, PHONE_H, Color::new(0, 0, 0, 40));
+    d.draw_rectangle(x0, y0, PHONE_W, PHONE_H, Color::new(0, 0, 0, 170)); // v12: 밝은 벽 위에서도 글이 읽히게 바탕을 진하게
     d.draw_rectangle_lines(x0, y0, PHONE_W, PHONE_H, Color::new(220, 220, 220, 200));
     draw_battery(d, s, texts, font, x0, y0);
     match s.phone.app {

@@ -160,7 +160,7 @@ fn main() {
         let sh = cfg.height;
 
         // 커서: 플레이 중에만 잠근다
-        let want_lock = screen == Screen::Playing;
+        let want_lock = screen == Screen::Playing && !state.as_ref().is_some_and(|g| g.phone.open); // v12: 폰을 열면 커서를 보인다
         if want_lock != cursor_locked {
             if want_lock {
                 rl.disable_cursor();

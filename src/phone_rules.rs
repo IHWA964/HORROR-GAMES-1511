@@ -58,6 +58,20 @@ pub fn app_from_digit(n: usize) -> Option<App> {
     }
 }
 
+// 남은 필수 청소 항목 하나의 문구 키(쓰레기, 얼룩, 창문 순). 다 끝났으면 None.
+pub fn missing_required(list: &crate::checklist::Checklist) -> Option<&'static str> {
+    use crate::checklist::{FLOOR, TRASH, WINDOW};
+    if !list[TRASH] {
+        Some("chk.need.trash")
+    } else if !list[FLOOR] {
+        Some("chk.need.floor")
+    } else if !list[WINDOW] {
+        Some("chk.need.window")
+    } else {
+        None
+    }
+}
+
 // 앱이 목록에 나오는 날. 후기는 2일차부터, 주민 채팅은 3일차부터다. 나머지는 1일차부터.
 pub fn app_visible(app: App, day: usize) -> bool {
     match app {

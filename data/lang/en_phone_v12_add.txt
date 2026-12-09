@@ -1,0 +1,9 @@
+; v12 phone 추가 문구(영어). en.txt에 이어 붙인다. ko_phone_v12_add.txt와 키 집합이 같다.
+phone.shot.far=Too far. Step closer to the cup.
+phone.shot.near=Too close. Step back a little.
+phone.shot.side=Turn to face the cup.
+phone.shot.pitch=Lift or lower the camera to the cup's height.
+phone.shot.blocked=Something is in front of the cup.
+chk.need.trash=Left: pick up the trash.
+chk.need.floor=Left: wipe the stains.
+chk.need.window=Left: check the window.

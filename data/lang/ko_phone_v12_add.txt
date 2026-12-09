@@ -1,0 +1,9 @@
+; v12 phone 추가 문구(한국어). ko.txt에 이어 붙인다. en_phone_v12_add.txt와 키 집합이 같다.
+phone.shot.far=너무 멀어요. 컵 가까이 가세요.
+phone.shot.near=너무 가까워요. 조금 물러나세요.
+phone.shot.side=컵 쪽으로 몸을 돌리세요.
+phone.shot.pitch=카메라를 컵 높이에 맞추세요.
+phone.shot.blocked=컵 앞이 가려져 있어요.
+chk.need.trash=남은 작업: 쓰레기 줍기
+chk.need.floor=남은 작업: 얼룩 닦기
+chk.need.window=남은 작업: 창문 확인

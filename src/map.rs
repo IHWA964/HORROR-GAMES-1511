@@ -156,6 +156,21 @@ pub fn cell_of(x: f32, z: f32) -> Option<(usize, usize)> {
     Some(((x / CELL) as usize, (z / CELL) as usize))
 }
 
+// v11_arch: 집 맵 복도 바깥 줄(y 8, y 10)의 가벽 칸. 충돌과 시각 폭을 함께 줄인다(맵 글자는 그대로).
+// 문 앞(D 바로 아래), 복귀점과 승강기 쪽(x 35~39)은 비운다. 집 맵(D가 (4,7)에 있는 맵)에서만 켜진다.
+pub fn hall_shell_blocked(map: &Map, cx: usize, cy: usize) -> bool {
+    if (cy != 8 && cy != 10) || cx < 2 || cx > 34 {
+        return false;
+    }
+    if map.cells.get(7).and_then(|r| r.get(4)) != Some(&'D') {
+        return false;
+    }
+    if cy == 8 && map.cells.get(7).and_then(|r| r.get(cx)) == Some(&'D') {
+        return false;
+    }
+    map.cells.get(cy).and_then(|r| r.get(cx)) == Some(&'.')
+}
+
 // 월드 좌표가 어느 집 안인지(1~5), 복도면 None
 pub fn house_at_pos(x: f32, z: f32) -> Option<usize> {
     let (cx, cy) = cell_of(x, z)?;

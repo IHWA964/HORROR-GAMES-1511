@@ -27,7 +27,7 @@ const WHEEL_STEP: f32 = 24.0; // 휠 한 칸의 스크롤 양(픽셀)
 const WATER_HEIGHT: f32 = 0.1; // 컵 윗부분 높이(카메라 목표점)
 
 // 숫자키 1~7. 순서는 phone_rules::APPS와 같다.
-const DIGIT_KEYS: [KeyboardKey; 7] = [
+const DIGIT_KEYS: [KeyboardKey; 8] = [
     KeyboardKey::KEY_ONE,
     KeyboardKey::KEY_TWO,
     KeyboardKey::KEY_THREE,
@@ -35,6 +35,7 @@ const DIGIT_KEYS: [KeyboardKey; 7] = [
     KeyboardKey::KEY_FIVE,
     KeyboardKey::KEY_SIX,
     KeyboardKey::KEY_SEVEN,
+    KeyboardKey::KEY_EIGHT, // v12: 8은 인증샷(APPS 여덟 번째)
 ];
 
 pub struct Shot {
@@ -240,10 +241,10 @@ pub fn take_shot(s: &mut GameState) {
     }
     s.phone.status.push("phone.status.saved", 2.0);
 
-    if cup_visible(&s.map, &s.player, house) {
+    if cup_reason(&s.map, &s.player, house).is_none() {
         let idx = house - 1;
         if !s.progress.verified[idx] && !checklist::ready_for_photo(&s.progress.checks[idx]) {
-            s.phone.status.push("chk.need", 2.5); // 청소 필수 항목이 남았다
+            s.phone.status.push(phone_rules::missing_required(&s.progress.checks[idx]).unwrap_or("chk.need"), 2.5); // 남은 필수 항목 하나를 이름으로 알린다
             return;
         }
         s.phone.status.push("phone.status.verified", 2.5);
@@ -254,43 +255,59 @@ pub fn take_shot(s: &mut GameState) {
         }
     } else {
         steam::unlock("ACH_EMPTY_SHOT"); // 집 안에서 컵이 안 보이는 사진
-        s.phone.status.push("phone.status.need_water", 2.5);
+        let reason = cup_reason(&s.map, &s.player, house).unwrap_or("phone.status.need_water");
+        s.phone.status.push(reason, 2.5);
     }
 }
 
-// 같은 집의 물 컵이 카메라 방향, 거리, 가림 없이 화면 안에 있는지
-fn cup_visible(map: &Map, p: &Player, house: usize) -> bool {
+// 같은 집의 물 컵이 카메라 방향, 거리, 가림 없이 화면 안에 있는지. 있으면 None, 없으면 이유 키.
+fn cup_reason(map: &Map, p: &Player, house: usize) -> Option<&'static str> {
     let Some(pr) = map
         .props
         .iter()
         .find(|pr| pr.kind == PropKind::Water && pr.house() == house)
     else {
-        return false;
+        return Some("phone.status.need_water");
     };
     let wx = pr.cx as f32 * CELL + CELL * 0.5;
     let wz = pr.cy as f32 * CELL + CELL * 0.5;
     let (dx, dz) = (wx - p.x, wz - p.z);
     let dist = (dx * dx + dz * dz).sqrt();
-    if dist > MAX_SHOT_DIST || dist < 0.01 {
-        return false;
-    }
     let (fx, fz) = player::forward(p.yaw);
-    if (dx * fx + dz * fz) / dist < VIEW_COS {
-        return false;
+    let cos = if dist < 0.01 { 0.0 } else { (dx * fx + dz * fz) / dist };
+    let want_pitch = (WATER_HEIGHT - EYE_H).atan2(dist.max(0.01));
+    let pitch_err = (p.pitch - want_pitch).abs();
+    let blocked = sight_blocked(map, p.x, p.z, dx, dz, dist);
+    view_reason(dist, cos, pitch_err, blocked)
+}
+
+// 조준 판정의 실패 이유. 순서가 곧 우선순위다: 거리, 좌우, 높이, 가림. 모두 맞으면 None.
+pub fn view_reason(dist: f32, cos: f32, pitch_err: f32, blocked: bool) -> Option<&'static str> {
+    if dist > MAX_SHOT_DIST {
+        return Some("phone.shot.far");
     }
-    let want_pitch = (WATER_HEIGHT - EYE_H).atan2(dist);
-    if (p.pitch - want_pitch).abs() > VIEW_PITCH {
-        return false;
+    if dist < 0.01 {
+        return Some("phone.shot.near");
     }
-    // 시선 중간에 벽, 창문, 가구, 싱크대, 침대, 거울, 닫힌 문(D, I)이 있으면 가려진 것
+    if cos < VIEW_COS {
+        return Some("phone.shot.side");
+    }
+    if pitch_err > VIEW_PITCH {
+        return Some("phone.shot.pitch");
+    }
+    if blocked {
+        return Some("phone.shot.blocked");
+    }
+    None
+}
+
+// 카메라에서 컵까지 0.1m 간격으로 시선을 따라가며 가리는 것이 있는지
+fn sight_blocked(map: &Map, px: f32, pz: f32, dx: f32, dz: f32, dist: f32) -> bool {
     let steps = (dist / 0.1) as i32;
-    for i in 1..steps {
+    (1..steps).any(|i| {
         let t = i as f32 / steps as f32;
-        if blocks_sight(map, p.x + dx * t, p.z + dz * t) {
-            return false;
-        }
-    }
-    true
+        blocks_sight(map, px + dx * t, pz + dz * t)
+    })
 }
 
 // 시야 가림 판정. 폰 화면은 세계 안에 아무것도 놓지 않으므로 이 함수는 폰과 상관없이 그대로 둔다.
@@ -304,6 +321,40 @@ fn blocks_sight(map: &Map, x: f32, z: f32) -> bool {
     match map.cells[cy][cx] {
         'D' | 'I' => door_index_at(map, cx, cy).map_or(true, |i| map.doors[i].open < 0.5),
         c => is_solid_char(c),
+    }
+}
+
+#[cfg(test)]
+mod v12_tests {
+    use super::*;
+    use crate::phone_rules::APPS;
+
+    #[test]
+    fn shot_reason_order_and_keys() {
+        assert_eq!(view_reason(5.0, 1.0, 0.0, false), Some("phone.shot.far"));
+        assert_eq!(view_reason(0.001, 1.0, 0.0, false), Some("phone.shot.near"));
+        assert_eq!(view_reason(1.0, 0.5, 0.0, false), Some("phone.shot.side"));
+        assert_eq!(view_reason(1.0, 1.0, 1.0, false), Some("phone.shot.pitch"));
+        assert_eq!(view_reason(1.0, 1.0, 0.0, true), Some("phone.shot.blocked"));
+        assert_eq!(view_reason(1.0, 1.0, 0.0, false), None);
+        // 멀고 가려져 있으면 거리 이유가 먼저다
+        assert_eq!(view_reason(5.0, 0.0, 0.0, true), Some("phone.shot.far"));
+    }
+
+    #[test]
+    fn digit_keys_cover_all_apps() {
+        assert_eq!(DIGIT_KEYS.len(), APPS.len());
+        assert_eq!(APPS.len(), 8);
+    }
+
+    #[test]
+    fn v12_phone_keys_in_both_languages() {
+        let en = include_str!("../data/lang/en_phone_v12_add.txt");
+        let ko = include_str!("../data/lang/ko_phone_v12_add.txt");
+        for k in ["phone.shot.far", "phone.shot.near", "phone.shot.side", "phone.shot.pitch", "phone.shot.blocked", "chk.need.trash", "chk.need.floor", "chk.need.window"] {
+            assert!(en.contains(&format!("{k}=")), "en 빠진 키 {k}");
+            assert!(ko.contains(&format!("{k}=")), "ko 빠진 키 {k}");
+        }
     }
 }
 
