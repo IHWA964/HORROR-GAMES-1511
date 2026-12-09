@@ -77,11 +77,13 @@ pub fn draw_scene(
     // [TEXTURE] 모델 회전축(회전 없음). 각도 0이므로 축 값은 아무거나 된다.
     let up = Vector3::new(0.0, 1.0, 0.0);
 
+    let mut lit_sh = crate::lit::acquire(d, thread, s, &cam, time); // v13_lightshader
     let mut t = d.begin_texture_mode(thread, &mut fx.target);
     t.clear_background(Color::BLACK);
     {
         // begin_mode3D 가드는 이 블록 끝에서 해제된다. 2D 글자는 블록 밖(draw_hud)에서 그린다.
-        let mut d3 = t.begin_mode3D(cam);
+        let mut sm = t.begin_shader_mode(&mut lit_sh); // v13_lightshader: 3D 블록을 셰이더로 감싼다
+        let mut d3 = sm.begin_mode3D(cam);
         for (bp, bs, bc) in crate::render_arch::arch_boxes(s, p.x, p.z).into_iter().chain(crate::render_arch::door_frames(s)) {
             d3.draw_cube(bp, bs.x, bs.y, bs.z, bc);
         }
@@ -371,6 +373,7 @@ pub fn draw_scene(
         }
         crate::light_fx::draw(&mut d3, s, time);
     }
+    crate::lit::release(lit_sh);
 }
 
 // v9: 연출 덮개. 검은 덮개(시퀀스 어둠), 폰 셔터 플래시, 레터박스 띠 순서로 그린다. 글자 HUD보다 아래다.
@@ -551,6 +554,8 @@ fn cell_light(
 ) -> (f32, [f32; 3]) {
     let base = light::cell_factor_acc(p, cx, cy, wx, wz, s.flashlight_on, flicker, time, h2, s.access.reduce_flicker);
     let f = base * crate::game::light_scale(s) * light::extra_mul(cx, cy, time, s.progress.loops > 0, water);
+    // v13: 셰이더 조명이 켜지면 면 곱하기를 절반으로 약하게 한다(밝기는 셰이더가 더한다)
+    let f = if crate::lit::active() { 0.5 + 0.5 * f } else { f };
     (f, light::tint_mul_for(cx, cy))
 }
 
