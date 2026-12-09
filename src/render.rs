@@ -85,6 +85,12 @@ pub fn draw_scene(
         for (bp, bs, bc) in crate::render_arch::arch_boxes(s, p.x, p.z).into_iter().chain(crate::render_arch::door_frames(s)) {
             d3.draw_cube(bp, bs.x, bs.y, bs.z, bc);
         }
+        for (bp, bs, cx, cy) in crate::render_arch::shell_panels(s, p.x, p.z) {
+            match tex {
+                Some(a) => d3.draw_model_ex(a.wall_at(cx, cy), bp, up, 0.0, bs, tinted(Color::new(150, 160, 140, 255), flicker, [1.0, 1.0, 1.0])),
+                None => d3.draw_cube(bp, bs.x, bs.y, bs.z, tinted(Color::new(110, 118, 100, 255), flicker, [1.0, 1.0, 1.0])),
+            }
+        }
         let m = &s.map;
 
         for cy in 0..m.h {
