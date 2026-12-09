@@ -81,6 +81,15 @@ impl Assets {
         &self.hall_v[tex_extra::pick(cx, cy, 13, self.hall_v.len())]
     }
 
+    // v13: 모든 모델의 머티리얼에 라이팅 셰이더를 붙인다(매 프레임 draw 직전에 render.rs 가 부른다).
+    pub fn bind_lit(&self, sh: &Shader) {
+        for m in self.wall_v.iter().chain(self.floor_v.iter()).chain(self.hall_v.iter()) {
+            crate::lit::bind_model(m, sh);
+        }
+        for m in [&self.door, &self.ceiling, &self.paper, &self.mold] {
+            crate::lit::bind_model(m, sh);
+        }
+    }
     // 텍스처 개수(진단용). 일곱 장이어야 한다.
     #[allow(dead_code)] // 진단용(텍스처 7장 확인)
     pub fn texture_count(&self) -> usize {
@@ -119,6 +128,7 @@ fn put_on_cube(
         .map_err(|e| format!("모델 만들기 실패: {e:?}"))?;
     // materials_mut()은 WeakMaterial 슬라이스를 준다. 0번 머티리얼의 알베도 칸에 텍스처 핸들을 넣는다.
     model.materials_mut()[0].set_material_texture(MaterialMapIndex::MATERIAL_MAP_ALBEDO, &tex);
+    crate::lit::apply_material(&mut model, rl, thread); // v13_lightshader: 모델 머티리얼에 라이팅 셰이더
     keep.push(tex); // 텍스처는 keep이 쥔다. 여기서 해제하지 않는다.
     Ok(model)
 }
