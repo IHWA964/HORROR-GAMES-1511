@@ -91,7 +91,7 @@ pub fn parse_debug(text: &str) -> i32 {
             body.strip_prefix("lit_debug=").and_then(|v| v.trim().parse::<i32>().ok())
         })
         .next()
-        .map_or(0, |v| if (0..=7).contains(&v) { v } else { 0 })
+        .map_or(0, |v| if (0..=12).contains(&v) { v } else { 0 })
 }
 
 static CFG: OnceLock<String> = OnceLock::new();
