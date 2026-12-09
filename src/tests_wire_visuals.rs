@@ -17,6 +17,6 @@ fn spill_bleed_starts_at_zero_and_grows() {
 fn house5_entry_key_in_both_languages() {
     let en = include_str!("../data/lang/en_wire_visuals_add.txt");
     let ko = include_str!("../data/lang/ko_wire_visuals_add.txt");
-    assert!(en.contains("msg.client.house5.1="));
-    assert!(ko.contains("msg.client.house5.1="));
+    assert!(en.contains(&format!("msg.client.house{}.1=", 5)));
+    assert!(ko.contains(&format!("msg.client.house{}.1=", 5)));
 }
