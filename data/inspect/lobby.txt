@@ -1,0 +1,17 @@
+; lobby 조사물 v10. 한 줄: 키|x|y|종류|조건|사진첩(0/1). 좌표는 맵 절대 칸.
+read.lobby.mailbox_rack|9|1|wall|always|0
+read.lobby.security_log|3|2|floor|always|0
+read.lobby.elevator_sign|36|4|wall|always|0
+read.lobby.lobby_notice|15|6|wall|always|0
+read.lobby.plant|26|6|floor|always|0
+read.lobby.lost_shoe|8|9|floor|always|0
+read.lobby.lost_umbrella|25|9|floor|always|0
+read.lobby.sign_stairs|20|4|wall|always|0
+read.lobby.cctv_note|33|8|floor|always|0
+read.lobby.door_plate|21|11|wall|always|0
+read.lobby.guard_cup|5|3|floor|always|0
+read.lobby.intercom_panel|33|4|wall|always|0
+read.lobby.glass_reflection|27|7|floor|always|0
+read.lobby.bench|14|9|floor|always|0
+read.lobby.ticket|19|7|floor|always|0
+read.lobby.doormat|2|8|floor|always|0

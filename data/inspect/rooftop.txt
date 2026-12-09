@@ -1,0 +1,18 @@
+; rooftop 조사물 v10. 한 줄: 키|x|y|종류|조건|사진첩(0/1). 좌표는 맵 절대 칸.
+read.rooftop.tank_gauge|4|1|wall|always|0
+read.rooftop.roof_bench|12|5|floor|always|0
+read.rooftop.roof_flyer|22|8|floor|always|0
+read.rooftop.stair_door|31|2|wall|always|0
+read.rooftop.roof_cup|25|9|floor|always|0
+read.rooftop.roof_wind|16|7|floor|always|0
+read.rooftop.roof_rail|33|6|wall|always|0
+read.rooftop.roof_bird|9|4|floor|always|0
+read.rooftop.roof_view|38|3|wall|always|0
+read.rooftop.roof_tag|3|9|floor|always|0
+read.rooftop.chalk_box|30|4|floor|always|0
+read.rooftop.antenna|29|9|floor|always|0
+read.rooftop.ground_puddle|17|5|floor|always|0
+read.rooftop.ladder|28|4|floor|always|0
+read.rooftop.vent_grate|14|8|floor|always|0
+read.rooftop.sky_puddle|8|2|floor|always|0
+read.rooftop.roof_drain|36|8|floor|always|0

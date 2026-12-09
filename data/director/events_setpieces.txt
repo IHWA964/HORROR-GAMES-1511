@@ -1,0 +1,34 @@
+# v10 세트피스 이벤트 (setpiece.rs 형식). 조건 키: day house zone time loop after. 동작 do=seq:이름 | state:이름 | text:director.키
+# zone=x0,y0,x1,y1 은 실제 맵 칸(data/maps/house.txt 좌표). 집 n의 x 범위는 8(n-1)+1 ~ 8(n-1)+7, 방 y 1~6, 복도 y 8~10.
+# 집 3 거실 x20~21 y1~4 / 집 3 욕실 거울 (17,1) 앞 칸 x17~18 y1~2 / 집 4 욕실 x25~26 y1~2 / 집 3 소파 자리는 거실 칸으로 잡는다.
+# 집 3 현관 문 (20,7). 복도 끝 문 (36,7) 앞 칸 (36,8). 복도 걷기 칸 x20~36 y8~10.
+# after=id 는 그 이벤트가 먼저 발동했을 때만 나온다. 세트피스는 발동 기록으로 한 번만 나온다.
+# 한 번에 하나만 나온다(쿨다운 25초). 세트피스 시퀀스가 도는 동안은 다른 이벤트가 나오지 않는다.
+
+# --- A 미세 변화 ---
+id=v10_a1_hair_move day=1 house=1 time=09:40-11:00 do=state:hair_move
+id=v10_a2_water_up day=2 house=2 time=10:00-12:00 do=state:water_nudge
+id=v10_a3_cup_shift day=2 house=2 time=11:00-13:00 do=state:cup_shift
+id=v10_a3b_shoe_shift day=3 house=3 time=10:00-12:00 do=state:shoe_shift
+id=v10_a5_check_undo day=3 house=3 time=12:00-14:00 do=state:check_undo
+id=v10_a6_photo_mismatch day=4 house=4 time=10:00-12:00 do=state:photo_mismatch
+id=v10_a6b_photo_mismatch5 day=5 do=state:photo_mismatch
+
+# --- C 스토리 조각 (문구만) ---
+id=v10_c1_client_line day=1 time=09:00-09:10 do=text:director.v10.c1
+id=v10_c3_yoon_line day=3 time=18:00-19:00 do=text:director.v10.c3
+id=v10_c4_album_old day=3 time=09:00-10:00 do=text:director.v10.c4
+id=v10_c5_settle_unit day=4 time=09:00-10:00 do=text:director.v10.c5
+id=v10_c6_fifth_photo day=5 do=text:director.v10.c6
+id=v10_c7_client_record day=5 loop=2 do=text:director.v10.c7
+id=v10_c8_yoon_last day=5 loop=3 do=text:director.v10.c8
+
+# --- B 대형 세트피스 (각각 한 번만) ---
+id=v10_b1_flood_room day=3 house=3 zone=20,1,21,4 time=14:00-18:00 do=seq:sp_b1_flood
+id=v10_b7_sofa_figure day=3 house=3 zone=20,1,21,4 time=19:00-21:00 do=seq:sp_b7_sofa_figure
+id=v10_b3_doors_sync day=4 house=4 time=11:00-13:00 do=seq:sp_b3_doors_sync
+id=v10_b4_mirror_lag day=4 house=4 zone=25,1,26,2 time=14:00-16:00 do=seq:sp_b4_mirror_lag
+id=v10_b2_hall_stretch day=5 house=0 zone=20,8,36,10 do=seq:sp_b2_hall_stretch
+id=v10_b5_phone_lag day=5 after=v10_b2_hall_stretch do=seq:sp_b5_phone_lag
+id=v10_b6_ceiling_hair day=5 loop=2 after=v10_b5_phone_lag do=seq:sp_b6_ceiling_hair
+id=v10_b8_clock_back day=5 loop=3 after=v10_b6_ceiling_hair do=seq:sp_b8_clock_back

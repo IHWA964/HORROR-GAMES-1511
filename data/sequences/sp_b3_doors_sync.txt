@@ -1,0 +1,13 @@
+# B3 모든 문이 같은 순간에 닫혔다 열린다(4일, 4호). 문 닫힘 시각은 setpiece.rs door_closed_at. 약 2분 45초.
+seq sp_b3_doors_sync skip=0
+step wait secs=30.0 gaze=door
+step wait secs=10.0 gaze=door
+step sound secs=3.0 sound=doors_sync gaze=door
+step lock secs=2.0 gaze=door
+step sound secs=3.0 sound=doors_sync gaze=door
+step wait secs=30.0 gaze=door
+step wait secs=20.0 gaze=door
+step sound secs=3.0 sound=doors_sync gaze=door
+step caption secs=4.0 sub=director.v10.b3.line gaze=door
+step wait secs=30.0 gaze=door
+step wait secs=30.0 gaze=door

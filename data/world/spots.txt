@@ -1,0 +1,10 @@
+; 조사 물건. 형식: map x y 문구키앞부분 (이름은 키.name, 본문은 키.body)
+lobby 1 1 world.lobby.mailbox
+lobby 5 1 world.lobby.keybox
+lobby 3 2 world.lobby.office_note
+lobby 36 4 world.lobby.elevator_panel
+lobby 39 9 world.lobby.stair_note
+basement 30 2 world.basement.gauge
+basement 12 2 world.basement.storage_note
+rooftop 4 4 world.rooftop.tank
+rooftop 30 2 world.rooftop.stairwell_door

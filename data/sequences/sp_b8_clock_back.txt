@@ -1,0 +1,9 @@
+# B8 시계가 3분 되돌아간다(루프 3 이후). 게임 시계는 건드리지 않고 표시만 setpiece.rs clock_shown으로 바꾼다. 약 2분.
+seq sp_b8_clock_back skip=0
+step wait secs=30.0 gaze=phone
+step sound secs=2.0 sound=notify gaze=phone
+step caption secs=4.0 sub=director.v10.b8.line gaze=phone
+step wait secs=30.0 gaze=phone
+step wait secs=30.0 gaze=phone
+step sound secs=3.0 sound=silence_cut gaze=phone
+step wait secs=20.0 gaze=floor

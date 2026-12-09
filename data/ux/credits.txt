@@ -1,0 +1,14 @@
+; 크레딧 데이터. 줄 형식: 종류|내용
+; 종류: h=제목, t=본문, n=이름 한 줄, g=빈 줄. 내용에 점이 있고 공백이 없으면 문구 키로 본다.
+h|window.title
+g|
+t|ux.credits.made_by
+n|이화준
+g|
+h|ux.credits.thanks
+t|ux.credits.thanks_text
+g|
+h|ux.credits.engine
+t|raylib-rs 6.0.0 · kira 0.12
+g|
+t|ux.credits.end

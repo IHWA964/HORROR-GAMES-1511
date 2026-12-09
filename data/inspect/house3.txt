@@ -1,0 +1,22 @@
+; 집 3 조사물 v10. 한 줄: 키|x|y|종류(floor 바닥 / wall 벽)|조건(always, day>=N, loop>=N)|사진첩(0/1)
+; x, y는 집 안 칸(x 1~7, y 0~6). 실제 x = x + 8*(3-1). 키: read.house3.itemNN
+read.house3.item01|7|1|floor|always|0
+read.house3.item02|4|1|floor|day>=2|0
+read.house3.item03|1|2|floor|always|0
+read.house3.item04|2|2|floor|always|0
+read.house3.item05|4|2|floor|always|0
+read.house3.item06|5|2|floor|always|0
+read.house3.item07|7|2|floor|always|0
+read.house3.item08|4|3|floor|always|0
+read.house3.item09|5|3|floor|always|0
+read.house3.item10|7|3|floor|always|0
+read.house3.item11|2|4|floor|always|0
+read.house3.item12|5|4|floor|always|0
+read.house3.item13|7|4|floor|always|0
+read.house3.item14|1|5|floor|always|0
+read.house3.item15|4|5|floor|always|0
+read.house3.item16|1|6|floor|loop>=1|0
+read.house3.item17|4|6|floor|always|0
+read.house3.item18|2|0|wall|always|0
+read.house3.item19|4|0|wall|always|0
+read.house3.item20|6|0|wall|always|1

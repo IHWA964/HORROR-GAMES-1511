@@ -1,0 +1,5 @@
+; 공간 분위기. 형식: map light hum dread flicker
+; light 조명 배수(1.0 기준), hum 기계 소리 크기(0~1), dread 긴장도 기준(0~1), flicker 깜빡임(0~1)
+lobby 0.85 0.20 0.20 0.10
+basement 0.45 0.60 0.50 0.40
+rooftop 1.00 0.15 0.30 0.00

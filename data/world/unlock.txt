@@ -1,0 +1,4 @@
+; 맵이 열리는 날. 형식: map min_day (house는 언제나 열림)
+lobby 2
+basement 3
+rooftop 4

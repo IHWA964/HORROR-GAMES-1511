@@ -1,0 +1,15 @@
+# B1 물이 방을 채운다(3일, 거실). 기대 40%, 위반 30%, 여운 30%. 약 3분 40초.
+# 줄마다 secs는 30 이하(sequence.rs MAX_STEP_SECS). 잠금은 3초 이하.
+seq sp_b1_flood skip=0
+step lock secs=2.0 gaze=floor
+step fade_out secs=3.0 sound=room_hum_lower gaze=floor
+step wait secs=30.0 gaze=floor
+step wait secs=30.0 gaze=floor
+step sound secs=12.0 sound=water_rise gaze=floor
+step wait secs=30.0 gaze=floor
+step wait secs=30.0 gaze=cup
+step sound secs=20.0 sound=drip_far gaze=cup
+step caption secs=5.0 sub=director.v10.b1.line gaze=cup
+step wait secs=30.0 gaze=cup
+step wait secs=30.0 gaze=cup
+step fade_in secs=6.0 sound=room_hum_lower gaze=cup

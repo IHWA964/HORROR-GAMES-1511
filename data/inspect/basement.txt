@@ -1,0 +1,17 @@
+; basement 조사물 v10. 한 줄: 키|x|y|종류|조건|사진첩(0/1). 좌표는 맵 절대 칸.
+read.basement.boiler_log|33|3|wall|always|0
+read.basement.storage_tag|12|2|floor|always|0
+read.basement.drain_plate|21|6|floor|always|0
+read.basement.spare_cup|3|6|floor|always|0
+read.basement.fuse_panel|20|7|floor|always|0
+read.basement.spare_key|35|6|floor|always|0
+read.basement.tool_box|27|6|floor|always|0
+read.basement.basement_wall|16|3|wall|always|0
+read.basement.pump_note|31|2|floor|always|0
+read.basement.lost_towel|38|5|floor|always|0
+read.basement.heater_dial|26|2|floor|always|0
+read.basement.old_washer|12|6|floor|always|0
+read.basement.ceiling_pipe|21|5|floor|always|0
+read.basement.sump_log|8|6|floor|always|0
+read.basement.coat|10|6|floor|always|0
+read.basement.exit_sign|38|6|floor|always|0

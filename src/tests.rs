@@ -1751,3 +1751,386 @@ mod achievements_progress_tests {
         assert_eq!(phone_log::choice_keys(4).len(), 2);
     }
 }
+
+// 세트피스 테스트 조각. tests.rs 안의 mod 블록 안에 붙인다. use는 전체 경로(crate::...)만 쓴다.
+// 컴파일 확인 안 됨. Engine과 Fire에는 Debug와 PartialEq가 있으므로 assert_eq를 쓸 수 있다.
+mod setpiece_tests {
+    use crate::setpiece::{self, Ctx, Fire, Lag};
+    use crate::state_props;
+
+    fn ctx(house: usize, day: usize, cell: Option<(usize, usize)>, clock: f32, loops: u32) -> Ctx {
+        Ctx { house, day, cell, clock_min: clock, loops }
+    }
+
+    #[test]
+    fn setpiece_data_loads_without_errors() {
+        let (events, errs) = crate::setpiece::load_text(crate::setpiece::DATA_TEXT);
+        assert!(errs.is_empty(), "세트피스 데이터 오류: {:?}", errs);
+        assert!(events.len() >= 15);
+    }
+
+    #[test]
+    fn every_seq_name_has_text() {
+        for name in crate::setpiece::SEQ_NAMES.iter() {
+            assert!(crate::setpiece::seq_text(name).is_some(), "글 없음: {}", name);
+        }
+    }
+
+    #[test]
+    fn b1_fires_once_in_zone_on_day_3() {
+        let (events, _) = crate::setpiece::load_text(crate::setpiece::DATA_TEXT);
+        let mut e = setpiece::new(events);
+        let c = ctx(3, 3, Some((20, 2)), 900.0, 0);
+        let first = setpiece::update(&mut e, &c, 0.1, false);
+        assert_eq!(first, Some(Fire::Seq("sp_b1_flood".to_string())));
+        // 쿨다운 동안과 발동 뒤에는 같은 것이 다시 나오지 않는다
+        let again = setpiece::update(&mut e, &c, 100.0, false);
+        assert!(again != Some(Fire::Seq("sp_b1_flood".to_string())));
+    }
+
+    #[test]
+    fn b1_not_in_wrong_cell() {
+        let (events, _) = crate::setpiece::load_text(crate::setpiece::DATA_TEXT);
+        let mut e = setpiece::new(events);
+        let c = ctx(3, 3, Some((4, 7)), 900.0, 0);
+        assert_eq!(setpiece::update(&mut e, &c, 0.1, false), None);
+    }
+
+    #[test]
+    fn b5_comes_after_b2() {
+        let (events, _) = crate::setpiece::load_text(crate::setpiece::DATA_TEXT);
+        let mut e = setpiece::new(events);
+        let c = ctx(0, 5, Some((25, 9)), 600.0, 0);
+        let mut b2_at: Option<usize> = None;
+        let mut b5_at: Option<usize> = None;
+        for k in 0..40 {
+            if let Some(Fire::Seq(name)) = setpiece::update(&mut e, &c, 30.0, false) {
+                if name == "sp_b2_hall_stretch" { b2_at = Some(k); }
+                if name == "sp_b5_phone_lag" { b5_at = Some(k); }
+            }
+        }
+        assert!(b2_at.is_some(), "B2가 안 나옴");
+        assert!(b5_at.is_some(), "B5가 안 나옴");
+        assert!(b2_at < b5_at, "B5는 B2 뒤에 나와야 함");
+    }
+
+    #[test]
+    fn busy_blocks_new_setpiece() {
+        let (events, _) = crate::setpiece::load_text(crate::setpiece::DATA_TEXT);
+        let mut e = setpiece::new(events);
+        let c = ctx(3, 3, Some((20, 2)), 900.0, 0);
+        assert_eq!(setpiece::update(&mut e, &c, 0.1, true), None);
+    }
+
+    #[test]
+    fn fired_record_roundtrip() {
+        let (events, _) = crate::setpiece::load_text(crate::setpiece::DATA_TEXT);
+        let mut e = setpiece::new(events);
+        e.fired[0] = true;
+        let text = setpiece::fired_to_string(&e);
+        let (events2, _) = crate::setpiece::load_text(crate::setpiece::DATA_TEXT);
+        let mut e2 = setpiece::new(events2);
+        assert!(setpiece::fired_from_string(&mut e2, &text));
+        assert_eq!(e2.fired, e.fired);
+        assert!(!setpiece::fired_from_string(&mut e2, "01"));
+    }
+
+    #[test]
+    fn lag_returns_old_value() {
+        let mut l: Lag<f32> = Lag::new(0.4);
+        l.push(0.0, 1.0);
+        l.push(0.2, 2.0);
+        l.push(0.5, 3.0);
+        assert_eq!(l.at(0.5), Some(1.0)); // 0.5 - 0.4 = 0.1 이전의 마지막 값
+    }
+
+    #[test]
+    fn water_level_bounds() {
+        assert!((setpiece::water_level(0.0, 10.0) - 0.0).abs() < 1e-6);
+        assert!((setpiece::water_level(10.0, 10.0) - 1.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn clock_back_only_during_b8() {
+        assert!((setpiece::clock_shown(600.0, true) - 597.0).abs() < 1e-4);
+        assert!((setpiece::clock_shown(600.0, false) - 600.0).abs() < 1e-4);
+        assert_eq!(setpiece::clock_text(600.0), "10:00");
+    }
+
+    #[test]
+    fn silhouette_hidden_when_close() {
+        assert_eq!(setpiece::silhouette_alpha(1.0, 100.0), 0.0);
+        assert!(setpiece::silhouette_alpha(5.0, 100.0) > 0.0);
+    }
+
+    #[test]
+    fn sound_samples_exist_and_are_finite() {
+        for name in ["water_rise", "hall_stretch", "doors_sync", "mirror_step", "hair_fall"] {
+            let s = setpiece::synth(name).expect("소리 없음");
+            assert!(!s.is_empty());
+            assert!(s.iter().all(|v| v.is_finite()));
+        }
+        assert!(setpiece::synth("no_such_sound").is_none());
+    }
+
+    #[test]
+    fn state_props_apply_once_and_roundtrip() {
+        let mut p = state_props::Props::new();
+        assert!(state_props::apply(&mut p, 2, "water_nudge"));
+        assert!(!state_props::apply(&mut p, 2, "water_nudge"));
+        assert!((state_props::water_value(&p, 2, 0.5) - 0.55).abs() < 1e-4);
+        let text = state_props::to_text(&p);
+        let back = state_props::from_text(&text);
+        assert_eq!(back.bits, p.bits);
+        assert_eq!(state_props::hair_cell(&p, 1), (5, 4));
+    }
+}
+
+
+// 맵 전환 테스트 조각(world_maps). 중첩 mod 안에 넣는다.
+// 컴파일 확인 안 됨. 새 맵 세 개가 시작 칸에서 모두 도달되는지 BFS로 본다.
+mod world_maps_tests {
+    use crate::map;
+    use crate::world::{self, MapId};
+
+    // 막힘 칸 판정은 map.rs의 is_solid_char와 같다. 문(D, I)과 전환 칸(E, T)은 막히지 않는다.
+    fn reach_count(path: &str) -> (usize, usize) {
+        let m = map::load(path).unwrap_or_else(|e| panic!("맵 로드 실패: {e}"));
+        let mut start = (0usize, 0usize);
+        let mut walk = 0usize;
+        for (y, row) in m.cells.iter().enumerate() {
+            for (x, &c) in row.iter().enumerate() {
+                if c == 'S' {
+                    start = (x, y);
+                }
+                if !map::is_solid_char(c) {
+                    walk += 1;
+                }
+            }
+        }
+        let mut seen = vec![vec![false; m.w]; m.h];
+        let mut stack = vec![start];
+        seen[start.1][start.0] = true;
+        let mut n = 0usize;
+        while let Some((x, y)) = stack.pop() {
+            n += 1;
+            let cand = [
+                (x as i32 + 1, y as i32),
+                (x as i32 - 1, y as i32),
+                (x as i32, y as i32 + 1),
+                (x as i32, y as i32 - 1),
+            ];
+            for (nx, ny) in cand {
+                let c = map::cell_char(&m, nx, ny);
+                if nx < 0 || ny < 0 || (nx as usize) >= m.w || (ny as usize) >= m.h {
+                    continue;
+                }
+                let (ux, uy) = (nx as usize, ny as usize);
+                if map::is_solid_char(c) || seen[uy][ux] {
+                    continue;
+                }
+                seen[uy][ux] = true;
+                stack.push((ux, uy));
+            }
+        }
+        (walk, n)
+    }
+
+    #[test]
+    fn new_maps_all_reachable_from_start() {
+        for p in ["data/maps/lobby.txt", "data/maps/basement.txt", "data/maps/rooftop.txt"] {
+            let (walk, reached) = reach_count(p);
+            assert!(walk > 0, "{p}: 걸을 칸이 없다");
+            assert_eq!(walk, reached, "{p}: 도달 못 한 칸이 있다");
+        }
+    }
+
+    #[test]
+    fn links_point_to_walkable_cells() {
+        let text = std::fs::read_to_string("data/world/links.txt").expect("links.txt 읽기");
+        let links = world::parse_links(&text).expect("links.txt 형식");
+        assert!(!links.is_empty());
+        for l in links {
+            let Some(path) = l.from.file() else { continue };
+            let m = map::load(path).expect("맵 로드");
+            let c = map::cell_char(&m, l.x as i32, l.y as i32);
+            assert!(c == 'E' || c == 'T', "전환 칸이 E 또는 T가 아님");
+        }
+    }
+
+    #[test]
+    fn map_ids_round_trip() {
+        for id in [MapId::House, MapId::Lobby, MapId::Basement, MapId::Rooftop] {
+            assert_eq!(MapId::from_key(id.key()), Some(id));
+        }
+        assert_eq!(MapId::from_key("nope"), None);
+    }
+
+    #[test]
+    fn fade_swaps_once_then_clears() {
+        let mut w = world::new_world(MapId::Lobby);
+        assert!(world::begin(&mut w, MapId::Basement, (1.0, 1.0)));
+        assert!(!world::begin(&mut w, MapId::Rooftop, (1.0, 1.0)));
+        let mut swapped = 0;
+        for _ in 0..200 {
+            if world::step_fade(&mut w, 0.05).is_some() {
+                swapped += 1;
+            }
+        }
+        assert_eq!(swapped, 1);
+        assert_eq!(w.cur, MapId::Basement);
+        assert_eq!(w.fade, 0.0);
+    }
+}
+
+
+// 조사물 테스트 조각(tests_readables_add.rs). 중첩 mod 안에 넣는다.
+#[cfg(test)]
+mod inspect_tests {
+    use crate::inspect::{cond_holds, parse_all, parse_cond, Cond};
+
+    #[test]
+    fn parse_one_line() {
+        let t = parse_all("read.house1.item01|2|1|floor|always|0", 0);
+        assert_eq!(t.len(), 1);
+        assert_eq!(t[0].cx, 2);
+        assert_eq!(t[0].cy, 1);
+        assert!(!t[0].wall);
+    }
+
+    #[test]
+    fn house_offset_applies() {
+        let t = parse_all("read.house2.item01|2|1|floor|always|0", 8);
+        assert_eq!(t[0].cx, 10);
+    }
+
+    #[test]
+    fn cond_parse() {
+        assert_eq!(parse_cond("day>=2"), Some(Cond::Day(2)));
+        assert_eq!(parse_cond("loop>=1"), Some(Cond::Loop(1)));
+        assert_eq!(parse_cond("bogus"), None);
+    }
+
+    #[test]
+    fn cond_holds_rules() {
+        assert!(!cond_holds(Cond::Day(2), 1, 0));
+        assert!(cond_holds(Cond::Loop(1), 1, 1));
+    }
+}
+
+
+    // [menus_ux] 키 재설정 테스트. tests.rs 안의 mod 안에 넣는다.
+    mod keymap_ux {
+        use crate::keymap::{self, Action, ALL};
+
+        #[test]
+        fn keymap_defaults_have_no_conflict() {
+            let km = keymap::defaults();
+            assert_eq!(keymap::conflicts(&km), None);
+            assert_eq!(km.names.len(), ALL.len());
+        }
+
+        #[test]
+        fn keymap_default_names_are_valid_keys() {
+            for a in ALL {
+                assert!(keymap::key_from_name(keymap::default_name(a)).is_some());
+            }
+        }
+
+        #[test]
+        fn keymap_parse_line_reads_key_and_lowercase_name() {
+            let got = keymap::parse_line("key.interact = e");
+            assert_eq!(got, Some((Action::Interact, "E".to_string())));
+        }
+
+        #[test]
+        fn keymap_parse_line_skips_comments_and_unknown() {
+            assert_eq!(keymap::parse_line("; key.interact=E"), None);
+            assert_eq!(keymap::parse_line("key.nothing=E"), None);
+            assert_eq!(keymap::parse_line("key.interact=??"), None);
+        }
+
+        #[test]
+        fn keymap_load_from_text_applies_changes() {
+            let km = keymap::load_from_text("key.move_forward=UP\nkey.interact=G\n");
+            assert_eq!(km.names[Action::MoveForward as usize], "UP");
+            assert_eq!(km.names[Action::Interact as usize], "G");
+        }
+
+        #[test]
+        fn keymap_load_from_text_falls_back_on_conflict() {
+            // 두 동작이 같은 키면 전부 기본값으로 되돌린다
+            let km = keymap::load_from_text("key.interact=W\n");
+            assert_eq!(km, keymap::defaults());
+        }
+
+        #[test]
+        fn keymap_canonical_rejects_empty_and_unknown() {
+            assert_eq!(keymap::canonical("  "), None);
+            assert_eq!(keymap::canonical("f13x"), None);
+            assert_eq!(keymap::canonical(" f5 "), Some("F5".to_string()));
+        }
+    }
+
+
+    // [menus_ux] 설정 값, 슬롯, 자막 테스트 조각. tests.rs 안의 mod 안에 넣는다.
+    mod ux_menus {
+        use crate::keymap;
+        use crate::ux_options;
+        use crate::ux_slots;
+        use crate::ux_subs;
+        use crate::ux_credits;
+
+        #[test]
+        fn ux_slot_names_are_unique() {
+            assert!(ux_slots::names_unique());
+            assert_eq!(ux_slots::slot_path(0), "save.txt");
+        }
+
+        #[test]
+        fn ux_options_defaults_parse() {
+            let o = ux_options::parse("");
+            assert_eq!(o, ux_options::defaults());
+        }
+
+        #[test]
+        fn ux_options_volume_clamps() {
+            let o = ux_options::parse("master_volume=9\nfov=nan\n");
+            assert_eq!(o.master, 1.0);
+            assert_eq!(o.fov, 65.0);
+        }
+
+        #[test]
+        fn ux_options_step_volume_stays_in_range() {
+            assert_eq!(ux_options::step_volume(1.0, 1), 1.0);
+            assert_eq!(ux_options::step_volume(0.0, -1), 0.0);
+        }
+
+        #[test]
+        fn ux_options_resolution_cycles() {
+            assert_eq!(ux_options::next_resolution(1280, 720, 1), (1600, 900));
+            assert_eq!(ux_options::next_resolution(2560, 1440, 1), (1280, 720));
+        }
+
+        #[test]
+        fn ux_subs_table_parses_pairs() {
+            let t = ux_subs::parse_table("door_far=ux.sub.door_far\n; 주석\n");
+            assert_eq!(ux_subs::key_for(&t, "door_far"), Some("ux.sub.door_far".to_string()));
+            assert_eq!(ux_subs::key_for(&t, "nothing"), None);
+        }
+
+        #[test]
+        fn ux_credits_parse_kinds() {
+            let l = ux_credits::parse("h|window.title\nt|text\n");
+            assert_eq!(l.len(), 2);
+            assert_eq!(l[0].kind, 'h');
+        }
+
+        #[test]
+        fn keymap_capture_names_all_parse() {
+            for n in keymap::CAPTURE_NAMES.iter() {
+                assert!(keymap::key_from_name(n).is_some());
+            }
+        }
+    }
+

@@ -1,0 +1,9 @@
+# B5 폰 화면이 방을 0.5초 늦게 보여준다(5일). 폰 화면 지연은 render 쪽 프레임 버퍼(setpiece.rs PHONE_LAG_SECS). 약 2분 30초.
+seq sp_b5_phone_lag skip=0
+step sound secs=2.0 sound=notify gaze=phone
+step wait secs=30.0 gaze=phone
+step wait secs=30.0 gaze=phone
+step caption secs=4.0 sub=director.v10.b5.line gaze=phone
+step wait secs=30.0 gaze=phone
+step wait secs=20.0 gaze=phone
+step fade_out secs=3.0 sound=silence_cut gaze=phone

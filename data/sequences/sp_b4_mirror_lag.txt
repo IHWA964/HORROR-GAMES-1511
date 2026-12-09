@@ -1,0 +1,13 @@
+# B4 거울 속 청소부가 한 박자 늦게 움직인다(4일, 4호 욕실). 거울 지연은 setpiece.rs MIRROR_LAG_SECS. 약 3분.
+seq sp_b4_mirror_lag skip=0
+step wait secs=30.0 gaze=mirror
+step wait secs=15.0 gaze=mirror
+step sound secs=4.0 sound=mirror_step gaze=mirror
+step wait secs=30.0 gaze=mirror
+step wait secs=30.0 gaze=mirror
+step lock secs=2.0 gaze=mirror
+step sound secs=4.0 sound=mirror_step gaze=mirror
+step wait secs=20.0 gaze=floor
+step caption secs=4.0 sub=director.v10.b4.line gaze=floor
+step wait secs=30.0 gaze=floor
+step wait secs=20.0 gaze=floor

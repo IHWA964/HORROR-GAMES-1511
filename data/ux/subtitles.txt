@@ -1,0 +1,12 @@
+; 소리 설명 자막 표. 소리 이름=문구 키. 문구는 data/lang 의 ux.sub.* 키다.
+door_far=ux.sub.door_far
+door_near=ux.sub.door_near
+footstep_far=ux.sub.footstep_far
+water_drop=ux.sub.water_drop
+knock_far=ux.sub.knock_far
+shutter=ux.sub.shutter
+vibrate=ux.sub.vibrate
+notify=ux.sub.notify
+tv=ux.sub.tv
+flicker=ux.sub.flicker
+hall_hum=ux.sub.hall_hum

@@ -1,0 +1,11 @@
+# B6 천장에서 머리카락이 내린다(5일 루프 2 이후, 5호). 입자는 setpiece.rs의 Fall. 약 3분.
+seq sp_b6_ceiling_hair skip=0
+step wait secs=30.0 gaze=ceiling
+step wait secs=10.0 gaze=ceiling
+step sound secs=6.0 sound=hair_fall gaze=ceiling
+step wait secs=30.0 gaze=ceiling
+step wait secs=20.0 gaze=ceiling
+step sound secs=6.0 sound=hair_fall gaze=ceiling
+step caption secs=4.0 sub=director.v10.b6.line gaze=ceiling
+step wait secs=30.0 gaze=floor
+step wait secs=20.0 gaze=floor

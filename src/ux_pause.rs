@@ -1,0 +1,64 @@
+// 일시정지 메뉴의 줄 목록과 그리기. 재개, 설정, 키 설정, 타이틀로, 종료.
+// 줄 위치는 menu::item_rect를 쓰므로 메뉴와 같다. 입력은 menu::pick으로 받는다.
+use raylib::prelude::*;
+
+use crate::i18n::{self, Texts};
+use crate::menu;
+use crate::text::{self, UiFont};
+
+pub const P_RESUME: usize = 0;
+pub const P_SETTINGS: usize = 1;
+pub const P_KEYS: usize = 2;
+pub const P_SLOT_SAVE: usize = 3;
+pub const P_TO_TITLE: usize = 4;
+pub const P_QUIT: usize = 5;
+pub const PAUSE_ROWS: usize = 6;
+
+pub const PAUSE_KEYS: [&str; PAUSE_ROWS] = [
+    "ux.pause.resume",
+    "menu.settings",
+    "ux.pause.keys",
+    "ux.pause.save_slot",
+    "menu.pause.to_menu",
+    "menu.quit",
+];
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum PauseOut {
+    Stay,
+    Resume,
+    Settings,
+    Keys,
+    SaveSlot,
+    ToTitle,
+    Quit,
+}
+
+// 고른 줄 번호를 결과로 바꾼다. 아직 고른 것이 없으면 Stay.
+pub fn outcome_of(chosen: Option<usize>) -> PauseOut {
+    match chosen {
+        Some(P_RESUME) => PauseOut::Resume,
+        Some(P_SETTINGS) => PauseOut::Settings,
+        Some(P_KEYS) => PauseOut::Keys,
+        Some(P_SLOT_SAVE) => PauseOut::SaveSlot,
+        Some(P_TO_TITLE) => PauseOut::ToTitle,
+        Some(P_QUIT) => PauseOut::Quit,
+        _ => PauseOut::Stay,
+    }
+}
+
+// Esc는 재개다(일시정지 안에서 Esc를 누르면 게임으로 돌아간다).
+pub fn wants_resume(rl: &RaylibHandle) -> bool {
+    rl.is_key_pressed(KeyboardKey::KEY_ESCAPE)
+}
+
+// 그리기. 뒤의 장면 위에 어둡게 덮고 줄을 쓴다.
+pub fn draw(d: &mut RaylibDrawHandle<'_>, sw: i32, sh: i32, texts: &Texts, font: &UiFont, cursor: usize) {
+    d.draw_rectangle(0, 0, sw, sh, Color::new(0, 0, 0, 170));
+    let title = i18n::t(texts, "menu.pause.title");
+    text::draw(d, font, &title, menu::center_x(sw, &title, 44), 160, 44, Color::new(230, 225, 210, 255));
+    for i in 0..PAUSE_ROWS {
+        let label = i18n::t(texts, PAUSE_KEYS[i]);
+        menu::draw_row(d, menu::item_rect(sw, i), &label, cursor == i, true, font);
+    }
+}

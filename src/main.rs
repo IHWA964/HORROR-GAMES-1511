@@ -50,6 +50,19 @@ mod phone_rules; // [PHONE] 앱 규칙
 mod phone_log; // [ACH] 근무 기록 앱
 mod achieve; // [ACH] 업적 판정
 mod stats; // [STAT] 통계 수집
+mod setpiece;
+mod state_props;
+mod world;
+mod inspect;
+mod keymap;
+mod ux_credits;
+mod ux_keys;
+mod ux_options;
+mod ux_pause;
+mod ux_settings;
+mod ux_slots;
+mod ux_subs;
+mod ux_title;
 mod phone_wrap; // [PHONE] 줄바꿈
 #[cfg(test)]
 mod tests;

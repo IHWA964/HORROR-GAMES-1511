@@ -1,0 +1,12 @@
+# B7 소파에 누군가 앉아 있다(3일 저녁, 3호 거실). 실루엣은 setpiece.rs silhouette_alpha. 약 4분.
+seq sp_b7_sofa_figure skip=0
+step wait secs=30.0 gaze=door
+step wait secs=20.0 gaze=door
+step sound secs=6.0 sound=tv_far gaze=door
+step wait secs=30.0 gaze=cup
+step wait secs=30.0 gaze=cup
+step sound secs=4.0 sound=pulse_low gaze=cup
+step caption secs=5.0 sub=director.v10.b7.line gaze=cup
+step wait secs=30.0 gaze=cup
+step wait secs=30.0 gaze=cup
+step fade_in secs=4.0 sound=room_hum_lower gaze=cup

@@ -1,0 +1,22 @@
+; 집 5 조사물 v10. 한 줄: 키|x|y|종류(floor 바닥 / wall 벽)|조건(always, day>=N, loop>=N)|사진첩(0/1)
+; x, y는 집 안 칸(x 1~7, y 0~6). 실제 x = x + 8*(5-1). 키: read.house5.itemNN
+read.house5.item01|2|1|floor|always|0
+read.house5.item02|4|1|floor|day>=2|0
+read.house5.item03|1|2|floor|always|0
+read.house5.item04|2|2|floor|always|0
+read.house5.item05|4|2|floor|always|0
+read.house5.item06|5|2|floor|always|0
+read.house5.item07|7|2|floor|always|0
+read.house5.item08|4|3|floor|always|0
+read.house5.item09|5|3|floor|always|0
+read.house5.item10|7|3|floor|always|0
+read.house5.item11|2|4|floor|always|0
+read.house5.item12|5|4|floor|always|0
+read.house5.item13|7|4|floor|always|0
+read.house5.item14|1|5|floor|always|0
+read.house5.item15|4|5|floor|always|0
+read.house5.item16|1|6|floor|loop>=1|0
+read.house5.item17|4|6|floor|always|0
+read.house5.item18|2|0|wall|always|0
+read.house5.item19|4|0|wall|always|0
+read.house5.item20|6|0|wall|always|1

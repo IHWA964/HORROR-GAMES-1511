@@ -1,0 +1,15 @@
+# B2 복도가 늘어난다(5일, 복도). 발소리 지연은 setpiece.rs의 echo_delay. 약 5분.
+seq sp_b2_hall_stretch skip=0
+step wait secs=30.0 gaze=hall_end
+step sound secs=8.0 sound=hall_stretch gaze=hall_end
+step wait secs=30.0 gaze=hall_end
+step wait secs=30.0 gaze=hall_end
+step sound secs=10.0 sound=hall_stretch gaze=hall_end
+step wait secs=30.0 gaze=hall_end
+step wait secs=30.0 gaze=hall_end
+step wait secs=30.0 gaze=hall_end
+step caption secs=5.0 sub=director.v10.b2.line gaze=hall_end
+step wait secs=30.0 gaze=door_end
+step wait secs=30.0 gaze=door_end
+step wait secs=30.0 gaze=door_end
+step fade_out secs=4.0 sound=silence_cut gaze=door_end
