@@ -21,6 +21,17 @@ uniform float uWobble;      // 화면 떨림 세기(텍셀 단위)
 uniform float uChroma;      // 색수차 세기(가장자리에서 R/B가 벌어지는 정도) 0~1.5
 uniform float uDarkBleed;   // 어두운 곳의 색 번짐 세기 0~1.5
 uniform float uDread;       // 공포 순간 채도 감소 0~1.5 (0이면 없음)
+uniform float uBloom;       // 밝은 곳 번짐(형광등, 컵) 0~0.6
+uniform float uGradeGreen;  // 낡은 형광등 녹색 틴트 0~1
+uniform float uGradeWarm;   // 따뜻한 전구 틴트 0~1
+uniform float uShadowCool;  // 차갑고 탁한 그림자 0~1
+uniform float uCornerAO;    // 화면 모서리 가짜 AO 0~1
+uniform float uDust;        // 렌즈 먼지 점 0~1
+uniform float uBreath;      // 숨 쉬는 노출 진폭 0~0.2
+uniform float uPixelate;    // 1이면 저해상도 픽셀화(PS1 느낌), 0이면 끔
+uniform float uScan;        // 스캔라인 0~1
+uniform float uDither;      // 디더링 0~1
+uniform float uCalm;        // 접근성 감쇠: 1 기본, reduce_flicker/motion이면 0.3 안팎
 
 out vec4 finalColor;
 
@@ -38,6 +49,10 @@ void main() {
 
     // 2) 최근접 샘플링: 텍셀 중심으로 맞춘다. 텍스처 필터 설정과 상관없이 픽셀이 뭉개지지 않는다
     uv = (floor(uv * res) + 0.5) / res;
+    if (uPixelate > 0.5) {
+        vec2 pres = res * 0.5;
+        uv = (floor(uv * pres) + 0.5) / pres;
+    }
 
     // 3) 색수차: 화면 가장자리에서 빨강은 바깥, 파랑은 안쪽으로 한 텍셀 안쪽만 벌어진다
     vec2 q = fragTexCoord - 0.5;
@@ -73,6 +88,40 @@ void main() {
     // 7) 필름 노이즈: 프레임마다 값이 바뀐다. 어두운 곳에서 조금 더 보인다
     float n = hash(floor(fragTexCoord * res) + fract(uTime * 7.0) * vec2(17.0, 31.0)) - 0.5;
     col += n * uGrain * (1.0 + dark * 0.5);
+
+    // 8) 블룸: 밝은 곳 주변을 넓게 번지게(형광등, 컵 반사)
+    vec3 glow = (texture(texture0, uv + t1 * 2.0).rgb + texture(texture0, uv - t1 * 2.0).rgb
+               + texture(texture0, uv + t2 * 2.0).rgb + texture(texture0, uv - t2 * 2.0).rgb) * 0.25;
+    float lumG = dot(glow, vec3(0.299, 0.587, 0.114));
+    col += glow * smoothstep(0.6, 1.0, lumG) * uBloom;
+
+    // 9) 컬러 그레이딩: 그림자는 차갑고 탁하게, 형광등은 녹색, 전구는 따뜻하게
+    float l2 = dot(col, vec3(0.299, 0.587, 0.114));
+    col = mix(col, col * vec3(0.92, 0.98, 1.04), uShadowCool * (1.0 - smoothstep(0.0, 0.5, l2)));
+    col = mix(col, col * vec3(0.92, 1.03, 0.92), uGradeGreen);
+    col = mix(col, col * vec3(1.06, 1.0, 0.90), uGradeWarm);
+
+    // 10) 화면 모서리 가짜 AO + 숨 쉬는 비네트(중심이 살짝 아래로 치우친다)
+    vec2 cq = abs(fragTexCoord - 0.5) * 2.0;
+    float corner = smoothstep(0.55, 1.0, cq.x) * smoothstep(0.55, 1.0, cq.y);
+    col *= 1.0 - uCornerAO * corner;
+    vec2 vc = fragTexCoord - vec2(0.48 + 0.03 * sin(uTime * 0.4), 0.55);
+    float vAsym = smoothstep(0.25, 0.85, length(vc * vec2(1.0, 1.2)));
+    col *= 1.0 - uVignette * 0.35 * vAsym;
+
+    // 11) 숨 쉬는 노출(천천히 밝아졌다 어두워짐)
+    float breath = sin(uTime * 0.6) * 0.5 + 0.5;
+    col *= 1.0 + (breath - 0.5) * uBreath * uCalm;
+
+    // 12) 렌즈 먼지 점(화면 좌표에 고정, 가장자리에 더 보인다)
+    vec2 dc = floor(fragTexCoord * vec2(160.0, 90.0));
+    float speck = step(0.992, hash(dc));
+    col = mix(col, col + vec3(0.25), speck * uDust * (0.5 + 0.5 * edge));
+
+    // 13) 스캔라인과 디더링(기본은 끔 또는 약하게)
+    float scan = 0.5 + 0.5 * sin(fragTexCoord.y * res.y * 3.14159);
+    col *= 1.0 - uScan * 0.25 * scan;
+    col += (hash(gl_FragCoord.xy) - 0.5) * uDither / 64.0;
 
     finalColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }

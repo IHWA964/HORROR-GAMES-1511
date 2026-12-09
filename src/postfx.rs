@@ -17,6 +17,18 @@ const WOBBLE: f32 = 0.6;
 pub const CHROMA: f32 = 0.9; // 색수차 세기(텍셀 단위, 가장자리에서만)
 pub const DARK_BLEED: f32 = 0.8; // 어두운 곳 색 번짐
 pub const DREAD_MAX: f32 = 1.0; // 공포 순간 채도 감소 최대
+// v11 셰이더 실험 기본값. 과하지 않게 두었다. 0이면 그 효과가 꺼진다.
+pub const BLOOM: f32 = 0.15;
+pub const GRADE_GREEN: f32 = 0.12;
+pub const GRADE_WARM: f32 = 0.0; // 전구 장면에서만 올린다
+pub const SHADOW_COOL: f32 = 0.15;
+pub const CORNER_AO: f32 = 0.25;
+pub const DUST: f32 = 0.08;
+pub const BREATH: f32 = 0.04;
+pub const PIXELATE: f32 = 0.0; // 기본 끔
+pub const SCAN: f32 = 0.0; // 기본 끔
+pub const DITHER: f32 = 0.0; // 기본 끔
+pub const CALM: f32 = 1.0; // 접근성 옵션이 켜지면 0.3 안팎으로 낮춘다
 
 pub struct PostFx {
     pub retro: bool,
@@ -72,6 +84,28 @@ pub fn new(
     shader.set_shader_value(loc_dark_bleed, DARK_BLEED);
     shader.set_shader_value(loc_dread, 0.0f32);
     shader.set_shader_value(loc_res, Vector2::new(tw as f32, th as f32));
+    let l_uBloom = shader.get_shader_location("uBloom");
+    shader.set_shader_value(l_uBloom, BLOOM);
+    let l_uGradeGreen = shader.get_shader_location("uGradeGreen");
+    shader.set_shader_value(l_uGradeGreen, GRADE_GREEN);
+    let l_uGradeWarm = shader.get_shader_location("uGradeWarm");
+    shader.set_shader_value(l_uGradeWarm, GRADE_WARM);
+    let l_uShadowCool = shader.get_shader_location("uShadowCool");
+    shader.set_shader_value(l_uShadowCool, SHADOW_COOL);
+    let l_uCornerAO = shader.get_shader_location("uCornerAO");
+    shader.set_shader_value(l_uCornerAO, CORNER_AO);
+    let l_uDust = shader.get_shader_location("uDust");
+    shader.set_shader_value(l_uDust, DUST);
+    let l_uBreath = shader.get_shader_location("uBreath");
+    shader.set_shader_value(l_uBreath, BREATH);
+    let l_uPixelate = shader.get_shader_location("uPixelate");
+    shader.set_shader_value(l_uPixelate, PIXELATE);
+    let l_uScan = shader.get_shader_location("uScan");
+    shader.set_shader_value(l_uScan, SCAN);
+    let l_uDither = shader.get_shader_location("uDither");
+    shader.set_shader_value(l_uDither, DITHER);
+    let l_uCalm = shader.get_shader_location("uCalm");
+    shader.set_shader_value(l_uCalm, CALM);
 
     Ok(PostFx {
         retro,
