@@ -15,6 +15,7 @@ use kira::{
 
 use super::sfxgen::{self, Surface};
 use super::sfxgen2;
+use super::sfxgen3;
 use crate::dread;
 
 pub const SFX_DIR: &str = "assets/sfx";
@@ -56,7 +57,13 @@ const K_FLICKER: usize = K_TV + 1;
 const K_STING_LOW: usize = K_FLICKER + 1;
 const K_STING_HIGH: usize = K_STING_LOW + 1;
 const K_FAR_DOOR: usize = K_STING_HIGH + 1;
-const K_COUNT: usize = K_FAR_DOOR + 1;
+const K_BATH_STEP: usize = K_FAR_DOOR + 1; // v10: 욕실 타일 발소리
+const K_CARPET_STEP: usize = K_BATH_STEP + 1; // v10: 침실 카펫 발소리
+const K_MAT_STEP: usize = K_CARPET_STEP + 1; // v10: 주방 장판 발소리
+const K_CUP_DROP: usize = K_MAT_STEP + 1; // v10: 물컵에 물 떨어짐
+const K_TAP_DRIP: usize = K_CUP_DROP + 1; // v10: 수도꼭지 똑똑
+const K_ELEV_BELL: usize = K_TAP_DRIP + 1; // v10: 승강기 도착 종
+const K_COUNT: usize = K_ELEV_BELL + 1;
 
 // 매 프레임 소리에 필요한 상황 값
 pub struct Env {
@@ -96,6 +103,10 @@ pub struct Audio {
     sil_run: f32,    // v9: 지금 무음이 이어진 시간(초)
     after_sil: f32,  // v9: 무음이 끝난 뒤 흐른 시간. -1이면 무음 뒤 구간이 아니다
     small_done: bool, // v9: 이번 무음 뒤 작은 소리를 이미 냈는가
+    ground: u8,       // v10: 발밑 바닥(0 기본, 1 욕실, 2 카펫, 3 주방 장판)
+    room: Option<StaticSoundData>, // v10: 집 룸톤(8초 루프). 집이 바뀌면 set_house가 새로 만든다
+    room_h: usize,    // v10: 지금 룸톤의 집 번호(0이면 아직 없음)
+    room_t: f32,      // v10: 룸톤 주기 시계(초)
 }
 
 impl Audio {
@@ -133,6 +144,10 @@ impl Audio {
             sil_run: 0.0,
             after_sil: -1.0,
             small_done: false,
+            ground: 0,
+            room: None,
+            room_h: 0,
+            room_t: 8.0,
         })
     }
 
@@ -143,6 +158,21 @@ impl Audio {
     }
 
     // 지금 밟는 바닥을 정한다. 바뀌면 발소리 변형을 새로 만든다.
+    // v10: 발밑 바닥 칸 종류(0 기본, 1 욕실, 2 카펫, 3 장판). on_walk가 발소리를 고른다.
+    pub fn set_ground(&mut self, g: u8) {
+        self.ground = g;
+    }
+
+    // v10: 집이 바뀌면 그 집의 룸톤을 만든다. 복도(0)면 그대로 둔다.
+    pub fn set_house(&mut self, h: usize) {
+        if h == 0 || h == self.room_h {
+            return;
+        }
+        self.room_h = h;
+        self.room = Some(sfxgen::to_sound(sfxgen3::room_tone(h as u8)));
+        self.room_t = 8.0; // 바로 한 번 나오게 한다
+    }
+
     pub fn set_floor(&mut self, f: Surface) {
         if f != self.floor {
             self.floor = f;
@@ -160,7 +190,12 @@ impl Audio {
             let v = (self.step_n as usize) % STEP_VARIANTS;
             self.step_n = self.step_n.wrapping_add(1);
             let floor = self.floor;
-            self.play_slot(K_STEP + v, "step.ogg", -12.0, || sfxgen::footstep(floor, v as u32));
+            match self.ground {
+                1 => self.play_bath_step(),
+                2 => self.play_carpet_step(),
+                3 => self.play_mat_step(),
+                _ => self.play_slot(K_STEP + v, "step.ogg", -12.0, || sfxgen::footstep(floor, v as u32)),
+            }
         }
     }
 
@@ -195,6 +230,43 @@ impl Audio {
     // 진동(폰 맥박 연출 pulse_low가 쓴다)
     pub fn play_vibrate(&mut self) {
         self.play_slot(K_BUZZ, "vibrate.ogg", -12.0, sfxgen::vibrate);
+    }
+
+    // v10: 욕실 타일 발소리(발밑이 욕실일 때)
+    pub fn play_bath_step(&mut self) {
+        self.play_slot(K_BATH_STEP, "step_bath.ogg", -14.0, || sfxgen3::footstep_bath(3));
+    }
+
+    // v10: 침실 카펫 발소리
+    pub fn play_carpet_step(&mut self) {
+        self.play_slot(K_CARPET_STEP, "step_carpet.ogg", -16.0, || sfxgen3::footstep_carpet(5));
+    }
+
+    // v10: 주방 장판 발소리
+    pub fn play_mat_step(&mut self) {
+        self.play_slot(K_MAT_STEP, "step_kitchen.ogg", -15.0, || sfxgen3::footstep_kitchen(7));
+    }
+
+    // v10: 물컵에 물 떨어지는 소리(행동 한 번)
+    pub fn play_cup_drop(&mut self) {
+        self.play_slot(K_CUP_DROP, "cup_drop.ogg", -17.0, || sfxgen3::cup_drop(5));
+    }
+
+    // v10: 수도꼭지 똑똑 소리
+    pub fn play_tap_drip(&mut self) {
+        self.play_slot(K_TAP_DRIP, "tap_drip.ogg", -18.0, || sfxgen3::tap_drip(6));
+    }
+
+    // v10: 승강기 도착 종
+    pub fn play_elevator_bell(&mut self) {
+        self.play_slot(K_ELEV_BELL, "elevator_bell.ogg", -14.0, sfxgen3::elevator_chime);
+    }
+
+    // v10: 세트피스 합성 소리(setpiece::synth). 짧아서 부를 때마다 만든다.
+    pub fn play_setpiece(&mut self, name: &str) {
+        if let Some(samples) = crate::setpiece::synth(name) {
+            fire_one(&mut self.manager, &sfxgen::to_sound(samples), -10.0);
+        }
     }
 
     pub fn play_notify(&mut self) {
@@ -292,6 +364,14 @@ impl Audio {
         }
 
         // 드론 층: 8초 루프. 샘플 양 끝이 0이라 이어 틀어도 끊김이 작다.
+        // v10: 집 룸톤은 8초마다 한 번씩 낸다(샘플 길이가 8초)
+        self.room_t += dt;
+        if self.room_t >= 8.0 {
+            self.room_t -= 8.0;
+            if let (Some(data), Some(db)) = (self.room.as_ref(), gain_db(-26.0 + duck_db + loud, g_all)) {
+                fire_one(&mut self.manager, data, db);
+            }
+        }
         self.drone_t += dt;
         if self.drone_t >= DRONE_GAP {
             self.drone_t -= DRONE_GAP;

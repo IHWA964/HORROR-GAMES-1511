@@ -50,7 +50,31 @@ pub fn play_sfx(a: &mut Audio, name: &str, paid: bool, extra_secs: f32) {
         "hair_rustle" => a.play_crumple(),
         "door_far" => a.play_far_door(),
         "tv_far" => a.play_tv(),
+        "cup_drop" => a.play_cup_drop(),
+        "tap_drip" => a.play_tap_drip(),
+        "elevator_bell" => a.play_elevator_bell(),
         _ => {}
+    }
+}
+
+// v10: 발밑 바닥 칸 종류. 0 기본, 1 욕실 타일, 2 침실 카펫, 3 주방 장판. 집 안 칸 좌표로 정한다.
+// 집 n의 칸 x는 8(n-1)+1 ~ 8(n-1)+7 이다(house.txt). 욕실 x1~2 y1~2, 주방 x1~2 y4~6, 침실 x7.
+pub fn ground_of(x: f32, z: f32) -> u8 {
+    let Some(h) = crate::map::house_at_pos(x, z) else {
+        return 0;
+    };
+    let Some((cx, cy)) = crate::map::cell_of(x, z) else {
+        return 0;
+    };
+    let lx = cx.saturating_sub(8 * (h - 1));
+    if lx <= 2 && cy <= 2 {
+        1
+    } else if lx == 7 {
+        2
+    } else if lx <= 2 && (4..=6).contains(&cy) {
+        3
+    } else {
+        0
     }
 }
 

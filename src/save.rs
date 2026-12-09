@@ -43,6 +43,8 @@ pub struct Data {
     pub wiped: Vec<(usize, usize)>, // 닦은 얼룩 자리
     pub director_fired: String,     // 연출 발동 기록 "0101..."
     pub director_flags: u32,        // 연출 비트
+    pub setpiece_fired: String,     // v10: 세트피스 발동 기록 "0101..."(없으면 빈 글)
+    pub state_props: String,        // v10: 이상 현상 A 상태(집마다)
 }
 
 pub fn exists() -> bool {
@@ -125,6 +127,8 @@ pub fn to_text(s: &GameState) -> String {
         format!("wiped={}", coords(&wiped)),
         format!("director_fired={}", director::fired_to_string(&s.director)),
         format!("director_flags={}", s.director.flags),
+        format!("setpiece_fired={}", crate::setpiece::fired_to_string(&s.setpiece)),
+        format!("state_props={}", crate::state_props::to_text(&s.props)),
     ];
     let mut body = lines.join("\n");
     body.push('\n');
@@ -193,6 +197,8 @@ pub fn parse(text: &str) -> Result<Data, String> {
         wiped: parse_coords(get(&m, "wiped")?)?,
         director_fired: get(&m, "director_fired")?.to_string(),
         director_flags: num(&m, "director_flags")?,
+        setpiece_fired: m.get("setpiece_fired").cloned().unwrap_or_default(), // v10: 옛 세이브는 빈 글
+        state_props: m.get("state_props").cloned().unwrap_or_default(),
     })
 }
 
@@ -250,6 +256,13 @@ pub fn apply(s: &mut GameState, d: &Data) -> Result<(), String> {
         s.director.fired = vec![false; s.director.events.len()];
     }
     s.director.flags = d.director_flags;
+    // v10: 세트피스 발동 기록과 이상 현상 A 상태. 옛 세이브(항목 없음)는 발동 기록을 처음부터 다시 본다.
+    if !crate::setpiece::fired_from_string(&mut s.setpiece, &d.setpiece_fired) {
+        s.setpiece.fired = vec![false; s.setpiece.events.len()];
+    }
+    s.setpiece.cooldown = 0.0;
+    s.setpiece_live = crate::setpiece::live_new();
+    s.props = crate::state_props::from_text(&d.state_props);
     s.director.cooldown = 0.0;
     s.light_mul = 1.0;
     s.light_secs = 0.0;

@@ -23,7 +23,7 @@ pub enum Kind {
 #[allow(dead_code)] // 디버그 출력용 종류 이름. 진단 화면을 만들면 삭제 대신 사용
 pub const KIND_NAMES: [&str; 7] = ["black", "fade_in", "fade_out", "wait", "sound", "caption", "lock"];
 // 소리 이름. game.rs가 기존 소리 함수에 붙인다.
-pub const SOUND_NAMES: [&str; 8] = [
+pub const SOUND_NAMES: [&str; 17] = [
     "notify",
     "door",
     "door_far",
@@ -32,9 +32,18 @@ pub const SOUND_NAMES: [&str; 8] = [
     "room_hum_lower",
     "silence_cut",
     "pulse_low",
+    "water_rise",
+    "hall_stretch",
+    "doors_sync",
+    "mirror_step",
+    "hair_fall",
+    "tv_far",
+    "cup_drop",
+    "tap_drip",
+    "elevator_bell",
 ];
 // 카메라 응시 대상 이름. game.rs가 좌표로 바꾼다.
-pub const GAZE_NAMES: [&str; 7] = ["hall_end", "phone", "key", "door", "door_end", "cup", "floor"];
+pub const GAZE_NAMES: [&str; 9] = ["hall_end", "phone", "key", "door", "door_end", "cup", "floor", "ceiling", "mirror"];
 // 자막 키 접두. 문구는 en.txt와 ko.txt에 있어야 한다.
 pub const SUB_PREFIXES: [&str; 4] = ["seq.", "hud.", "ending.", "director."];
 

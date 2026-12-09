@@ -98,6 +98,10 @@ fn state_with(map: Map) -> GameState {
         stats: crate::stats::new(),
         dread: 0.0,
         dread_curve: crate::dread::default_curve(), // v9
+        setpiece: crate::setpiece::new(Vec::new()),
+        setpiece_live: crate::setpiece::live_new(),
+        setpiece_seq_name: None,
+        props: crate::state_props::Props::new(),
     }
 }
 

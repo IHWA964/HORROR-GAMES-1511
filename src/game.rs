@@ -60,6 +60,10 @@ pub struct GameState {
     pub stats: crate::stats::Stats, // 통계(플레이 시간, 걸음 등)
     pub dread: f32,                 // v9: 긴장도 0~1(소리와 화면이 함께 읽는다)
     pub dread_curve: dread::Curve,  // v9: 긴장도 곡선 데이터(data/dread/curve.txt)
+    pub setpiece: crate::setpiece::Engine,  // v10: 세트피스 발동 엔진(한 번씩, 쿨다운 25초)
+    pub setpiece_live: crate::setpiece::Live, // v10: 세트피스가 도는 동안의 상태(지연 버퍼, 머리카락)
+    pub setpiece_seq_name: Option<String>,  // v10: 지금 도는 세트피스 시퀀스 이름
+    pub props: crate::state_props::Props,   // v10: 이상 현상 A 상태(집마다)
 }
 
 pub fn new_state(map: Map, cfg: &Config) -> GameState {
@@ -108,6 +112,10 @@ pub fn new_state(map: Map, cfg: &Config) -> GameState {
         stats: crate::stats::new(),
         dread: 0.0,
         dread_curve: dread::load_curve(),
+        setpiece: crate::setpiece::new(new_setpieces()),
+        setpiece_live: crate::setpiece::live_new(),
+        setpiece_seq_name: None,
+        props: crate::state_props::Props::new(),
     };
     s.client_msgs.push("msg.client.house1.1", messages::CLIENT_SECS);
     s
@@ -279,6 +287,7 @@ fn play_seq_sound(s: &mut GameState, name: &str) {
         match name {
             "notify" => a.play_notify(),
             "door" => a.play_door_kind(false, true),
+            "water_rise" | "hall_stretch" | "doors_sync" | "mirror_step" | "hair_fall" => a.play_setpiece(name),
             _ => director_fx::play_sfx(a, name, paid, 0.0),
         }
     }
@@ -291,6 +300,8 @@ fn gaze_point(s: &GameState, name: &str) -> Option<(f32, f32)> {
         "door_end" => s.map.doors.get(4).map(|d| door_center(d.cx, d.cy)),
         "door" => doors::door_in_front(&s.map, &s.player)
             .map(|i| door_center(s.map.doors[i].cx, s.map.doors[i].cy)),
+        "ceiling" => Some((s.player.x, s.player.z)),
+        "mirror" => Some(crate::setpiece::cell_center(25, 1)),
         "cup" => s
             .map
             .props
@@ -305,6 +316,7 @@ fn gaze_point(s: &GameState, name: &str) -> Option<(f32, f32)> {
 fn gaze_pitch(name: &str) -> f32 {
     match name {
         "floor" => -0.8,
+        "ceiling" => 0.9,
         "phone" => -0.35,
         "key" => -0.2,
         "cup" => -0.3,
@@ -342,12 +354,45 @@ fn update_audio(s: &mut GameState, dt: f32) {
     };
     if let Some(a) = s.audio.as_mut() {
         a.set_floor(director_fx::floor_of(!in_hall));
+        a.set_ground(director_fx::ground_of(s.player.x, s.player.z)); // v10: 욕실, 카펫, 장판 발소리
+        if let Some(h) = map::house_at_pos(s.player.x, s.player.z) {
+            a.set_house(h); // v10: 집마다 다른 룸톤
+        }
         a.set_dread(s.dread, false); // v9: 긴장도를 소리에 넘긴다
         a.update(dt, &env);
     }
 }
 
 // 연출 이벤트 파일을 읽어 연출 상태를 만든다. 줄 오류는 콘솔에 남기고 나머지는 그대로 쓴다.
+// v10: 세트피스 이벤트 파일을 읽는다. 줄 오류는 콘솔에 남기고 나머지는 그대로 쓴다.
+fn new_setpieces() -> Vec<crate::setpiece::Event> {
+    let (events, errs) = crate::setpiece::load_text(crate::setpiece::DATA_TEXT);
+    for e in &errs {
+        eprintln!("경고: 세트피스 줄 오류: {e}");
+    }
+    events
+}
+
+// v10: 세트피스 발동 한 건을 처리한다. 시퀀스 시작, 이상 현상 A 기록, 문구 띄우기.
+fn apply_setpiece(s: &mut GameState, fire: crate::setpiece::Fire, house: usize) {
+    match fire {
+        crate::setpiece::Fire::Seq(name) => {
+            let q = match crate::setpiece::seq_text(&name) {
+                Some(text) => sequence::parse(&name, text),
+                None => Err(format!("세트피스 글이 없습니다: {name}")),
+            };
+            s.setpiece_seq_name = Some(name);
+            start_sequence(s, q);
+        }
+        crate::setpiece::Fire::State(name) => {
+            if house >= 1 {
+                crate::state_props::apply(&mut s.props, house, &name);
+            }
+        }
+        crate::setpiece::Fire::Text(key) => s.toast.push(&key, 4.0),
+    }
+}
+
 fn new_director() -> Director {
     let (events, errs) = director::load_text(include_str!("../data/director/events.txt"));
     for e in &errs {
@@ -406,6 +451,29 @@ fn run_director(s: &mut GameState, dt: f32) {
     for a in acts {
         apply_action(s, a);
     }
+    // v10: 세트피스 발동. 시퀀스가 도는 동안은 새로 내지 않는다. 발동 기록은 setpiece가 남긴다.
+    let sp_ctx = crate::setpiece::Ctx {
+        house,
+        day: s.progress.day as usize,
+        cell: map::cell_of(s.player.x, s.player.z),
+        clock_min: s.clock_min,
+        loops: s.progress.loops,
+    };
+    let busy = s.seq.is_some();
+    if let Some(fire) = crate::setpiece::update(&mut s.setpiece, &sp_ctx, dt, busy) {
+        apply_setpiece(s, fire, house);
+    }
+    // v10: 세트피스 시간과 지연 버퍼(B4 거울, B5 폰)를 매 프레임 넘긴다.
+    let active = if s.seq.is_some() { s.setpiece_seq_name.clone() } else { None };
+    crate::setpiece::live_tick(
+        &mut s.setpiece_live,
+        active.as_deref(),
+        dt,
+        s.clock_s,
+        s.player.yaw,
+        house,
+        (s.player.x, s.player.z),
+    );
 }
 
 // 연출 동작 하나를 실제 처리로 넘긴다.

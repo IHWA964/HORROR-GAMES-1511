@@ -202,7 +202,8 @@ pub fn take_shot(s: &mut GameState) {
         s.phone.status.push("phone.status.need_water", messages::TOAST_SECS);
         return;
     };
-    let clock = clock_text(s.clock_min);
+    // v10: 세트피스 B8 동안 폰 시계가 3분 거꾸로 간다(setpiece::clock_shown)
+    let clock = crate::setpiece::clock_text(crate::setpiece::clock_shown(s.clock_min, s.setpiece_live.active == Some(7)));
     s.phone.shots.push(Shot { house, clock });
     cinema::on_shutter(&mut s.cin, s.clock_s); // v9: 셔터 손 흔들림과 플래시
     if let Some(a) = s.audio.as_mut() {
