@@ -310,6 +310,19 @@ pub fn draw_scene(
                         0.1,
                         tinted(Color::new(120, 170, 220, 255), f, tm),
                     );
+    if s.spill_t > 0.0 && s.cur_house == pr.house() {
+                        // 쏟은 자리 번짐: 반경이 시간에 따라 넓어진다(water_bleed, 칸 비율 x 칸 크기의 절반)
+                        let rad = vf::water_bleed(s.spill_t) * CELL * 0.5;
+                        if rad > 0.01 {
+                            d3.draw_cube(
+                                Vector3::new(wx, 0.007, wz),
+                                rad * 2.0,
+                                0.004,
+                                rad * 2.0,
+                                tinted(Color::new(120, 170, 220, 255), f, tm),
+                            );
+                        }
+                    }
                     if pr.house() == 5 {
                         // 다섯 번째 집: 물이 넘쳐 신문지 밖으로 흐른다
                         d3.draw_cube(
@@ -517,15 +530,41 @@ fn tinted(c: Color, f: f32, tm: [f32; 3]) -> Color {
 
 // 시야 가장자리 그림자: 화면 좌우 가장자리를 어둡게 덮는다. 맥박처럼 천천히 세졌다 약해진다.
 // 접근성(점프스케어 약화)이면 투명도가 절반이다(visual_fx 안에서 처리).
+// 시선 방향과 가장 가까운 물 컵 사이의 각도(rad, -PI~PI). 음수면 왼쪽, 0이면 정면이다.
+fn water_edge_angle(s: &GameState) -> f32 {
+    let (px, pz) = (s.player.x, s.player.z);
+    let mut best: Option<(f32, f32)> = None; // (거리 제곱, 각도)
+    for q in s.map.props.iter().filter(|q| q.kind == PropKind::Water) {
+        let dx = q.cx as f32 * CELL + CELL * 0.5 - px;
+        let dz = q.cy as f32 * CELL + CELL * 0.5 - pz;
+        let d2 = dx * dx + dz * dz;
+        let target = dx.atan2(-dz); // 시선 공식(sin yaw, -cos yaw)과 같은 기준
+        let pi = std::f32::consts::PI;
+        let diff = (target - s.player.yaw + pi).rem_euclid(std::f32::consts::TAU) - pi;
+        match best {
+            Some((b, _)) if b <= d2 => {}
+            _ => best = Some((d2, diff)),
+        }
+    }
+    best.map_or(0.0, |(_, a)| a)
+}
+
 fn draw_edge_shadow(d: &mut RaylibDrawHandle<'_>, s: &GameState, time: f32) {
-    let a = vf::edge_shadow_alpha(1.0, time, s.access);
+    let angle = water_edge_angle(s); // 물 컵이 있는 쪽 각도(rad). 음수면 왼쪽
+    let half = (s.fov * 0.5).to_radians();
+    let near = vf::edge_shadow_alpha(vf::edge_of_view(angle, half), time, s.access);
+    let far = vf::edge_shadow_alpha(0.3, time, s.access); // 반대쪽은 약한 기본값
+    let a = near.max(far);
+    // 물 컵 쪽 가장자리를 더 어둡게 한다
+    let (a_left, a_right) = if angle < 0.0 { (near, far) } else { (far, near) };
     if a <= 0.0 {
         return;
     }
     let (sw, sh) = (s.screen_w, s.screen_h);
     let band = sw / 6;
-    let al = (a * 255.0) as u8;
-    d.draw_rectangle_gradient_h(0, 0, band, sh, Color::new(0, 0, 0, al), Color::new(0, 0, 0, 0));
-    d.draw_rectangle_gradient_h(sw - band, 0, band, sh, Color::new(0, 0, 0, 0), Color::new(0, 0, 0, al));
+    let al_l = (a_left * 255.0) as u8;
+    let al_r = (a_right * 255.0) as u8;
+    d.draw_rectangle_gradient_h(0, 0, band, sh, Color::new(0, 0, 0, al_l), Color::new(0, 0, 0, 0));
+    d.draw_rectangle_gradient_h(sw - band, 0, band, sh, Color::new(0, 0, 0, 0), Color::new(0, 0, 0, al_r));
 }
 

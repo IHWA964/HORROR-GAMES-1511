@@ -91,7 +91,11 @@ pub fn mark_verified(s: &mut GameState, house: usize) -> Option<Event> {
     if s.progress.day != before {
         props::new_day(s); // 날이 바뀌면 얼룩을 다시 놓는다
         let now = s.progress.day;
-        apply_day_range(s, before, now); // 건너뛴 날까지 날 변화(칸, 물, 머리카락, 잠금, 조명)를 맵에 얹는다
+        apply_day_range(s, before, now);
+        // 하루가 끝나는 지점: 날이 바뀌면 하루 끝 연출을 튼다. 첫 정산(first_pay)은 settle이 대신하므로 뺀다
+        if !first_pay {
+            crate::game::start_sequence(s, sequence::day_end());
+        } // 건너뛴 날까지 날 변화(칸, 물, 머리카락, 잠금, 조명)를 맵에 얹는다
     }
 
     if house == 1 {

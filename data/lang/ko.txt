@@ -847,3 +847,4 @@ ux.credits.made_by=만든 사람
 ux.credits.thanks=감사합니다
 ux.credits.thanks_text=복도에서 귀 기울여 준 모든 분께.
 ux.credits.end=청소해 주셔서 감사합니다.
+msg.client.house5.1=다섯 번째 집까지 오셨네요. 오래 머무르지 마세요.

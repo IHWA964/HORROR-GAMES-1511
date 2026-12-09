@@ -68,6 +68,8 @@ mod phone_wrap; // [PHONE] 줄바꿈
 mod tests;
 #[cfg(test)]
 mod tests_visual; // [VISUAL] 연출 조명 테스트(v9)
+#[cfg(test)]
+mod tests_wire_visuals; // [WIRE] 연결 테스트
 
 use raylib::prelude::*;
 

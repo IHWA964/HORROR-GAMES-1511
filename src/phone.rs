@@ -191,6 +191,7 @@ fn answer_chat(s: &mut GameState, a: Answer) {
 }
 
 // 인증샷 앱이 지금 열려 있는지(game.rs는 이 값과 상관없이 폰 입력을 한 곳에서 받는다)
+#[allow(dead_code)] // 아직 입력 분기에서 직접 안 쓴다. 입력 분기에 연결하면 이 줄을 지운다
 pub fn camera_open(s: &GameState) -> bool {
     s.phone.open && s.phone.app == Some(App::Camera)
 }

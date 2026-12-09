@@ -53,6 +53,7 @@ pub fn on_event(s: &mut GameState, e: Event) {
                 2 => "msg.client.house2.1",
                 3 => "msg.client.house3.1",
                 4 => "msg.client.house4.1",
+                5 => "msg.client.house5.1",
                 _ => "",
             };
             if !key.is_empty() {

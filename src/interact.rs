@@ -92,6 +92,10 @@ pub fn on_wipe(s: &mut GameState) {
     match pr.kind {
         PropKind::Water => {
             s.wipe_attempts += 1;
+            // 컵을 건드리면 물이 쏟아져 번지기 시작한다. 0이 '안 쏟음'이라 아주 작은 양을 넣는다
+            if s.spill_t <= 0.0 {
+                s.spill_t = f32::MIN_POSITIVE;
+            }
             let key = if s.wipe_attempts % 2 == 1 {
                 "action.wipe.blocked"
             } else {

@@ -83,6 +83,7 @@ fn state_with(map: Map) -> GameState {
         water_sfx: [false; HOUSE_COUNT],
         home,
         cur_house: 0,
+        spill_t: 0.0,
         wipe_hold: 0.0,
         day_data: None,
         director: crate::director::Director::new(Vec::new()),

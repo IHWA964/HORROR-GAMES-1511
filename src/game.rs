@@ -45,6 +45,7 @@ pub struct GameState {
     pub water_sfx: [bool; HOUSE_COUNT], // 집마다 물소리를 한 번 냈는지
     pub home: Home,     // 처음 맵에 놓인 쓰레기와 얼룩 자리
     pub cur_house: usize, // 마지막으로 들어간 집 번호(0이면 아직 없음). 체크리스트 HUD에 쓴다
+    pub spill_t: f32, // [WIRE] 컵을 쏟은 뒤 흐른 시간(초). 0이면 쏟지 않음. water_bleed에 쓴다
     pub wipe_hold: f32,   // 얼룩을 누르고 있는 시간(초)
     pub day_data: Option<DayData>,  // 지금 날의 변화 데이터(잠금, 조명 배수 등)
     pub director: Director,         // 연출 엔진 상태(이벤트 발동 기록, 비트, 쉬는 시간)
@@ -92,6 +93,7 @@ pub fn new_state(map: Map, cfg: &Config) -> GameState {
         water_sfx: [false; HOUSE_COUNT],
         home,
         cur_house: 0,
+        spill_t: 0.0,
         wipe_hold: 0.0,
         day_data: None,
         director: new_director(),
@@ -119,6 +121,9 @@ pub fn update(s: &mut GameState, rl: &RaylibHandle, dt: f32) {
     s.stats.hair_picked = s.progress.hair_picked.iter().map(|&h| h.max(0) as u32).sum();
     s.stats.houses_cleaned = s.progress.verified.iter().filter(|&&v| v).count() as u32;
     s.clock_min += dt * CLOCK_MIN_PER_SEC;
+    if s.spill_t > 0.0 {
+        s.spill_t += dt; // 쏟은 뒤 물이 번진다
+    }
 
     // v9: 장면 시퀀스 재생과 건너뛰기. 잠금 단계면 아래 입력을 모두 막는다.
     run_sequence(s, rl, dt);

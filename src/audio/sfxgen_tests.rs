@@ -6,10 +6,7 @@
 // 실행: cargo test sfxgen
 use super::*;
 
-// 가장 큰 절댓값
-fn peak(v: &[f32]) -> f32 {
-    v.iter().fold(0.0f32, |m, s| m.max(s.abs()))
-}
+use crate::audio::sfxgen2::peak; // 같은 함수를 sfxgen2에서 가져다 쓴다(중복 정의 제거)
 
 // 모든 효과음 목록(변형 포함)
 fn every_sound() -> Vec<(&'static str, Vec<f32>)> {

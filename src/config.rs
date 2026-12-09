@@ -28,6 +28,13 @@ pub struct Config {
     pub cinema_letterbox: bool, // v9: 컷신 때 가로 띠(레터박스) 켜기(기본 꺼짐)
 }
 
+// 설정 파일을 읽지 못하면(깨진 글자 등) 원본을 "<이름>.bak"으로 옮긴다. 파일이 없으면 아무 일도 없다.
+fn backup_bad(path: &str) {
+    if std::path::Path::new(path).exists() {
+        let _ = std::fs::rename(path, format!("{path}.bak"));
+    }
+}
+
 pub fn load(path: &str) -> Config {
     let mut c = Config {
         width: 1280,
@@ -45,6 +52,7 @@ pub fn load(path: &str) -> Config {
         cinema_letterbox: false,
     };
     let Ok(text) = std::fs::read_to_string(path) else {
+        backup_bad(path); // 못 읽는 설정 파일은 .bak으로 옮기고 기본값을 쓴다
         return c; // 설정 파일이 없으면 기본값 사용
     };
     for raw in text.lines() {

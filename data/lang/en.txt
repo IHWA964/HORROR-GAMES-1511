@@ -847,3 +847,4 @@ ux.credits.made_by=Made by
 ux.credits.thanks=Thanks
 ux.credits.thanks_text=To everyone who listened in the hallway.
 ux.credits.end=Thank you for cleaning.
+msg.client.house5.1=You made it to the fifth unit. Please don't stay long.
