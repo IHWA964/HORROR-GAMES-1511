@@ -1,0 +1,104 @@
+#version 330
+// v13_lightshader: 픽셀 단위 조명(공포 연출용). 디버그 모드(uDebug)는 data/lit_debug.txt 의 lit_debug=N 으로 고른다.
+// uDebug 0 정상, 1 albedo(texture*colDiffuse), 2 vertexColor, 3 colDiffuse, 4 면 법선, 5 fragWorld fract,
+// 6 최종 라이팅 계수(흰 albedo), 7 정점색 없이 texture*colDiffuse 로 조명.
+in vec2 fragTexCoord;
+in vec4 fragColor;
+in vec3 fragWorld;
+
+uniform sampler2D texture0;
+uniform vec4 colDiffuse;
+
+uniform int uLightCount;
+uniform vec3 uLightPos[8];
+uniform vec3 uLightCol[8];
+uniform float uLightRad[8];
+uniform float uLightInt[8];
+
+uniform vec3 uFlashPos;
+uniform vec3 uFlashDir;
+uniform float uFlashCos;
+uniform float uFlashOn;
+
+uniform vec3 uCamPos;
+uniform float uAmbient;
+uniform float uFogDensity;
+uniform vec3 uFogColor;
+uniform float uQuant;
+uniform int uDebug;
+
+out vec4 finalColor;
+
+void main()
+{
+    vec4 smp = texture(texture0, fragTexCoord);
+    vec3 tint = colDiffuse.rgb;
+
+    // 면 법선: 월드 위치의 도함수 외적. 카메라 쪽을 향하게 뒤집는다.
+    vec3 n = normalize(cross(dFdx(fragWorld), dFdy(fragWorld)));
+    if (dot(n, uCamPos - fragWorld) < 0.0) n = -n;
+
+    // 디버그 모드: 항목별로 그대로 보여준다(검정이 어느 항에서 나는지 찾는다).
+    if (uDebug == 1) { finalColor = vec4(smp.rgb * tint, 1.0); return; }
+    if (uDebug == 2) { finalColor = vec4(fragColor.rgb, 1.0); return; }
+    if (uDebug == 3) { finalColor = vec4(tint, 1.0); return; }
+    if (uDebug == 4) { finalColor = vec4(n * 0.5 + 0.5, 1.0); return; }
+    if (uDebug == 5) { finalColor = vec4(fract(fragWorld), 1.0); return; }
+
+    // 정점색이 0으로 들어오는 경로가 있으므로, 정점색이 살아 있을 때만 곱한다. 모드 7은 정점색을 아예 쓰지 않는다.
+    float hasVc = step(0.02, dot(fragColor.rgb, vec3(1.0)));
+    vec3 albedo = smp.rgb * tint;
+    if (uDebug != 7) albedo *= mix(vec3(1.0), fragColor.rgb, hasVc);
+    float alpha = smp.a * colDiffuse.a;
+
+    // 면 방향별 고정 음영: 윗면 밝고 아랫면 어둡다
+    float faceShade = 0.8 + 0.2 * n.y;
+    // 최소 주변광: 회청색 바닥값
+    vec3 lit = vec3(uAmbient) * vec3(0.9, 0.95, 1.1) * faceShade;
+
+    // 다중 점광원: 거리 감쇠(제곱) + 반 람베르트
+    for (int i = 0; i < uLightCount; i++) {
+        vec3 d = uLightPos[i] - fragWorld;
+        float dist = length(d);
+        vec3 L = d / max(dist, 0.0001);
+        float att = clamp(1.0 - dist / uLightRad[i], 0.0, 1.0);
+        att *= att;
+        float ndl = dot(n, L) * 0.5 + 0.5;
+        lit += uLightCol[i] * att * ndl * uLightInt[i];
+    }
+
+    // 손전등 스포트라이트
+    if (uFlashOn > 0.5) {
+        vec3 v = fragWorld - uFlashPos;
+        float dl = length(v);
+        vec3 vn = v / max(dl, 0.0001);
+        float c = dot(vn, normalize(uFlashDir));
+        float cone = smoothstep(uFlashCos, uFlashCos + 0.012, c);
+        float att = clamp(1.0 - dl / 9.0, 0.0, 1.0);
+        float ndl = dot(n, -vn) * 0.5 + 0.5;
+        lit += vec3(1.0, 0.95, 0.8) * cone * att * att * ndl * 1.2;
+    }
+
+    // 모서리 가짜 AO(단순식)
+    vec2 g = fract(fragWorld.xz / 2.0);
+    float edge = min(min(g.x, 1.0 - g.x), min(g.y, 1.0 - g.y));
+    float ao = mix(0.6, 1.0, smoothstep(0.0, 0.12, edge));
+    ao *= mix(0.7, 1.0, smoothstep(0.0, 0.3, fragWorld.y));
+
+    if (uDebug == 6) { finalColor = vec4(clamp(lit * ao, 0.0, 1.0), 1.0); return; }
+
+    vec3 col = albedo * lit * ao;
+    // 바닥 보장: 알베도 대비 최소 밝기
+    col = max(col, albedo * vec3(0.07, 0.08, 0.10));
+
+    // 거리 안개
+    float fd = length(fragWorld - uCamPos);
+    float ff = 1.0 - exp(-fd * uFogDensity);
+    col = mix(col, uFogColor, clamp(ff, 0.0, 1.0));
+
+    // 톤 계단(약하게)
+    vec3 q = floor(col * 5.0 + 0.5) / 5.0;
+    col = mix(col, q, uQuant);
+
+    finalColor = vec4(clamp(col, 0.0, 1.0), alpha);
+}
