@@ -31,10 +31,18 @@ jobs:
         run: |
           mkdir -p shots
           timeout 600 xvfb-run -a -s "-screen 0 1280x720x24" ./target/release/horror_proto --autoshot shots 2>&1 | tee autoshot.log
+      - name: Shrink
+        if: always()
+        run: |
+          sudo apt-get install -y imagemagick
+          mkdir -p small
+          for f in shots/*.png; do convert "$f" -resize 960x -quality 72 "small/$(basename "${f%.png}").jpg"; done
+          cp shots/log.txt small/ 2>/dev/null || true
+          ls shots | wc -l
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: shots
+          name: small
           path: |
-            shots
+            small
             *.log
