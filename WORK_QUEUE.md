@@ -22,7 +22,7 @@
 
 - [ ] #3 B2·코인노래방·야간 사무실 — PR #15는 검토 제출용, 머지 금지. B2 시작 버튼 결함은 별도 버전 데모 파일로만 고친다. 원본 first_person_demo.html은 건드리지 않는다.
 - [ ] #8 무료 에셋 완성 — Poly Haven CC0 + 개별 확인된 3DAssets.dev 파일만 사용. Kenney 절대 금지. Blind Meridian / Drowned Archive / Dark Fantasy Props는 아직 금지.
-- [ ] #19 에셋 디테일 리서치 — deliverable: seven-map-horror/maps/RESEARCH_ASSETS.md, 출처 URL 필수.
+- [x] #19 완료 — 리서치 문서 제출, PR #30 열림(미머지). 게임·셰이더·맵 구현과 실행 테스트는 이 PR 범위 아님.
 - [ ] #12 나머지 4개 맵 (코인세탁소, 스터디카페, 편의점, 아파트 복도) — #3·#8이 끝난 뒤 시작. 브랜치 ai/pally-maps-1.
 
 ## booy (병렬, 작은 작업만)
@@ -34,7 +34,7 @@
 - [x] #11 STORY.md 업로드 — PR #25 머지됨. Issue #11 종료.
 - [x] booy 다음 작업 1 (PR 올림, ai/booy-queue-status-1): WORK_QUEUE.md "현재 상태" 섹션 업데이트 — 머지된 PR #2, #24, #25 반영, 날짜를 오늘 기준으로.
 - [ ] booy 다음 작업 2: play.html 5개 링크 점검 — 물 반 컵 빌드, 이동 테스트, 충돌 테스트, B2 데모, 야간 사무실 V19가 다 열리는지 확인하고, 안 되는 게 있으면 새 이슈로 보고.
-- [ ] booy 다음 작업 3: perf.js 연결 — PR #13 후속. `seven-map-horror/index.html`과 `test.html`에 `<script src="perf.js"></script>`를 `</body>` 앞에 추가. 파일 2개만 수정.
+- [x] booy 다음 작업 3: perf.js 연결 — PR #27 머지됨. — PR #13 후속. `seven-map-horror/index.html`과 `test.html`에 `<script src="perf.js"></script>`를 `</body>` 앞에 추가. 파일 2개만 수정.
 
 ## 총괄 (똑똑이) — 30분마다
 
@@ -43,8 +43,8 @@
 - [ ] 2시간 넘게 멈춘 작업이 있으면 넛지 댓글을 단다.
 - [ ] 이 큐 파일을 최신 상태로 유지한다.
 
-## 현재 상태 (2026-12-11 03:10 KST 기준)
+## 현재 상태 (2026-12-11 03:54 KST 기준)
 
-- 머지됨: PR #7 (#4), #9 (#5), #13 (#6), #14 (#10), #21 (#20), #22 (Pally 텍스처, ai/pally-maps-2에), #23 (play.html), #24 (WORK_QUEUE.md), #2 (WORKFLOW.md 업데이트), #25 (#11 STORY.md), #26 (WORK_QUEUE.md 업데이트).
-- 미머지: PR #15 (Pally #3 검토 제출용, 머지 금지 — B2 v5.2-r1 수정본 반영됨, Actions run 48591036153 성공. B2 들어가기 클릭 시 오버레이 닫힘, HUD 11m→9m→8m).
+- 머지됨: PR #7 (#4), #9 (#5), #13 (#6), #14 (#10), #21 (#20), #22 (Pally 텍스처, ai/pally-maps-2에), #23 (play.html), #24 (WORK_QUEUE.md), #2 (WORKFLOW.md 업데이트), #25 (#11 STORY.md), #26 (WORK_QUEUE.md 업데이트), #27 (perf.js 연결), #28 (WORK_QUEUE.md 상태 업데이트).
+- 미머지: PR #15 (Pally #3 검토 제출용, 머지 금지 — B2 v5.2-r1 수정본 반영됨, Actions run 48591036153 성공. B2 들어가기 클릭 시 오버레이 닫힘, HUD 11m→9m→8m); PR #30 (Pally #19 리서치 문서와 작업 큐, 검수 대기).
 - 플레이: play.html — https://ihwa964.github.io/HORROR-GAMES-1511/play.html
