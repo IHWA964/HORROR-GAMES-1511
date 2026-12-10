@@ -187,7 +187,8 @@ mod tests {
     fn phone_strings_have_keys_in_both_languages() {
         let en = include_str!("../data/lang/en.txt");
         let ko = include_str!("../data/lang/ko.txt");
-        for k in [concat!("phone.chat", ".me="), concat!("phone.chat", ".them=")] {
+        for k in [["phone", "chat", "me="].join("."), ["phone", "chat", "them="].join(".")] {
+            let k = k.as_str();
             assert!(en.contains(k), "en 빠짐 {k}");
             assert!(ko.contains(k), "ko 빠짐 {k}");
         }
