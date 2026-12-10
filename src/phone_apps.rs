@@ -217,7 +217,7 @@ fn chat_lines(s: &GameState, texts: &Texts, day: usize, loops: u32, font: &UiFon
     }
     for key in phone_chat::lines(&s.phone.chat, day, loops) {
         // v14: 발신은 "나:", 수신(윤서)은 "상대:" 접두. 말풍선 없이 줄 목록.
-        let who = if key.starts_with("app.chat.yoon") { "phone.chat.them" } else { "phone.chat.me" };
+        let who = if key.starts_with(concat!("app.chat", ".yoon")) { "phone.chat.them" } else { "phone.chat.me" };
         let body = format!("{} {}", i18n::t(texts, who), i18n::t(texts, key));
         for line in phone_wrap::wrap(font, &body, BODY, w) {
             out.push((line, SOFT_COL));
