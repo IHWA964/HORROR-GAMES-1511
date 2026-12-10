@@ -80,6 +80,7 @@ mod ux_slots;
 mod ux_subs;
 mod ux_title;
 mod phone_wrap; // [PHONE] 줄바꿈
+mod phone_skin; // v14: 폰 스킨(단색 LCD)
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

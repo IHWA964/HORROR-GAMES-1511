@@ -15,13 +15,14 @@ use crate::phone_rules::{self, App, APPS};
 use crate::player::{self, Player, EYE_H};
 use crate::progress;
 use crate::steam;
+use crate::phone_skin;
 
 pub const MAX_SHOT_DIST: f32 = 4.0; // 인증 가능한 최대 거리(m)
 pub const VIEW_COS: f32 = 0.82; // 수평 시야 약 35도 안
 pub const VIEW_PITCH: f32 = 0.6; // 위아래 허용 각(라디안)
 pub const BATTERY_SECS: f32 = 900.0; // 폰을 여는 동안 15분에 배터리가 다 닳는다
-pub const PHONE_W: i32 = 300;
-pub const PHONE_H: i32 = 540;
+pub const PHONE_W: i32 = 360; // v14: 명세 2-1 패널 폭
+pub const PHONE_H: i32 = 640; // v14: 명세 2-1 패널 높이
 pub const SCROLL_MAX: f32 = 4000.0; // 스크롤 위쪽 한계(픽셀). 그리기 쪽에서 한 번 더 줄인다.
 const WHEEL_STEP: f32 = 24.0; // 휠 한 칸의 스크롤 양(픽셀)
 const WATER_HEIGHT: f32 = 0.1; // 컵 윗부분 높이(카메라 목표점)
@@ -51,6 +52,8 @@ pub struct Phone {
     pub app: Option<App>, // None이면 앱 목록
     pub scroll: f32,      // 앱 안 스크롤 위치(픽셀)
     pub chat: Chat,       // 윤서 채팅의 답 기록(세이브에는 아직 안 들어간다)
+    pub sel: usize,       // v14: 목록에서 고른 줄(위·아래 키로 옮긴다)
+    pub app_s: f32,       // v14: 폰을 열거나 앱을 연 게임 시각(타자기와 켜짐 효과의 기준)
 }
 
 impl Phone {
@@ -63,18 +66,21 @@ impl Phone {
             app: None,
             scroll: 0.0,
             chat: Chat::default(),
+            sel: 0,
+            app_s: 0.0,
         }
     }
 }
 
 // 폰 창의 왼쪽 위 모서리(화면 픽셀). 그리기와 클릭 판정이 같이 쓴다.
 pub fn frame_origin(sw: i32, sh: i32) -> (i32, i32) {
-    (sw - PHONE_W - 40, (sh - PHONE_H) / 2)
+    (sw - PHONE_W - 64, (sh - PHONE_H) / 2)
 }
 
 pub fn toggle(s: &mut GameState) {
     s.phone.open = !s.phone.open;
     s.phone.app = None; // 열 때마다 목록부터
+    s.phone.app_s = s.clock_s; // v14: 켜짐 효과 시작
     s.phone.scroll = 0.0;
     cinema::set_phone_raised(&mut s.cin, s.phone.open); // v9: 폰을 들면 화면이 조금 올라간다
 }
@@ -109,6 +115,18 @@ pub fn input(s: &mut GameState, rl: &RaylibHandle) {
     for (i, key) in DIGIT_KEYS.iter().enumerate() {
         if rl.is_key_pressed(*key) {
             open_app(s, APPS[i]);
+        }
+    }
+    // v14: 목록에서 위·아래로 줄을 고르고 Enter로 연다
+    if s.phone.app.is_none() {
+        if rl.is_key_pressed(KeyboardKey::KEY_DOWN) {
+            s.phone.sel = (s.phone.sel + 1) % APPS.len();
+        }
+        if rl.is_key_pressed(KeyboardKey::KEY_UP) {
+            s.phone.sel = (s.phone.sel + APPS.len() - 1) % APPS.len();
+        }
+        if rl.is_key_pressed(KeyboardKey::KEY_ENTER) {
+            open_app(s, APPS[s.phone.sel]);
         }
     }
     if rl.is_key_pressed(KeyboardKey::KEY_BACKSPACE) {
@@ -174,7 +192,7 @@ fn click(s: &mut GameState, mx: i32, my: i32) {
 
 // 목록 칸 위치(왼쪽 위 기준). 칸 i는 앱 APPS[i].
 pub fn list_row_rect(x0: i32, y0: i32, i: usize) -> (i32, i32, i32, i32) {
-    (x0 + 12, y0 + 64 + i as i32 * 46, PHONE_W - 24, 40)
+    (x0 + 24, y0 + phone_skin::STATUS_H + 40 + i as i32 * phone_skin::ROW_H, PHONE_W - 48, phone_skin::ROW_H)
 }
 
 // 목록에서 클릭한 칸 번호. 칸이 없거나 아직 열 수 없는 앱이면 None.
@@ -208,6 +226,7 @@ pub fn open_app(s: &mut GameState, app: App) {
     }
     s.phone.app = Some(app);
     s.phone.scroll = 0.0;
+    s.phone.app_s = s.clock_s; // v14: 타자기 시작
 }
 
 pub fn close_app(s: &mut GameState) {

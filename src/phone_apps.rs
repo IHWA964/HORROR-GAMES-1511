@@ -12,11 +12,12 @@ use crate::phone::{self, PHONE_H, PHONE_W};
 use crate::phone_chat;
 use crate::phone_rules::{self, App, APPS};
 use crate::phone_wrap;
-use crate::text::{self, UiFont};
+use crate::phone_skin::{self, pt as text};
+use crate::text::UiFont;
 
-const LINE: i32 = 24; // 본문 한 줄의 높이(픽셀)
-const BODY: i32 = 18; // 본문 글자 크기
-const PAD: i32 = 12; // 안쪽 여백
+const LINE: i32 = 22; // v14: 줄 간격 22(명세 2-3) // 본문 한 줄의 높이(픽셀)
+const BODY: i32 = 15; // v14: 본문 15 // 본문 글자 크기
+const PAD: i32 = 24; // v14: 좌측 여백 24 // 안쪽 여백
 const TOP: i32 = 52; // 앱 안 글이 시작하는 높이(폰 위쪽부터)
 const BOTTOM: i32 = 96; // 아래쪽 칸(뒤로, 상태 문구)이 차지하는 높이
 
@@ -33,9 +34,8 @@ pub fn draw(d: &mut RaylibDrawHandle<'_>, s: &GameState, texts: &Texts, font: &U
         return;
     }
     let (x0, y0) = phone::frame_origin(s.screen_w, s.screen_h);
-    d.draw_rectangle(x0, y0, PHONE_W, PHONE_H, Color::new(0, 0, 0, 170)); // v12: 밝은 벽 위에서도 글이 읽히게 바탕을 진하게
-    d.draw_rectangle_lines(x0, y0, PHONE_W, PHONE_H, Color::new(220, 220, 220, 200));
-    draw_battery(d, s, texts, font, x0, y0);
+    phone_skin::draw_frame(d, s.screen_w, s.screen_h, x0, y0, PHONE_W, PHONE_H);
+    phone_skin::draw_status(d, font, x0, y0, PHONE_W, s.phone.battery);
     match s.phone.app {
         None => draw_list(d, s, texts, font, x0, y0),
         Some(app) => {
@@ -45,8 +45,9 @@ pub fn draw(d: &mut RaylibDrawHandle<'_>, s: &GameState, texts: &Texts, font: &U
     }
     // 상태 문구(셔터 문구 등). 목록에서도 보인다.
     if let Some(k) = s.phone.status.current() {
-        text::draw(d, font, &i18n::t(texts, k), x0 + PAD, y0 + PHONE_H - 84, 20, HEAD_COL);
+        text::draw(d, font, &i18n::t(texts, k), x0 + PAD, y0 + PHONE_H - 84, 15, HEAD_COL);
     }
+    phone_skin::draw_overlays(d, x0, y0, PHONE_W, PHONE_H, s.phone.battery, s.clock_s - s.phone.app_s, s.cin.reduce_motion, s.access.reduce_flicker, s.clock_s);
 }
 
 // 배터리 칸(오른쪽 위). 낮으면 경고 문구를 왼쪽에 쓴다.
@@ -70,17 +71,16 @@ fn draw_battery(d: &mut RaylibDrawHandle<'_>, s: &GameState, texts: &Texts, font
 
 // 앱 목록: 앱 칸 일곱 개. 날짜 조건에 안 맞는 앱은 흐리게 그리고 열리지 않는다.
 fn draw_list(d: &mut RaylibDrawHandle<'_>, s: &GameState, texts: &Texts, font: &UiFont, x0: i32, y0: i32) {
-    text::draw(d, font, &i18n::t(texts, "app.list.client"), x0 + PAD, y0 + 14, 20, Color::WHITE);
+    text::draw(d, font, &i18n::t(texts, "app.list.client"), x0 + PAD, y0 + phone_skin::STATUS_H + 12, 15, Color::WHITE);
     let day = phone::day_of(s);
     for (i, app) in APPS.iter().enumerate() {
-        let (rx, ry, rw, rh) = phone::list_row_rect(x0, y0, i);
+        let (rx, ry, _rw, _rh) = phone::list_row_rect(x0, y0, i);
         let shown = phone_rules::app_visible(*app, day);
-        let bg = if shown { Color::new(255, 255, 255, 40) } else { Color::new(255, 255, 255, 12) };
-        d.draw_rectangle(rx, ry, rw, rh, bg);
-        d.draw_rectangle_lines(rx, ry, rw, rh, Color::new(220, 220, 220, 120));
-        let col = if shown { Color::WHITE } else { Color::new(160, 160, 160, 160) };
-        let label = format!("{}  {}", i + 1, i18n::t(texts, app.name_key()));
-        text::draw(d, font, &label, rx + 10, ry + 10, 20, col);
+        let sel = i == s.phone.sel;
+        let col = if sel && shown { Color::WHITE } else { Color::new(110, 110, 110, 255) };
+        let mark = if sel { "> " } else { "  " };
+        let label = format!("{}{}  {}", mark, i + 1, i18n::t(texts, app.name_key()));
+        text::draw(d, font, &label, rx, ry + 10, 15, col);
     }
 }
 
@@ -110,9 +110,11 @@ fn draw_app(d: &mut RaylibDrawHandle<'_>, s: &GameState, app: App, texts: &Texts
     let top = y0 + TOP;
     let bottom = y0 + PHONE_H - BOTTOM;
     let mut y = top - s.phone.scroll as i32;
+    let mut budget = phone_skin::type_budget(s.clock_s - s.phone.app_s, s.cin.reduce_motion);
     for (line, col) in &lines {
+        let shown = phone_skin::typed_prefix(line, &mut budget); // v14: 타자기 출력
         if y >= top - LINE && y < bottom {
-            text::draw(d, font, line, x0 + PAD, y, BODY, *col);
+            text::draw(d, font, &shown, x0 + PAD, y, BODY, *col);
         }
         y += LINE;
     }
@@ -214,7 +216,13 @@ fn chat_lines(s: &GameState, texts: &Texts, day: usize, loops: u32, font: &UiFon
         return;
     }
     for key in phone_chat::lines(&s.phone.chat, day, loops) {
-        push_text(out, font, texts, key, w, SOFT_COL);
+        // v14: 발신은 "나:", 수신(윤서)은 "상대:" 접두. 말풍선 없이 줄 목록.
+        let who = if key.starts_with("app.chat.yoon") { "phone.chat.them" } else { "phone.chat.me" };
+        let body = format!("{} {}", i18n::t(texts, who), i18n::t(texts, key));
+        for line in phone_wrap::wrap(font, &body, BODY, w) {
+            out.push((line, SOFT_COL));
+        }
+        out.push((String::new(), SOFT_COL));
     }
 }
 

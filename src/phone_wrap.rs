@@ -13,7 +13,7 @@ pub fn wrap(font: &UiFont, text: &str, size: i32, max_w: i32) -> Vec<String> {
 // 폰트가 있으면 Font의 measure_text(raylib-rs core/text.rs의 시그니처)를 쓴다.
 // 폰트가 없으면 ASCII는 0.55칸, 그 밖은 1칸으로 어림한다(폰트 없을 때의 기본값).
 pub fn measure(font: &UiFont, s: &str, size: i32) -> f32 {
-    match &font.font {
+    match font.mono.as_ref().or(font.font.as_ref()) {
         Some(f) => f.measure_text(s, size as f32, 1.0).x,
         None => s
             .chars()
