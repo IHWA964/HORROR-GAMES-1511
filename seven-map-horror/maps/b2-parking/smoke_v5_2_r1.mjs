@@ -29,8 +29,7 @@ async function startPage(browser, name, file, image) {
     };
   });
   const record = { name, file, passed: false, consoleErrors, pageErrors };
-  const fullPath = path.resolve(file);
-  const url = pathToFileURL(fullPath).href;
+  const url = pathToFileURL(path.resolve(file)).href;
   await page.goto(url, { waitUntil: 'load', timeout: 120000 });
   await page.waitForLoadState('load');
   const loadedNavCount = navCount;
@@ -145,6 +144,12 @@ async function runOffice(browser) {
     await runOffice(browser);
     const report = { runner: process.env.RUNNER_OS, browser: `Chromium ${browser.version()}`, playwright: '1.49.0', viewport: '1280x720', webgl: 'SwiftShader/WebGL2', demos: 'file://', results, errors };
     fs.writeFileSync('artifacts/browser-results.json', JSON.stringify(report, null, 2));
+    if (results.length === 2 && results.every(r => r.passed)) {
+      const b2 = results.find(r => r.name === 'B2 v5.2 r1');
+      const p = b2.performance;
+      const ch = `# B2 v5.2 r1 changelog\n\nSource: \`first_person_demo.html\` v5.2, SHA-256 \`759f11f88d1f36d0c246b51b6894d5e4ee477e285cb461ab31716fee999bc66a\`.\n\nRevision: \`first_person_demo_v5_2_r1.html\`, SHA-256 \`f854c941a4c6aac41925d5dddb51e62878d54e52157f1b60d1a3a875aab74f2a\`. Original source is unchanged.\n\nChange: the visible \`들어가기\` button now requests pointer lock from the canvas. The overlay closes on click and stays closed if pointer lock is unavailable or rejected; keyboard start is not gated on pointer lock.\n\nVerification: GitHub Actions run \`${process.env.GITHUB_RUN_ID}\`, ${report.runner}, ${report.browser}, Playwright ${report.playwright}, 1280x720, file://, SwiftShader/WebGL2. Actual button click made ${b2.startButton.pointerLockRequests} pointer-lock request and hid the overlay. Forward movement: ${b2.movement.start} -> ${b2.movement.moved}; boundary stayed at ${b2.movement.boundary}. RAF sample: ${p.elapsedMs} ms, ${p.fps} FPS, median ${p.medianFrameMs} ms, p95 ${p.p95FrameMs} ms. See the run artifact for screenshots and full JSON.\n\nLimits: headless software-rendering smoke, not a GPU benchmark or manual full-route test. Pointer-lock availability and mouse-look remain environment-dependent.\n`;
+      fs.writeFileSync('seven-map-horror/maps/b2-parking/CHANGELOG_v5_2_r1.md', ch);
+    }
     console.log(JSON.stringify(report, null, 2));
     if (results.length !== 2 || results.some(r => !r.passed)) process.exitCode = 1;
   } catch (e) {
