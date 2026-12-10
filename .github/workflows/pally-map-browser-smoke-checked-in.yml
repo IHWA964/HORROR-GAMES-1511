@@ -1,200 +1,60 @@
-name: Pally map browser smoke (branch files)
+name: Pally map browser smoke (B2 start fix)
 on:
   push:
     branches: [ai/pally-maps-2]
     paths:
       - .github/workflows/pally-map-browser-smoke-checked-in.yml
       - seven-map-horror/maps/b2-parking/first_person_demo.html
+      - seven-map-horror/maps/b2-parking/create_v5_2_r1.py
+      - seven-map-horror/maps/b2-parking/smoke_v5_2_r1.mjs
       - seven-map-horror/maps/night-office/seoul_night_office_v19_render_recovery.html
   workflow_dispatch:
-permissions: { contents: read }
+permissions:
+  contents: write
 jobs:
   smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ai/pally-maps-2
       - uses: actions/setup-node@v4
-        with: { node-version: 20 }
-      - name: Install Playwright and Chromium
-        run: |
-          npm install --no-save --no-package-lock playwright@1.49.0
-          npx playwright install --with-deps chromium
-      - name: Verify checked-in demo hashes
+        with:
+          node-version: 20
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify original B2 and office source files
         run: |
           echo '759f11f88d1f36d0c246b51b6894d5e4ee477e285cb461ab31716fee999bc66a  seven-map-horror/maps/b2-parking/first_person_demo.html' | sha256sum -c
           echo '631ce6946ce6a6ddc9b5024ff45809bb22af46b9d0d9c6caba91446bf294f83c  seven-map-horror/maps/night-office/seoul_night_office_v19_render_recovery.html' | sha256sum -c
-      - name: Run checked-in demos in Chromium 131 / SwiftShader
+      - name: Generate versioned B2 r1 without modifying source
+        run: |
+          python seven-map-horror/maps/b2-parking/create_v5_2_r1.py
+          echo 'f854c941a4c6aac41925d5dddb51e62878d54e52157f1b60d1a3a875aab74f2a  seven-map-horror/maps/b2-parking/first_person_demo_v5_2_r1.html' | sha256sum -c
+      - name: Install Playwright 1.49 and Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright@1.49.0
+          npx playwright install --with-deps chromium
+      - name: Run B2 start-button and map smoke tests plus V19 baseline
         run: |
           mkdir -p artifacts
-          node <<'NODE'
-          const fs = require('fs');
-          const path = require('path');
-          const { pathToFileURL } = require('url');
-          const { chromium } = require('playwright');
-          const demos = [
-            ['B2 v5.2', 'seven-map-horror/maps/b2-parking/first_person_demo.html', 'b2.png'],
-            ['Office V19', 'seven-map-horror/maps/night-office/seoul_night_office_v19_render_recovery.html', 'office-v19.png']
-          ];
-          const results = [];
-          const errors = [];
-          const ok = (condition, message) => { if (!condition) throw new Error(message); };
-          const readMeters = value => {
-            const match = value.match(/(-?\d+(?:\.\d+)?)\s*m/i);
-            return match ? Number(match[1]) : NaN;
-          };
-          async function waitForText(page, selector, predicate, timeoutMs) {
-            const deadline = Date.now() + timeoutMs;
-            let last = '';
-            while (Date.now() < deadline) {
-              try {
-                last = await page.locator(selector).innerText({ timeout: 1000 });
-                if (predicate(last)) return last;
-              } catch (_) {}
-              await page.waitForTimeout(250);
-            }
-            throw new Error(`Timed out waiting for ${selector}; last text: ${last}`);
-          }
-          async function runOne(browser, name, file, screenshot) {
-            const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
-            const consoleErrors = [];
-            const pageErrors = [];
-            const mainFrameNavigations = [];
-            page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
-            page.on('pageerror', error => pageErrors.push(error.message));
-            page.on('framenavigated', frame => {
-              if (frame === page.mainFrame()) mainFrameNavigations.push({ url: frame.url(), at: new Date().toISOString() });
-            });
-            const record = { name, file, passed: false, consoleErrors, pageErrors, mainFrameNavigations };
-            try {
-              const fileUrl = pathToFileURL(path.resolve(file)).href;
-              await page.goto(fileUrl, { waitUntil: 'load', timeout: 120000 });
-              const loadedUrl = page.url();
-              const navCountAtLoad = mainFrameNavigations.length;
-              await page.waitForTimeout(3000);
-              ok(page.url() === loadedUrl && mainFrameNavigations.length === navCountAtLoad,
-                 `${name}: navigation occurred after load; skipping page.evaluate as directed`);
-              if (name === 'Office V19') {
-                const start = page.locator('#go');
-                await start.waitFor({ state: 'visible', timeout: 120000 });
-                ok(await start.isEnabled(), 'Office start button stayed disabled');
-                await start.click();
-                await waitForText(page, '#status', text => text.includes('실행 중'), 15000);
-              }
-              const navCountBeforeEval = mainFrameNavigations.length;
-              const runtime = await page.evaluate(() => new Promise(resolve => {
-                const canvas = document.querySelector('canvas');
-                const gl = canvas && canvas.getContext('webgl2');
-                const glInfo = { canvas: !!canvas, webgl2: !!gl,
-                  version: gl ? gl.getParameter(gl.VERSION) : null, error: gl ? gl.getError() : null };
-                const frames = [];
-                let start = null;
-                function sample(timestamp) {
-                  if (start === null) start = timestamp;
-                  frames.push(timestamp);
-                  if (timestamp - start >= 5000) {
-                    const deltas = frames.slice(1).map((value, index) => value - frames[index]).sort((a, b) => a - b);
-                    const elapsed = frames[frames.length - 1] - frames[0];
-                    const percentile = p => deltas[Math.min(deltas.length - 1, Math.floor(deltas.length * p))] || 0;
-                    resolve({ ...glInfo, frameCount: frames.length, elapsedMs: +elapsed.toFixed(2),
-                      fps: +(deltas.length / (elapsed / 1000)).toFixed(1),
-                      medianFrameMs: +percentile(0.5).toFixed(2), p95FrameMs: +percentile(0.95).toFixed(2) });
-                  } else requestAnimationFrame(sample);
-                }
-                requestAnimationFrame(sample);
-              }));
-              record.runtime = runtime;
-              ok(mainFrameNavigations.length === navCountBeforeEval,
-                 `${name}: navigation occurred during the one permitted page.evaluate; no retry was made`);
-              ok(runtime.canvas && runtime.webgl2 && runtime.error === 0,
-                 `${name}: WebGL2 check failed: ${JSON.stringify(runtime)}`);
-              ok(runtime.elapsedMs >= 4900 && runtime.elapsedMs <= 6500 && runtime.frameCount > 2,
-                 `${name}: requestAnimationFrame timing window invalid: ${JSON.stringify(runtime)}`);
-              if (name === 'B2 v5.2') {
-                await page.locator('#c').click({ position: { x: 640, y: 360 }, force: true });
-                await page.keyboard.press('KeyR');
-                await page.waitForTimeout(500);
-                const startText = await page.locator('#status').innerText();
-                const x0 = readMeters(startText);
-                await page.keyboard.down('KeyW');
-                await page.waitForTimeout(1800);
-                await page.keyboard.up('KeyW');
-                await page.waitForTimeout(500);
-                const movedText = await page.locator('#status').innerText();
-                const x1 = readMeters(movedText);
-                ok(Number.isFinite(x0) && Number.isFinite(x1) && x1 < x0,
-                   `B2 forward movement failed: ${startText} -> ${movedText}`);
-                await page.keyboard.down('KeyW');
-                await page.waitForTimeout(11500);
-                await page.keyboard.up('KeyW');
-                await page.waitForTimeout(500);
-                const boundaryText = await page.locator('#status').innerText();
-                const x2 = readMeters(boundaryText);
-                await page.keyboard.down('KeyW');
-                await page.waitForTimeout(1300);
-                await page.keyboard.up('KeyW');
-                await page.waitForTimeout(500);
-                const heldText = await page.locator('#status').innerText();
-                const x3 = readMeters(heldText);
-                ok(Number.isFinite(x2) && x2 === x3, `B2 boundary position changed after sustained input: ${boundaryText} -> ${heldText}`);
-                record.movement = { startText, movedText, boundaryText, heldText, startX: x0, movedX: x1, boundaryX: x2 };
-              } else {
-                await page.keyboard.down('KeyW');
-                await page.waitForTimeout(10000);
-                await page.keyboard.up('KeyW');
-                await page.waitForTimeout(500);
-                const diagText = (await page.locator('#diag').innerText()).replace(/\s+/g, ' ');
-                const match = diagText.match(/x\s+(-?\d+(?:\.\d+)?)\s+z\s+(-?\d+(?:\.\d+)?).*충돌 시도\s*(\d+)/);
-                ok(match, `Office diagnostics not parseable: ${diagText}`);
-                const x = Number(match[1]), z = Number(match[2]), pushes = Number(match[3]);
-                ok(pushes > 0 && x >= 0.25 && x <= 17.75 && z >= 0.25 && z <= 11.75,
-                   `Office collision/bounds check failed: ${diagText}`);
-                await page.keyboard.press('KeyC');
-                await page.waitForTimeout(250);
-                record.movement = { diagnostics: diagText, x, z, collisionAttempts: pushes };
-              }
-              await page.screenshot({ path: path.join('artifacts', screenshot), fullPage: false });
-              record.finalNavigationCount = mainFrameNavigations.length;
-              ok(consoleErrors.length === 0, `${name} console errors: ${consoleErrors.join('; ')}`);
-              ok(pageErrors.length === 0, `${name} page errors: ${pageErrors.join('; ')}`);
-              record.passed = true;
-            } catch (error) {
-              record.error = error.stack || String(error);
-              errors.push(`${name}: ${error.message}`);
-              await page.screenshot({ path: path.join('artifacts', screenshot), fullPage: false }).catch(() => {});
-            } finally {
-              await page.close().catch(() => {});
-              results.push(record);
-            }
-          }
-          (async () => {
-            let browser;
-            try {
-              browser = await chromium.launch({ headless: true, args: [
-                '--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl',
-                '--ignore-gpu-blocklist', '--disable-dev-shm-usage'
-              ] });
-              ok(browser.version().startsWith('131.'), `Unexpected Chromium version ${browser.version()}`);
-              for (const [name, file, screenshot] of demos) await runOne(browser, name, file, screenshot);
-              const report = { browser: `Chromium ${browser.version()}`, playwright: '1.49.0', runner: process.env.RUNNER_OS,
-                viewport: '1280x720', WebGL: 'SwiftShader / WebGL2', source: 'checked-in file:// demos', results, errors };
-              fs.writeFileSync('artifacts/browser-results.json', JSON.stringify(report, null, 2));
-              console.log(JSON.stringify(report, null, 2));
-              if (results.length !== demos.length || results.some(result => !result.passed)) process.exitCode = 1;
-            } catch (error) {
-              const report = { error: error.stack || String(error), results, errors };
-              fs.writeFileSync('artifacts/browser-results.json', JSON.stringify(report, null, 2));
-              console.error(JSON.stringify(report, null, 2));
-              process.exitCode = 1;
-            } finally {
-              if (browser) await browser.close();
-            }
-          })();
-          NODE
-      - name: Upload screenshots and results
+          cp seven-map-horror/maps/b2-parking/first_person_demo_v5_2_r1.html artifacts/
+          node seven-map-horror/maps/b2-parking/smoke_v5_2_r1.mjs
+      - name: Upload run report, screenshots, and generated revision
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: pally-map-browser-results-${{ github.run_id }}
+          name: pally-b2-v5-2-r1-${{ github.run_id }}
           path: artifacts/
           if-no-files-found: warn
+      - name: Commit tested B2 version and changelog to assigned branch
+        if: ${{ success() && github.ref == 'refs/heads/ai/pally-maps-2' }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add seven-map-horror/maps/b2-parking/first_person_demo_v5_2_r1.html seven-map-horror/maps/b2-parking/CHANGELOG_v5_2_r1.md
+          git diff --cached --quiet && { echo 'No generated files changed'; exit 0; }
+          git commit -m 'Fix B2 v5.2 start button in versioned demo'
+          git push origin HEAD:refs/heads/ai/pally-maps-2
