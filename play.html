@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>플레이 — 호러 게임</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#111;color:#eee;max-width:760px;margin:0 auto;padding:24px;line-height:1.6}
+h1{font-size:28px} h2{margin-top:32px}
+a{color:#7dd3fc}
+.card{border:1px solid #444;border-radius:12px;padding:16px;margin:12px 0;background:#1a1a1a}
+.btn{display:inline-block;background:#0ea5e9;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:700;margin-top:8px}
+.note{color:#aaa;font-size:14px}
+</style>
+</head>
+<body>
+<h1>플레이</h1>
+<p>두 게임 모두 <b>윈도우 PC 크롬</b>에서 해보세요. 모바일은 WASD / 마우스 시점이 안 돼서 플레이가 힘듭니다.</p>
+
+<div class="card">
+<h2>물 반 컵 — 윈도우 게임</h2>
+<p>Rust 프로토타입. 웹 버전이 없어서 윈도우에서만 실행됩니다.</p>
+<p>1. 아래 버튼에서 최신 빌드 페이지로 이동<br>
+2. 아래쪽 Artifacts에서 <b>game_win64</b> 다운로드 (깃헙 로그인 필요)<br>
+3. 압축을 풀고 <b>horror_proto.exe</b> 실행</p>
+<a class="btn" href="https://github.com/IHWA964/HORROR-GAMES-1511/actions/runs/48571164311">최신 윈도우 빌드 받기</a>
+<p class="note">최신 성공 빌드: 2026-12-10, head c21b991. 빌드가 새로 올라오면 Actions 탭에서 가장 최근 성공한 run의 game_win64를 받으세요.</p>
+</div>
+
+<div class="card">
+<h2>7개 맵 — 브라우저 데모</h2>
+<p>클릭해서 화면을 잡고(포인터락), <b>WASD 이동 / 마우스 시점</b>으로 플레이합니다.</p>
+</div>
+
+<div class="card">
+<h2>이동 테스트</h2>
+<p>회색 바닥 이동 테스트. 7개 맵의 기본 이동/시점 확인용입니다.</p>
+<a class="btn" href="https://htmlpreview.github.io/?https://github.com/IHWA964/HORROR-GAMES-1511/blob/main/seven-map-horror/index.html">이동 테스트 플레이</a>
+</div>
+
+<div class="card">
+<h2>충돌 테스트</h2>
+<p>벽 1개 충돌 테스트. D키를 계속 누르면 벽(x=4.7)에서 멈춰야 합니다.</p>
+<a class="btn" href="https://htmlpreview.github.io/?https://github.com/IHWA964/HORROR-GAMES-1511/blob/main/seven-map-horror/test.html">충돌 테스트 플레이</a>
+</div>
+
+<div class="card">
+<h2>지하주차장 B2 데모</h2>
+<p>아직 정식 머지 전 데모입니다. 매우 어둡습니다. "들어가기" 버튼을 직접 눌러보세요.</p>
+<a class="btn" href="https://htmlpreview.github.io/?https://github.com/IHWA964/HORROR-GAMES-1511/blob/ai/pally-maps-2/seven-map-horror/maps/b2-parking/first_person_demo.html">지하주차장 B2 플레이</a>
+</div>
+
+<div class="card">
+<h2>야간 사무실 V19</h2>
+<p>"시연 시작"을 누르면 책상/모니터가 보입니다. WASD 이동, FPS 29-33 확인됨.</p>
+<a class="btn" href="https://htmlpreview.github.io/?https://github.com/IHWA964/HORROR-GAMES-1511/blob/ai/pally-maps-2/seven-map-horror/maps/night-office/seoul_night_office_v19_render_recovery.html">야간 사무실 플레이</a>
+</div>
+
+<p class="note">플레이 중 막히는 부분(시작 버튼, 마우스룩, 진행 막힘)이 있으면 그대로 알려주세요.</p>
+</body>
+</html>
