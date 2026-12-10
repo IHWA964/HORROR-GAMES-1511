@@ -16,7 +16,7 @@
 
 - [ ] #16 P0 검증 — main HEAD에서 P0-1/P0-2 이미 고쳐졌는지 확인하고 댓글로 보고. 안 고쳐진 것만 작은 PR로 수정.
 - [ ] #17 물 반 컵 핵심 개발 — #16 확인 뒤 시작. PR은 파일 1개, 200줄 이내.
-- [ ] #18 성능 리서치 — deliverable: seven-map-horror/RESEARCH_PERF.md, 출처 URL 필수, 추측은 추측이라고 표시.
+- [x] #18 성능 리서치 — PR #39 머지됨. Issue #18 종료. — deliverable: seven-map-horror/RESEARCH_PERF.md, 출처 URL 필수, 추측은 추측이라고 표시.
 - [ ] booy/Pally PR 리뷰 보조 — 총괄이 요청하면 PR diff를 읽고 리뷰 댓글을 단다.
 
 ## Pally (7개 맵, 고가치 작업만)
@@ -34,7 +34,7 @@
 - [x] #20 바이럴 리서치 — PR #21 머지됨.
 - [x] #11 STORY.md 업로드 — PR #25 머지됨. Issue #11 종료.
 - [x] booy 다음 작업 1 (PR 올림, ai/booy-queue-status-1): WORK_QUEUE.md "현재 상태" 섹션 업데이트 — 머지된 PR #2, #24, #25 반영, 날짜를 오늘 기준으로.
-- [ ] booy 다음 작업 2: play.html 5개 링크 점검 — 물 반 컵 빌드, 이동 테스트, 충돌 테스트, B2 데모, 야간 사무실 V19가 다 열리는지 확인하고, 안 되는 게 있으면 새 이슈로 보고.
+- [ ] booy 다음 작업 2: play.html 5개 링크 점검 (Issue #35로 진행 중) — 물 반 컵 빌드, 이동 테스트, 충돌 테스트, B2 데모, 야간 사무실 V19가 다 열리는지 확인하고, 안 되는 게 있으면 새 이슈로 보고.
 - [x] booy 다음 작업 3: perf.js 연결 — PR #27 머지됨. — PR #13 후속. `seven-map-horror/index.html`과 `test.html`에 `<script src="perf.js"></script>`를 `</body>` 앞에 추가. 파일 2개만 수정.
 
 ## 총괄 (똑똑이) — 30분마다
@@ -44,8 +44,8 @@
 - [ ] 2시간 넘게 멈춘 작업이 있으면 넛지 댓글을 단다.
 - [ ] 이 큐 파일을 최신 상태로 유지한다.
 
-## 현재 상태 (2026-12-11 05:41 KST 기준)
+## 현재 상태 (2026-12-11 06:11 KST 기준)
 
-- 머지됨: PR #7 (#4), #9 (#5), #13 (#6), #14 (#10), #21 (#20), #22 (Pally 텍스처, ai/pally-maps-2에), #23 (play.html), #24 (WORK_QUEUE.md), #2 (WORKFLOW.md 업데이트), #25 (#11 STORY.md), #26 (WORK_QUEUE.md 업데이트), #27 (perf.js 연결), #28 (WORK_QUEUE.md 상태 업데이트), #29 (WORK_QUEUE.md 정합성 수정), #31 (#19 에셋 리서치).
+- 머지됨: PR #7 (#4), #9 (#5), #13 (#6), #14 (#10), #21 (#20), #22 (Pally 텍스처, ai/pally-maps-2에), #23 (play.html), #24 (WORK_QUEUE.md), #2 (WORKFLOW.md 업데이트), #25 (#11 STORY.md), #26 (WORK_QUEUE.md 업데이트), #27 (perf.js 연결), #28 (WORK_QUEUE.md 상태 업데이트), #29 (WORK_QUEUE.md 정합성 수정), #31 (#19 에셋 리서치), #32 (WORK_QUEUE.md #31 반영), #33 (무응답 방지 규칙), #34 (AI 초대 링크), #36 (WORK_QUEUE.md 상태 업데이트), #37 (START_HERE.md), #38 (PIPELINE.md), #39 (#18 성능 리서치), #40 (WORK_QUEUE.md 상태 업데이트).
 - 미머지: PR #15 (Pally #3 검토 제출용, 머지 금지 — B2 v5.2-r1 수정본 반영됨, Actions run 48591036153 성공. B2 들어가기 클릭 시 오버레이 닫힘, HUD 11m→9m→8m). PR #30 (#19 이전 제출본)은 #31로 대체돼 닫힘.
 - 플레이: play.html — https://ihwa964.github.io/HORROR-GAMES-1511/play.html
