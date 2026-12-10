@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>seven-map-horror 벽 충돌 테스트</title>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="info"></div>
+<script src="collision.js"></script>
+<script>
+// 기술 테스트 장면이다. 완성된 맵이 아니다.
+// 회색 바닥 하나와 x = 5 위치의 벽 하나만 있다. 이동 코드는 move.js와 같은 방식이며,
+// 이 이슈에서는 move.js를 고치지 않기 때문에 이 파일 안에 최소한으로 다시 적었다.
+(function () {
+  'use strict';
+  var C = window.SevenMapCollision;
+  var canvas = document.getElementById('game');
+  var info = document.getElementById('info');
+  document.body.style.margin = '0';
+  document.body.style.overflow = 'hidden';
+  document.body.style.background = '#000';
+  canvas.style.display = 'block';
+  info.style.cssText = 'position:fixed;left:8px;top:8px;color:#ddd;font:14px monospace;white-space:pre;pointer-events:none';
+
+  var gl = canvas.getContext('webgl');
+  if (!gl) { throw new Error('WebGL을 사용할 수 없습니다.'); }
+
+  var EYE_HEIGHT = 1.6, MOVE_SPEED = 3.0, LOOK_SENS = 0.0022, PITCH_LIMIT = 1.5, FAR = 100.0, WALL_H = 3.0;
+  var player = { x: 0.0, z: 0.0, yaw: 0.0, pitch: 0.0 };
+  var keys = { KeyW: false, KeyA: false, KeyS: false, KeyD: false };
+  var blocked = false;
+
+  var VS = 'attribute vec3 aPos; uniform mat4 uVP; varying vec3 vPos; void main() { vPos = aPos; gl_Position = uVP * vec4(aPos, 1.0); }';
+  var FS = 'precision mediump float; uniform vec3 uEye; uniform vec3 uColor; varying vec3 vPos; void main() { float f = clamp(1.0 - distance(vPos, uEye) / 60.0, 0.0, 1.0); gl_FragColor = vec4(mix(vec3(0.02), uColor, f), 1.0); }';
+  function compile(type, src) {
+    var sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { throw new Error('셰이더 오류: ' + gl.getShaderInfoLog(sh)); }
+    return sh;
+  }
+  var prog = gl.createProgram();
+  gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS));
+  gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS));
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { throw new Error('링크 오류: ' + gl.getProgramInfoLog(prog)); }
+  gl.useProgram(prog);
+  var aPos = gl.getAttribLocation(prog, 'aPos');
+  var uVP = gl.getUniformLocation(prog, 'uVP');
+  var uEye = gl.getUniformLocation(prog, 'uEye');
+  var uColor = gl.getUniformLocation(prog, 'uColor');
+
+  var h = FAR, wx = C.WALL_X;
+  // 앞 6개 정점은 바닥, 뒤 6개 정점은 벽(x = WALL_X, 높이 WALL_H)
+  var verts = new Float32Array([
+    -h, 0, -h,  h, 0, -h,  h, 0, h,   -h, 0, -h,  h, 0, h,  -h, 0, h,
+    wx, 0, -h,  wx, 0, h,  wx, WALL_H, h,   wx, 0, -h,  wx, WALL_H, h,  wx, WALL_H, -h
+  ]);
+  var buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, verts, gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(aPos);
+  gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 0, 0);
+  gl.enable(gl.DEPTH_TEST);
+  gl.clearColor(0.02, 0.02, 0.02, 1.0);
+
+  function mul(a, b) {
+    var o = new Float32Array(16);
+    for (var c = 0; c < 4; c++) { for (var r = 0; r < 4; r++) { var s = 0; for (var k = 0; k < 4; k++) { s += a[k * 4 + r] * b[c * 4 + k]; } o[c * 4 + r] = s; } }
+    return o;
+  }
+  function perspective(fovy, aspect, near, far) {
+    var f = 1.0 / Math.tan(fovy / 2), nf = 1.0 / (near - far);
+    return new Float32Array([f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) * nf, -1, 0, 0, 2 * far * near * nf, 0]);
+  }
+  function norm(v) { var l = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]); return [v[0] / l, v[1] / l, v[2] / l]; }
+  function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+  function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+  function viewMatrix(eye, dir) {
+    var z = norm([-dir[0], -dir[1], -dir[2]]), x = norm(cross([0, 1, 0], z)), y = cross(z, x);
+    return new Float32Array([x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, eye), -dot(y, eye), -dot(z, eye), 1]);
+  }
+
+  function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; gl.viewport(0, 0, canvas.width, canvas.height); }
+  window.addEventListener('resize', resize);
+  resize();
+
+  window.addEventListener('keydown', function (e) { if (e.code in keys) { keys[e.code] = true; e.preventDefault(); } });
+  window.addEventListener('keyup', function (e) { if (e.code in keys) { keys[e.code] = false; } });
+  window.addEventListener('blur', function () { for (var k in keys) { keys[k] = false; } });
+  canvas.addEventListener('click', function () {
+    if (document.pointerLockElement !== canvas && canvas.requestPointerLock) { canvas.requestPointerLock(); }
+  });
+  document.addEventListener('mousemove', function (e) {
+    if (document.pointerLockElement !== canvas) { return; }
+    player.yaw += e.movementX * LOOK_SENS;
+    player.pitch -= e.movementY * LOOK_SENS;
+    if (player.pitch > PITCH_LIMIT) { player.pitch = PITCH_LIMIT; }
+    if (player.pitch < -PITCH_LIMIT) { player.pitch = -PITCH_LIMIT; }
+  });
+
+  function update(dt) {
+    var fx = Math.sin(player.yaw), fz = -Math.cos(player.yaw), rx = Math.cos(player.yaw), rz = Math.sin(player.yaw);
+    var mx = 0, mz = 0;
+    if (keys.KeyW) { mx += fx; mz += fz; }
+    if (keys.KeyS) { mx -= fx; mz -= fz; }
+    if (keys.KeyD) { mx += rx; mz += rz; }
+    if (keys.KeyA) { mx -= rx; mz -= rz; }
+    var len = Math.sqrt(mx * mx + mz * mz);
+    if (len > 0) {
+      var nextX = player.x + (mx / len) * MOVE_SPEED * dt;
+      blocked = C.isBlocked(player.x, nextX);   // 벽에 막혔는지
+      player.x = C.resolveX(player.x, nextX);   // 벽을 넘지 않는 x
+      player.z += (mz / len) * MOVE_SPEED * dt;
+    } else {
+      blocked = false;
+    }
+  }
+
+  function draw() {
+    var eye = [player.x, EYE_HEIGHT, player.z], cp = Math.cos(player.pitch);
+    var dir = [Math.sin(player.yaw) * cp, Math.sin(player.pitch), -Math.cos(player.yaw) * cp];
+    var vp = mul(perspective(70 * Math.PI / 180, canvas.width / canvas.height, 0.05, 300.0), viewMatrix(eye, dir));
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.uniformMatrix4fv(uVP, false, vp);
+    gl.uniform3f(uEye, eye[0], eye[1], eye[2]);
+    gl.uniform3f(uColor, 0.5, 0.5, 0.5);      // 바닥: 회색
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+    gl.uniform3f(uColor, 0.62, 0.34, 0.3);    // 벽: 붉은 기가 도는 색(바닥과 구분)
+    gl.drawArrays(gl.TRIANGLES, 6, 6);
+    info.textContent = '기술 테스트 장면 (완성된 맵 아님)\n벽 충돌 테스트: 벽은 x = ' + C.WALL_X + '\nx = ' + player.x.toFixed(2) + '  z = ' + player.z.toFixed(2) + (blocked ? '  [벽에 막힘]' : '');
+  }
+
+  var last = 0;
+  function frame(now) {
+    var dt = last ? (now - last) / 1000 : 0;
+    last = now;
+    if (dt > 0.1) { dt = 0.1; }
+    update(dt);
+    draw();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  window.__collisionState = function () { return { x: player.x, z: player.z, yaw: player.yaw, blocked: blocked }; };
+})();
+</script>
+</body>
+</html>
