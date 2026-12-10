@@ -4,7 +4,8 @@ use raylib::prelude::*;
 
 use crate::i18n::{self, Texts};
 use crate::menu;
-use crate::text::{self, UiFont};
+use crate::text::UiFont;
+use crate::ui_theme;
 
 const SPEED: f32 = 36.0; // 초당 픽셀
 
@@ -61,8 +62,8 @@ pub fn draw(d: &mut RaylibDrawHandle<'_>, sw: i32, sh: i32, texts: &Texts, font:
         };
         if size > 0 {
             let s = if l.text.contains('.') && !l.text.contains(' ') { i18n::t(texts, &l.text) } else { l.text.clone() };
-            let col = if l.kind == 'h' { Color::new(230, 225, 210, 255) } else { Color::new(190, 186, 176, 255) };
-            text::draw(d, font, &s, menu::center_x(sw, &s, size), y as i32, size, col);
+            let col = if l.kind == 'h' { ui_theme::bone(255) } else { ui_theme::bone(180) };
+            ui_theme::draw_centered(d, font, &s, sw, y as i32, size, col);
         }
         y += h;
     }

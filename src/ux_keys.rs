@@ -7,7 +7,8 @@ use crate::config;
 use crate::i18n::{self, Texts};
 use crate::keymap::{self, Action, Keymap, ALL};
 use crate::menu;
-use crate::text::{self, UiFont};
+use crate::text::UiFont;
+use crate::ui_theme;
 use crate::ux_title;
 
 // 줄 번호: 동작 9줄, 그 다음 기본값 되돌리기, 뒤로
@@ -110,10 +111,11 @@ pub fn update(rl: &RaylibHandle, sw: i32, sh: i32, st: &mut KeysState, km: &mut 
 
 // 화면 그리기. 줄마다 동작 이름과 지금 키를 쓴다.
 pub fn draw(d: &mut RaylibDrawHandle<'_>, sw: i32, sh: i32, texts: &Texts, font: &UiFont, st: &KeysState, km: &Keymap) {
-    d.draw_rectangle(0, 0, sw, sh, Color::new(0, 0, 0, 200));
+    // [v14] 비네트 위에 두 열 표: 이름(세리프)과 키(모노스페이스)
+    ui_theme::vignette(d, sw, sh, 1.0);
     let fs = key_font(sh);
     let title = i18n::t(texts, "ux.key.title");
-    text::draw(d, font, &title, menu::center_x(sw, &title, fs + 10), sh * 8 / 100, fs + 10, Color::new(230, 225, 210, 255));
+    ui_theme::draw_centered(d, font, &title, sw, sh * 8 / 100, fs + 10, ui_theme::bone(255));
     for (i, a) in ALL.iter().enumerate() {
         let label = i18n::t(texts, action_label_key(*a));
         let shown = if st.capturing == Some(i) {
@@ -121,16 +123,16 @@ pub fn draw(d: &mut RaylibDrawHandle<'_>, sw: i32, sh: i32, texts: &Texts, font:
         } else {
             km.names[*a as usize].clone()
         };
-        let line = format!("{}    {}", label, shown);
-        ux_title::draw_row(d, row_rect(sw, sh, i), &line, st.cursor == i, true, font, fs);
+        ui_theme::draw_item2(d, font, row_rect(sw, sh, i), &label, &shown, st.cursor == i, true, fs);
     }
     let reset = i18n::t(texts, "ux.key.reset");
     ux_title::draw_row(d, row_rect(sw, sh, ROW_RESET), &reset, st.cursor == ROW_RESET, true, font, fs);
     let back = i18n::t(texts, "settings.back");
     ux_title::draw_row(d, row_rect(sw, sh, ROW_BACK), &back, st.cursor == ROW_BACK, true, font, fs);
     if !st.msg_key.is_empty() {
+        // 오류 안내만 핏빛으로 쓴다(강조 규칙)
         let m = i18n::t(texts, &st.msg_key);
         let hs = (fs * 2 / 3).max(12);
-        text::draw(d, font, &m, menu::center_x(sw, &m, hs), sh - hs - 10, hs, Color::new(220, 150, 130, 255));
+        ui_theme::draw_hint(d, font, &m, sw, sh, hs);
     }
 }

@@ -9,12 +9,13 @@ use crate::i18n::{self, Texts};
 use crate::keymap::{self, Keymap};
 use crate::menu;
 use crate::save;
-use crate::text::{self, UiFont};
+use crate::text::UiFont;
 use crate::ux_credits;
 use crate::ux_keys::{self, KeysState};
 use crate::ux_options::{self, UxOptions};
 use crate::ux_settings;
 use crate::ux_slots;
+use crate::ui_theme;
 use crate::ux_title;
 
 pub const CREDITS_PATH: &str = "data/ux/credits.txt";
@@ -185,11 +186,11 @@ pub fn draw(d: &mut RaylibDrawHandle<'_>, sw: i32, sh: i32, texts: &Texts, font:
 
 // 새 의뢰 확인: 저장이 있을 때 새 의뢰를 시작하기 전에 묻는다.
 fn draw_confirm(d: &mut RaylibDrawHandle<'_>, sw: i32, sh: i32, texts: &Texts, font: &UiFont, cursor: usize) {
-    d.draw_rectangle(0, 0, sw, sh, Color::new(0, 0, 0, 200));
+    ui_theme::vignette(d, sw, sh, 1.0);
     let fs = ux_title::row_font(sh);
     let hs = (fs * 2 / 3).max(12);
     let msg = i18n::t(texts, "slots.new_warn");
-    text::draw(d, font, &msg, menu::center_x(sw, &msg, hs), sh * 30 / 100, hs, Color::new(230, 225, 210, 255));
+    ui_theme::draw_centered(d, font, &msg, sw, sh * 30 / 100, hs, ui_theme::bone(230));
     let yes = i18n::t(texts, "confirm.new_yes");
     ux_title::draw_row(d, ux_title::row_rect(sw, sh, 0), &yes, cursor == 0, true, font, fs);
     let back = i18n::t(texts, "settings.back");
@@ -208,10 +209,12 @@ fn draw_slots(
     confirming: bool,
     msg_key: &str,
 ) {
-    d.draw_rectangle(0, 0, sw, sh, Color::new(0, 0, 0, 200));
+    // [v14] 종이 메모 카드: 얇은 뼈색 선 프레임 한 장
+    ui_theme::vignette(d, sw, sh, 1.0);
+    ui_theme::paper_card(d, sw, sh);
     let fs = ux_title::row_font(sh);
     let head = i18n::t(texts, if save_mode { "ux.pause.save_slot" } else { "title.load_slot" });
-    text::draw(d, font, &head, menu::center_x(sw, &head, fs + 10), sh * 14 / 100, fs + 10, Color::new(230, 225, 210, 255));
+    ui_theme::draw_centered(d, font, &head, sw, sh * 14 / 100, fs + 10, ui_theme::bone(255));
     let enabled = ux_slots::enabled_for(save_mode);
     for n in 0..ux_slots::SLOT_COUNT {
         let status = i18n::t(texts, if ux_slots::slot_exists(n) { "slots.used" } else { "slots.empty" });
@@ -228,7 +231,7 @@ fn draw_slots(
         i18n::t(texts, "slots.hint")
     };
     let hs = (fs * 2 / 3).max(12);
-    text::draw(d, font, &line, menu::center_x(sw, &line, hs), sh - hs - 10, hs, Color::new(200, 190, 170, 255));
+    ui_theme::draw_hint(d, font, &line, sw, sh, hs);
 }
 
 // 저장 칸 n에 쓴다. 임시 파일을 거쳐 쓰므로 실패하면 예전 저장이 남는다. 다른 칸은 건드리지 않는다.

@@ -6,7 +6,8 @@ use raylib::prelude::*;
 
 use crate::i18n::{self, Texts};
 use crate::menu;
-use crate::text::{self, UiFont};
+use crate::text::UiFont;
+use crate::ui_theme;
 
 // 타이틀 줄 번호. 순서는 TITLE_KEYS와 같다.
 pub const T_NEW: usize = 0;
@@ -73,12 +74,8 @@ pub fn update(rl: &RaylibHandle, sw: i32, sh: i32, cursor: &mut usize, has_save:
 // 줄 한 칸 그리기. 글자는 칸 가운데에 맞춘다(menu::draw_row는 칸 아래로 내려 그려서 쓰지 않는다).
 // 설정, 슬롯, 키 설정, 일시정지 화면이 함께 쓴다.
 pub fn draw_row(d: &mut RaylibDrawHandle<'_>, r: Rectangle, label: &str, selected: bool, enabled: bool, font: &UiFont, fs: i32) {
-    let (x, y, w, h) = (r.x as i32, r.y as i32, r.width as i32, r.height as i32);
-    let fill = if selected { Color::new(95, 72, 55, 200) } else { Color::new(16, 15, 14, 150) };
-    d.draw_rectangle(x, y, w, h, fill);
-    d.draw_rectangle_lines(x, y, w, h, Color::new(200, 180, 150, if selected { 200 } else { 70 }));
-    let col = if enabled { Color::new(240, 235, 225, 255) } else { Color::new(110, 110, 110, 255) };
-    text::draw(d, font, label, x + 16, y + (h - fs) / 2, fs, col);
+    // [v14] 박스 없이 글자만. 고른 줄의 표식과 얇은 선은 ui_theme::draw_item이 그린다.
+    ui_theme::draw_item(d, font, r, label, selected, enabled, fs);
 }
 
 // 복도 정지 장면 대신 천천히 전진하는 복도. 바닥과 천장의 띠가 소실점으로 모이고,
@@ -169,17 +166,21 @@ pub fn draw_with(
     let fit = ((sw as f32 * 0.9) / (title_chars * 0.8)) as i32;
     let tsize = (fs * 2).min(fit).max(12);
     let ty = sh * 14 / 100;
-    text::draw(d, font, &title, menu::center_x(sw, &title, tsize), ty, tsize, Color::new(230, 225, 210, a));
+    // [v14] 제목은 가운데 세리프, 부제는 작은 세리프 뼈색
+    ui_theme::draw_title(d, font, &title, sw, ty, tsize, a);
     let tag = i18n::t(texts, "title.tagline");
-    text::draw(d, font, &tag, menu::center_x(sw, &tag, fs), ty + tsize + 8, fs, Color::new(150, 146, 135, a));
+    ui_theme::draw_centered(d, font, &tag, sw, ty + tsize + 8, fs, ui_theme::bone(a / 2 + 60));
     for i in 0..TITLE_ROWS {
         let label = i18n::t(texts, TITLE_KEYS[i]);
         let enabled = (i != T_CONTINUE && i != T_SLOTS) || has_save;
         draw_row(d, row_rect(sw, sh, i), &label, cursor == i, enabled, font, fs);
     }
+    // [v14] 아래 안내는 모노스페이스, 가운데. 필름 그레인과 비네트를 마지막에 얹는다.
     let hint = i18n::t(texts, "title.hint");
     let hs = (fs * 2 / 3).max(12);
-    text::draw(d, font, &hint, menu::center_x(sw, &hint, hs), sh - hs - 10, hs, Color::new(120, 118, 110, 255));
+    ui_theme::draw_hint(d, font, &hint, sw, sh, hs);
+    ui_theme::vignette(d, sw, sh, 1.0);
+    ui_theme::grain(d, sw, sh, time, 1.0);
 }
 
 #[cfg(test)]

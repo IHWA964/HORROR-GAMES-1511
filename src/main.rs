@@ -71,7 +71,8 @@ mod inspect;
 mod keymap;
 mod ux_credits;
 mod ux_keys;
-mod ux_overlay; // [menus_ux v12] 겹침 화면 스택(슬롯, 크레딧, 키 설정, 설정, 새 의뢰 확인)
+mod ux_overlay;
+mod ui_theme; // [v14] 메뉴 문법: 색, 글꼴, 공용 그리기 // [menus_ux v12] 겹침 화면 스택(슬롯, 크레딧, 키 설정, 설정, 새 의뢰 확인)
 mod ux_options;
 mod ux_pause;
 mod ux_settings;
@@ -167,6 +168,7 @@ fn main() {
         let dt = if screen == Screen::Playing { frame_dt } else { 0.0 };
         time += dt;
         ui_time += frame_dt;
+        ui_theme::set_clock(ui_time, cfg.reduce_flicker); // [v14] 메뉴 깜빡임과 그레인 시계
         let sw = cfg.width;
         let sh = cfg.height;
 

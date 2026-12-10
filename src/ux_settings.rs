@@ -6,7 +6,8 @@ use raylib::prelude::*;
 use crate::config::{self, Config};
 use crate::i18n::{self, Texts};
 use crate::menu;
-use crate::text::{self, UiFont};
+use crate::text::UiFont;
+use crate::ui_theme;
 use crate::ux_options::{self, UxOptions};
 use crate::ux_title;
 
@@ -261,6 +262,7 @@ fn fit(s: &str, max: usize) -> String {
 }
 
 // 이름과 값을 한 줄로. 값은 그대로 두고 이름을 줄인다.
+#[allow(dead_code)] // v14: 두 열 그리기로 바뀌었다. 테스트가 쓴다.
 fn fit_line(label: &str, value: &str, w: i32, fs: i32) -> String {
     let max = ((w - 32).max(0) as f32 / (fs as f32 * 0.8)).max(8.0) as usize;
     if value.is_empty() {
@@ -272,21 +274,20 @@ fn fit_line(label: &str, value: &str, w: i32, fs: i32) -> String {
 
 // 화면 그리기. 줄 이름과 값을 한 줄에 쓴다.
 pub fn draw(d: &mut RaylibDrawHandle<'_>, sw: i32, sh: i32, texts: &Texts, font: &UiFont, cursor: usize, o: &UxOptions, cfg: &Config) {
-    d.draw_rectangle(0, 0, sw, sh, Color::new(0, 0, 0, 200));
+    ui_theme::vignette(d, sw, sh, 1.0);
     let fs = ux_title::row_font(sh);
     let title = i18n::t(texts, "ux.set.title");
-    text::draw(d, font, &title, menu::center_x(sw, &title, fs + 10), sh * 8 / 100, fs + 10, Color::new(230, 225, 210, 255));
+    ui_theme::draw_centered(d, font, &title, sw, sh * 8 / 100, fs + 10, ui_theme::bone(255));
     let top = scroll_top(cursor);
     for i in top..(top + VISIBLE).min(ROWS) {
         let r = row_rect(sw, sh, top, i);
         let label = i18n::t(texts, ROW_KEYS[i]);
         let value = value_text(texts, o, cfg, i);
-        let line = fit_line(&label, &value, r.width as i32, fs);
-        ux_title::draw_row(d, r, &line, cursor == i, true, font, fs);
+        ui_theme::draw_item2(d, font, r, &label, &value, cursor == i, true, fs);
     }
     let hint = i18n::t(texts, "ux.set.hint");
     let hs = (fs * 2 / 3).max(12);
-    text::draw(d, font, &hint, menu::center_x(sw, &hint, hs), sh - hs - 10, hs, Color::new(120, 118, 110, 255));
+    ui_theme::draw_hint(d, font, &hint, sw, sh, hs);
 }
 
 #[cfg(test)]

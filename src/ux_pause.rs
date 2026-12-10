@@ -4,7 +4,8 @@ use raylib::prelude::*;
 
 use crate::i18n::{self, Texts};
 use crate::menu;
-use crate::text::{self, UiFont};
+use crate::text::UiFont;
+use crate::ui_theme;
 use crate::ux_title;
 
 pub const P_RESUME: usize = 0;
@@ -55,10 +56,11 @@ pub fn wants_resume(rl: &RaylibHandle) -> bool {
 
 // 그리기. 뒤의 장면 위에 어둡게 덮고 줄을 쓴다.
 pub fn draw(d: &mut RaylibDrawHandle<'_>, sw: i32, sh: i32, texts: &Texts, font: &UiFont, cursor: usize) {
-    d.draw_rectangle(0, 0, sw, sh, Color::new(0, 0, 0, 170));
+    // [v14] 화면 전체 박스 대신 어두운 비네트. 제목은 가운데 세리프.
+    ui_theme::vignette(d, sw, sh, 1.0);
     let fs = ux_title::row_font(sh);
     let title = i18n::t(texts, "menu.pause.title");
-    text::draw(d, font, &title, menu::center_x(sw, &title, fs + 10), sh * 14 / 100, fs + 10, Color::new(230, 225, 210, 255));
+    ui_theme::draw_centered(d, font, &title, sw, sh * 14 / 100, fs + 10, ui_theme::bone(255));
     for i in 0..PAUSE_ROWS {
         let label = i18n::t(texts, PAUSE_KEYS[i]);
         ux_title::draw_row(d, ux_title::row_rect(sw, sh, i), &label, cursor == i, true, font, fs);

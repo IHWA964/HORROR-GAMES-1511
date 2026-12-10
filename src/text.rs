@@ -3,12 +3,16 @@ use raylib::prelude::*;
 
 use crate::i18n::Texts;
 
-pub const FONT_PATH: &str = "assets/fonts/NotoSansKR-Regular.ttf";
+pub const FONT_PATH: &str = "assets/fonts/NotoSansKR-Regular.ttf"; // 기본 글꼴(폴백)
+pub const SERIF_PATH: &str = "assets/fonts/NanumMyeongjo-Regular.ttf"; // [v14] 제목, 대사용 세리프
+pub const MONO_PATH: &str = "assets/fonts/NanumGothicCoding-Regular.ttf"; // [v14] 목표 줄, 키 안내, 값용 모노스페이스
 const FONT_SIZE: i32 = 32;
 
 // 이름을 Text가 아닌 UiFont로 둔다(raylib 이름과 겹치지 않게).
 pub struct UiFont {
     pub font: Option<Font>, // 폰트 파일이 없으면 None (기본 글자로 대신 그림)
+    pub serif: Option<Font>, // [v14] 세리프. 없으면 font를 쓴다
+    pub mono: Option<Font>,  // [v14] 모노스페이스. 없으면 font를 쓴다
 }
 
 // 화면에 실제로 쓰는 글자만 모은다: ASCII + 불러온 언어 문구에 나온 글자 + 자주 쓰는 문장부호.
@@ -25,7 +29,7 @@ fn glyph_string(texts: &Texts) -> String {
             }
         }
     }
-    for c in ['·', '…', '“', '”', '‘', '’', '—', '→', '※'] {
+    for c in ['·', '…', '“', '”', '‘', '’', '—', '→', '※', '›'] {
         set.insert(c);
     }
     set.into_iter().collect()
@@ -40,7 +44,10 @@ pub fn load(rl: &mut RaylibHandle, thread: &RaylibThread, texts: &Texts) -> UiFo
     if font.is_none() {
         eprintln!("경고: 한글 폰트를 못 찾았습니다({FONT_PATH}). 한글이 깨질 수 있습니다.");
     }
-    UiFont { font }
+    // [v14] 세리프와 모노는 같은 글자 목록으로 읽는다. 없으면 None이고 기본 글꼴로 대신 그린다.
+    let serif = rl.load_font_ex(thread, SERIF_PATH, FONT_SIZE, Some(glyphs.as_str())).ok();
+    let mono = rl.load_font_ex(thread, MONO_PATH, FONT_SIZE, Some(glyphs.as_str())).ok();
+    UiFont { font, serif, mono }
 }
 
 // 글자 한 줄을 그린다. 폰트가 없으면 기본 글자(ASCII만 가능)로 그린다.
@@ -55,6 +62,26 @@ pub fn draw(
     color: Color,
 ) {
     match &t.font {
+        Some(f) => {
+            d.draw_text_ex(f, s, Vector2::new(x as f32, y as f32), size as f32, 1.0, color);
+        }
+        None => d.draw_text(s, x, y, size, color),
+    }
+}
+
+/// [v14] 세리프 글자(제목, 대사). 세리프가 없으면 기본 글꼴로 그린다. 2D 블록 안에서만 쓴다.
+pub fn draw_serif(d: &mut RaylibDrawHandle<'_>, t: &UiFont, s: &str, x: i32, y: i32, size: i32, color: Color) {
+    match t.serif.as_ref().or(t.font.as_ref()) {
+        Some(f) => {
+            d.draw_text_ex(f, s, Vector2::new(x as f32, y as f32), size as f32, 1.0, color);
+        }
+        None => d.draw_text(s, x, y, size, color),
+    }
+}
+
+/// [v14] 모노스페이스 글자(목표 줄, 키 안내, 값). 없으면 기본 글꼴로 그린다. 2D 블록 안에서만 쓴다.
+pub fn draw_mono(d: &mut RaylibDrawHandle<'_>, t: &UiFont, s: &str, x: i32, y: i32, size: i32, color: Color) {
+    match t.mono.as_ref().or(t.font.as_ref()) {
         Some(f) => {
             d.draw_text_ex(f, s, Vector2::new(x as f32, y as f32), size as f32, 1.0, color);
         }
