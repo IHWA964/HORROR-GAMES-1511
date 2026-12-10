@@ -1,0 +1,93 @@
+name: Import verified Poly Haven CC0 textures for Issue 8
+
+on:
+  push:
+    branches:
+      - ai/pally-assets-8
+
+permissions:
+  contents: write
+
+jobs:
+  import-verified-textures:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@v4
+
+      - name: Download and verify exact official 1K assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          dest="seven-map-horror/assets/polyhaven-cc0-pbr-1k/textures"
+          mkdir -p "$dest"
+          fetch() {
+            local name="$1" bytes="$2" sha="$3" url="$4"
+            curl --fail --location --retry 3 --retry-delay 1 --silent --show-error "$url" --output "$dest/$name"
+            actual_bytes="$(wc -c < "$dest/$name" | tr -d ' ')"
+            actual_sha="$(sha256sum "$dest/$name" | cut -d ' ' -f 1)"
+            test "$actual_bytes" = "$bytes"
+            test "$actual_sha" = "$sha"
+            echo "verified $name bytes=$actual_bytes sha256=$actual_sha"
+          }
+          fetch wood_plank_wall_diff_1k.jpg 498698 680a9959d3f805254e00b3ce9adaffb7b01dccbe84f3e89379bb5f91a116ada5 https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_plank_wall/wood_plank_wall_diff_1k.jpg
+          fetch wood_plank_wall_nor_gl_1k.jpg 683480 c0745689b801cd8fa296ed9badf0643cda2f9328ef310636c993cf3c3c413196 https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_plank_wall/wood_plank_wall_nor_gl_1k.jpg
+          fetch wood_plank_wall_arm_1k.jpg 436748 d72cbc04f0173206930ab8e236d4292de90843466c12400923410e91ede5dbd6 https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_plank_wall/wood_plank_wall_arm_1k.jpg
+          fetch worn_plaster_wall_diff_1k.jpg 750361 f769bee35504ff713e89e89d2b64c1eb3c373dd184973ac8706310f19fd63efe https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/worn_plaster_wall/worn_plaster_wall_diff_1k.jpg
+          fetch worn_plaster_wall_nor_gl_1k.jpg 680164 5d1dc80a354fc7de3f0ada286176b56d50067c85c9f95140aadf7d5db15adee1 https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/worn_plaster_wall/worn_plaster_wall_nor_gl_1k.jpg
+          fetch worn_plaster_wall_arm_1k.jpg 404665 e16208925a30c07d17d579c33132e4a8aae2881844cdd1736fc59a00b577b995 https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/worn_plaster_wall/worn_plaster_wall_arm_1k.jpg
+          fetch concrete_floor_worn_001_diff_1k.jpg 118806 6e40c0fc908f4d66431836f5abe203f3a4eb064e88824378a91a46a26e2f464c https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_floor_worn_001/concrete_floor_worn_001_diff_1k.jpg
+          fetch concrete_floor_worn_001_nor_gl_1k.jpg 110906 523bd94a1be5dd2f11c2ae2b7d7c77445cf5bd9e41604db515a7c8364dcba067 https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_floor_worn_001/concrete_floor_worn_001_nor_gl_1k.jpg
+          fetch concrete_floor_worn_001_rough_1k.jpg 181942 069efe4ca018e0ef61fd8cc9964395ba8272284ae239da68d7f87988e2e9f488 https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_floor_worn_001/concrete_floor_worn_001_rough_1k.jpg
+
+      - name: Write provenance and intended non-destructive use
+        shell: bash
+        run: |
+          set -euo pipefail
+          dest="seven-map-horror/assets/polyhaven-cc0-pbr-1k"
+          cat > "$dest/README.md" <<'EOF'
+          # Poly Haven CC0 PBR starter textures (1K)
+
+          Nine unmodified official Poly Haven 1024 x 1024 JPEG downloads: diffuse, OpenGL tangent-space normal and packed AO/roughness/metal maps for `wood_plank_wall` and `worn_plaster_wall`, plus diffuse, OpenGL normal and roughness for `concrete_floor_worn_001`.
+
+          ## License and provenance
+          Poly Haven's license page states its assets are CC0, may be used commercially and redistributed, and require no attribution (credit is appreciated). Exact official asset pages, CDN URLs, byte counts and SHA-256 values are in `ASSET_MANIFEST.json`. The import workflow stops if any byte count or SHA-256 differs.
+
+          Sources: https://polyhaven.com/license, https://polyhaven.com/a/wood_plank_wall, https://polyhaven.com/a/worn_plaster_wall, https://polyhaven.com/a/concrete_floor_worn_001
+
+          ## Candidate use only; not bound to map geometry yet
+          - B2 parking: concrete on floor surfaces; plaster on exposed concrete walls and columns.
+          - Coin noraebang: wood laminate on existing booth doors/trim; plaster on entry/service walls.
+          - Night office: wood on existing desk/cabinet surfaces; plaster on selected walls.
+
+          Confirm target mesh/material slots, UV direction and texel scale before binding. These source textures are not yet attached to a map mesh or demo. Preserve every original; later map changes need new versioned output files. This 1K starter is separate from the downloaded 8K source set.
+          EOF
+          cat > "$dest/ASSET_MANIFEST.json" <<'EOF'
+          {
+            "title": "Poly Haven CC0 PBR starter textures (1K)",
+            "license": {"name":"CC0","source":"https://polyhaven.com/license","verified":"2026-12-10","attribution":"optional"},
+            "assets": [
+              {"file":"textures/wood_plank_wall_diff_1k.jpg","asset":"wood_plank_wall","map_type":"diffuse","bytes":498698,"sha256":"680a9959d3f805254e00b3ce9adaffb7b01dccbe84f3e89379bb5f91a116ada5","source":"https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_plank_wall/wood_plank_wall_diff_1k.jpg","page":"https://polyhaven.com/a/wood_plank_wall"},
+              {"file":"textures/wood_plank_wall_nor_gl_1k.jpg","asset":"wood_plank_wall","map_type":"normal_gl","bytes":683480,"sha256":"c0745689b801cd8fa296ed9badf0643cda2f9328ef310636c993cf3c3c413196","source":"https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_plank_wall/wood_plank_wall_nor_gl_1k.jpg","page":"https://polyhaven.com/a/wood_plank_wall"},
+              {"file":"textures/wood_plank_wall_arm_1k.jpg","asset":"wood_plank_wall","map_type":"ao_roughness_metal","channels":"R=AO,G=roughness,B=metallic","bytes":436748,"sha256":"d72cbc04f0173206930ab8e236d4292de90843466c12400923410e91ede5dbd6","source":"https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_plank_wall/wood_plank_wall_arm_1k.jpg","page":"https://polyhaven.com/a/wood_plank_wall"},
+              {"file":"textures/worn_plaster_wall_diff_1k.jpg","asset":"worn_plaster_wall","map_type":"diffuse","bytes":750361,"sha256":"f769bee35504ff713e89e89d2b64c1eb3c373dd184973ac8706310f19fd63efe","source":"https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/worn_plaster_wall/worn_plaster_wall_diff_1k.jpg","page":"https://polyhaven.com/a/worn_plaster_wall"},
+              {"file":"textures/worn_plaster_wall_nor_gl_1k.jpg","asset":"worn_plaster_wall","map_type":"normal_gl","bytes":680164,"sha256":"5d1dc80a354fc7de3f0ada286176b56d50067c85c9f95140aadf7d5db15adee1","source":"https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/worn_plaster_wall/worn_plaster_wall_nor_gl_1k.jpg","page":"https://polyhaven.com/a/worn_plaster_wall"},
+              {"file":"textures/worn_plaster_wall_arm_1k.jpg","asset":"worn_plaster_wall","map_type":"ao_roughness_metal","channels":"R=AO,G=roughness,B=metallic","bytes":404665,"sha256":"e16208925a30c07d17d579c33132e4a8aae2881844cdd1736fc59a00b577b995","source":"https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/worn_plaster_wall/worn_plaster_wall_arm_1k.jpg","page":"https://polyhaven.com/a/worn_plaster_wall"},
+              {"file":"textures/concrete_floor_worn_001_diff_1k.jpg","asset":"concrete_floor_worn_001","map_type":"diffuse","bytes":118806,"sha256":"6e40c0fc908f4d66431836f5abe203f3a4eb064e88824378a91a46a26e2f464c","source":"https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_floor_worn_001/concrete_floor_worn_001_diff_1k.jpg","page":"https://polyhaven.com/a/concrete_floor_worn_001"},
+              {"file":"textures/concrete_floor_worn_001_nor_gl_1k.jpg","asset":"concrete_floor_worn_001","map_type":"normal_gl","bytes":110906,"sha256":"523bd94a1be5dd2f11c2ae2b7d7c77445cf5bd9e41604db515a7c8364dcba067","source":"https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_floor_worn_001/concrete_floor_worn_001_nor_gl_1k.jpg","page":"https://polyhaven.com/a/concrete_floor_worn_001"},
+              {"file":"textures/concrete_floor_worn_001_rough_1k.jpg","asset":"concrete_floor_worn_001","map_type":"roughness","bytes":181942,"sha256":"069efe4ca018e0ef61fd8cc9964395ba8272284ae239da68d7f87988e2e9f488","source":"https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_floor_worn_001/concrete_floor_worn_001_rough_1k.jpg","page":"https://polyhaven.com/a/concrete_floor_worn_001"}
+            ],
+            "map_application": "not yet applied; mesh/material and UV verification required"
+          }
+          EOF
+
+      - name: Commit verified assets to the assigned branch and remove one-time trigger
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm .github/workflows/pally-polyhaven-assets-import-on-push.yml
+          git add seven-map-horror/assets/polyhaven-cc0-pbr-1k
+          git commit -m "assets: add verified Poly Haven CC0 PBR starter set"
+          git push origin HEAD:ai/pally-assets-8
