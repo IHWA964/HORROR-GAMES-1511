@@ -1,0 +1,25 @@
+const { chromium } = require('playwright');
+const path = require('path'); const fs = require('fs');
+const C = require('./seven-map-horror/collision.js');
+(async () => {
+  const out = { errors: [], unit: {} };
+  out.unit = { a: C.resolveX(0, 100), b: C.resolveX(10, -100), c: C.resolveX(0, 3), d: C.resolveX(4.5, 4.9), e: C.isBlocked(0, 100), f: C.isBlocked(0, 3) };
+  const browser = await chromium.launch({ args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'] });
+  out.browser = browser.version();
+  const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') out.errors.push(m.type() + ': ' + m.text()); });
+  page.on('pageerror', e => out.errors.push('pageerror: ' + e.message));
+  await page.goto('file://' + path.resolve('seven-map-horror/test.html')); await page.waitForTimeout(600);
+  const st = () => page.evaluate(() => window.__collisionState());
+  fs.mkdirSync('out', { recursive: true });
+  const hold = async (k, ms) => { await page.keyboard.down(k); await page.waitForTimeout(ms); await page.keyboard.up(k); await page.waitForTimeout(100); };
+  out.start = await st();
+  await hold('KeyD', 1000); out.d1 = await st();
+  await hold('KeyD', 2500); out.d2 = await st(); await page.screenshot({ path: 'out/at_wall.png' });
+  await page.keyboard.down('KeyD'); await page.waitForTimeout(1500); out.stillHolding = await st(); await page.keyboard.up('KeyD');
+  await hold('KeyA', 1000); out.back = await st();
+  await hold('KeyW', 1000); out.slideZ = await st();
+  fs.writeFileSync('out/result.json', JSON.stringify(out, null, 2));
+  console.log(JSON.stringify(out));
+  await browser.close();
+})();

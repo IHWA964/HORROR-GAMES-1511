@@ -1,0 +1,16 @@
+name: booytest
+on:
+  push:
+    branches: [exp/booy-test2]
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm i playwright@1.49.0 && npx playwright install --with-deps chromium
+      - run: node booy_test.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: booyout, path: out }
