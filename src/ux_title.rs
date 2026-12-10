@@ -74,8 +74,12 @@ pub fn update(rl: &RaylibHandle, sw: i32, sh: i32, cursor: &mut usize, has_save:
 // 줄 한 칸 그리기. 글자는 칸 가운데에 맞춘다(menu::draw_row는 칸 아래로 내려 그려서 쓰지 않는다).
 // 설정, 슬롯, 키 설정, 일시정지 화면이 함께 쓴다.
 pub fn draw_row(d: &mut RaylibDrawHandle<'_>, r: Rectangle, label: &str, selected: bool, enabled: bool, font: &UiFont, fs: i32) {
-    // [v14] 박스 없이 글자만. 고른 줄의 표식과 얇은 선은 ui_theme::draw_item이 그린다.
-    ui_theme::draw_item(d, font, r, label, selected, enabled, fs);
+    // [v14] 글자 블록(표식과 글자)을 칸 가운데에 둔다. 블록 폭은 실제 글꼴로 잰다.
+    let lw = ui_theme::serif_width(font, label, fs);
+    let block = 8 + fs + lw;
+    let x0 = r.x + (r.width - block as f32) / 2.0 - 4.0;
+    let rr = Rectangle::new(x0, r.y, (lw + fs + 24) as f32, r.height);
+    ui_theme::draw_item(d, font, rr, label, selected, enabled, fs);
 }
 
 // 복도 정지 장면 대신 천천히 전진하는 복도. 바닥과 천장의 띠가 소실점으로 모이고,
@@ -84,8 +88,8 @@ fn draw_backdrop(d: &mut RaylibDrawHandle<'_>, sw: i32, sh: i32, t: f32, reduce_
     let t = if reduce_motion { 0.0 } else { t };
     d.clear_background(Color::BLACK);
     let horizon = sh * 52 / 100;
-    d.draw_rectangle_gradient_v(0, 0, sw, horizon, Color::new(8, 8, 9, 255), Color::new(22, 20, 18, 255));
-    d.draw_rectangle_gradient_v(0, horizon, sw, sh - horizon, Color::new(30, 27, 23, 255), Color::new(7, 7, 7, 255));
+    d.draw_rectangle_gradient_v(0, 0, sw, horizon, Color::new(20, 19, 18, 255), Color::new(44, 40, 35, 255));
+    d.draw_rectangle_gradient_v(0, horizon, sw, sh - horizon, Color::new(56, 50, 43, 255), Color::new(16, 15, 14, 255));
     // 바닥과 천장의 띠: 가까울수록 넓고 밝고, 소실점 쪽으로 천천히 밀려온다.
     let phase = (t * 0.06).fract();
     for k in 0..9 {
@@ -125,8 +129,8 @@ fn draw_backdrop(d: &mut RaylibDrawHandle<'_>, sw: i32, sh: i32, t: f32, reduce_
         d.draw_rectangle((sw - w) / 2, y, w, 4, Color::new(200, 190, 160, a));
     }
     // 위아래 가장자리를 어둡게 눌러 화면 가장자리를 가린다.
-    d.draw_rectangle_gradient_v(0, 0, sw, sh / 5, Color::new(0, 0, 0, 210), Color::new(0, 0, 0, 0));
-    d.draw_rectangle_gradient_v(0, sh - sh / 4, sw, sh / 4, Color::new(0, 0, 0, 0), Color::new(0, 0, 0, 230));
+    d.draw_rectangle_gradient_v(0, 0, sw, sh / 5, Color::new(0, 0, 0, 110), Color::new(0, 0, 0, 0));
+    d.draw_rectangle_gradient_v(0, sh - sh / 4, sw, sh / 4, Color::new(0, 0, 0, 0), Color::new(0, 0, 0, 150));
 }
 
 // 제목과 줄을 그린다. 연출 시각은 메뉴에서도 흐른다(main의 ui_time).
@@ -158,30 +162,73 @@ pub fn draw_with(
     reduce_motion: bool,
     reduce_flicker: bool,
 ) {
+    draw_intro(d, sw, sh, texts, font, cursor, has_save, time, if fade_in >= 1.0 { f32::MAX } else { 0.0 }, reduce_motion, reduce_flicker);
+}
+
+/// [v14] 타이틀 등장 연출을 포함한 그리기. age는 메뉴에 들어온 뒤 흐른 초다(main이 센다, 아주 크면 다 보인다).
+/// 부제는 위에 작게, 제목 「물 반 컵」은 큰 세리프로 가운데에 놓는다. 제목은 0.8초 페이드인하며 아주 약하게 떤다.
+/// 메뉴 줄은 0.5초 뒤부터 0.15초 간격으로 차례로 나타난다. reduce_motion이 켜지면 떨림 없이 모두 즉시 보인다.
+pub fn draw_intro(
+    d: &mut RaylibDrawHandle<'_>,
+    sw: i32,
+    sh: i32,
+    texts: &Texts,
+    font: &UiFont,
+    cursor: usize,
+    has_save: bool,
+    time: f32,
+    age: f32,
+    reduce_motion: bool,
+    reduce_flicker: bool,
+) {
     draw_backdrop(d, sw, sh, time, reduce_motion, reduce_flicker);
-    let a = (255.0 * fade_in.clamp(0.0, 1.0)) as u8;
+    let fade = if reduce_motion { 1.0 } else { (age / TITLE_FADE_S).clamp(0.0, 1.0) };
+    let jitter = if reduce_motion || fade >= 1.0 { 0 } else { ((age * 37.0).sin() * 1.2 * (1.0 - fade)) as i32 };
+    let a = (255.0 * fade) as u8;
     let fs = row_font(sh);
-    let title = i18n::t(texts, "window.title");
-    let title_chars = title.chars().count().max(1) as f32;
-    let fit = ((sw as f32 * 0.9) / (title_chars * 0.8)) as i32;
-    let tsize = (fs * 2).min(fit).max(12);
-    let ty = sh * 14 / 100;
-    // [v14] 제목은 가운데 세리프, 부제는 작은 세리프 뼈색
-    ui_theme::draw_title(d, font, &title, sw, ty, tsize, a);
+    let kicker = i18n::t(texts, "title.kicker");
+    let name = i18n::t(texts, "title.name");
+    let kicker_size = (fs * 2 / 3).max(12);
+    let kicker_y = sh * 16 / 100;
+    let mut tsize = fs * 2;
+    while ui_theme::serif_width(font, &name, tsize) > sw * 8 / 10 && tsize > 12 {
+        tsize -= 2;
+    }
+    let title_y = kicker_y + kicker_size + 6;
+    let tag_size = (fs * 4 / 5).max(12);
+    ui_theme::draw_centered(d, font, &kicker, sw, kicker_y, kicker_size, ui_theme::bone(a / 2 + 30));
+    ui_theme::draw_title_dx(d, font, &name, sw, jitter, title_y, tsize, a);
     let tag = i18n::t(texts, "title.tagline");
-    ui_theme::draw_centered(d, font, &tag, sw, ty + tsize + 8, fs, ui_theme::bone(a / 2 + 60));
+    ui_theme::draw_centered(d, font, &tag, sw, title_y + tsize + 10, tag_size, ui_theme::bone(a / 2 + 60));
     for i in 0..TITLE_ROWS {
+        let appear = if reduce_motion { 0.0 } else { TITLE_ROW_DELAY_S + i as f32 * TITLE_ROW_STEP_S };
+        if age < appear {
+            continue;
+        }
         let label = i18n::t(texts, TITLE_KEYS[i]);
         let enabled = (i != T_CONTINUE && i != T_SLOTS) || has_save;
         draw_row(d, row_rect(sw, sh, i), &label, cursor == i, enabled, font, fs);
     }
-    // [v14] 아래 안내는 모노스페이스, 가운데. 필름 그레인과 비네트를 마지막에 얹는다.
+    // 아래 안내는 짧은 모노스페이스 한 줄. 그레인은 얇게, 비네트는 가운데를 살리는 세기로.
     let hint = i18n::t(texts, "title.hint");
-    let hs = (fs * 2 / 3).max(12);
+    let hs = (fs * 3 / 4).max(14);
     ui_theme::draw_hint(d, font, &hint, sw, sh, hs);
-    ui_theme::vignette(d, sw, sh, 1.0);
+    ui_theme::vignette(d, sw, sh, 0.45);
     ui_theme::grain(d, sw, sh, time, 1.0);
 }
+
+/// [v14] 제목 블록(부제, 제목, 부제 아래 줄)이 끝나는 세로 위치. 메뉴 첫 줄이 그 아래에 있어야 한다.
+pub fn title_block_bottom(sh: i32) -> i32 {
+    let fs = row_font(sh);
+    let kicker = (fs * 2 / 3).max(12);
+    let tsize = fs * 2;
+    let tag = (fs * 4 / 5).max(12);
+    sh * 16 / 100 + kicker + 6 + tsize + 10 + tag
+}
+
+const TITLE_FADE_S: f32 = 0.8;
+const TITLE_ROW_DELAY_S: f32 = 0.5;
+const TITLE_ROW_STEP_S: f32 = 0.15;
 
 #[cfg(test)]
 mod layout_tests {
@@ -198,6 +245,14 @@ mod layout_tests {
             }
             let last = row_rect(sw, sh, TITLE_ROWS - 1);
             assert!(last.y + last.height < (sh - 30) as f32, "hint overlaps rows at {sw}x{sh}");
+        }
+    }
+
+    // 제목 블록은 첫 메뉴 줄 위에서 끝난다(세 창 크기).
+    #[test]
+    fn title_block_ends_above_first_row() {
+        for sh in [360, 720, 1080] {
+            assert!(title_block_bottom(sh) <= row_rect(1280, sh, 0).y as i32, "title overlaps menu at sh={sh}");
         }
     }
 

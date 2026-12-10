@@ -1,4 +1,5 @@
 // 글자 그리기는 이 파일에만 둔다. 나중에 SDL_ttf나 cosmic-text로 바꿀 때 이 파일만 고친다.
+use raylib::core::text::RaylibFont;
 use raylib::prelude::*;
 
 use crate::i18n::Texts;
@@ -76,6 +77,14 @@ pub fn draw_serif(d: &mut RaylibDrawHandle<'_>, t: &UiFont, s: &str, x: i32, y: 
             d.draw_text_ex(f, s, Vector2::new(x as f32, y as f32), size as f32, 1.0, color);
         }
         None => d.draw_text(s, x, y, size, color),
+    }
+}
+
+/// [v14] 세리프 글자 폭(실제 글꼴로 잰 픽셀). 글꼴이 없으면 글자 크기로 어림한다. 가운데 정렬에 쓴다.
+pub fn width_serif(t: &UiFont, s: &str, size: i32) -> i32 {
+    match t.serif.as_ref().or(t.font.as_ref()) {
+        Some(f) => f.measure_text(s, size as f32, 1.0).x as i32,
+        None => s.chars().count() as i32 * size * 6 / 10,
     }
 }
 

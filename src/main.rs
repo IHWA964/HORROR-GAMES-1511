@@ -159,6 +159,10 @@ fn main() {
     let mut walk_amount = 0.0f32;
     let mut shake = Shake::default();
     let mut ov: Vec<ux_overlay::Overlay> = Vec::new(); // [menus_ux v12] 겹침 화면 스택
+    // [v14] 화면 전환 페이드: fade_t가 0 이상이면 페이드 중. fade_act는 검게 가렸을 때 할 일(1 새 의뢰, 2 이어하기, 3 타이틀).
+    let mut fade_t = -1.0f32;
+    let mut fade_act = 0u8;
+    let mut menu_age = 0.0f32; // 메뉴에 들어온 뒤 흐른 초(타이틀 등장 연출)
 
     while !rl.window_should_close() {
         steam::run_callbacks(); // 매 프레임: 스팀 알림 처리(스팀이 꺼져 있으면 아무 일도 없다)
@@ -170,6 +174,7 @@ fn main() {
         time += dt;
         ui_time += frame_dt;
         ui_theme::set_clock(ui_time, cfg.reduce_flicker); // [v14] 메뉴 깜빡임과 그레인 시계
+        if screen == Screen::Menu { menu_age += frame_dt; } else { menu_age = 0.0; }
         let sw = cfg.width;
         let sh = cfg.height;
 
@@ -196,6 +201,37 @@ fn main() {
             }
         }
 
+        // [v14] 화면 전환 페이드: 검게 가린 가운데 화면 상태를 바꾼다. 페이드 중에는 입력을 받지 않는다.
+        if fade_t >= 0.0 {
+            input_free = false;
+            fade_t += frame_dt;
+            if fade_t >= FADE_HALF && fade_act != 0 {
+                match fade_act {
+                    1 => {
+                        state = Some(start_new(&cfg));
+                        cursor = 0;
+                        screen = Screen::Playing;
+                    }
+                    2 => {
+                        state = Some(load_game(&cfg));
+                        cursor = 0;
+                        screen = Screen::Playing;
+                    }
+                    _ => {
+                        if let Some(s) = state.as_ref() {
+                            save_state(s);
+                        }
+                        state = None;
+                        cursor = 0;
+                        screen = Screen::Menu;
+                    }
+                }
+                fade_act = 0;
+            }
+            if fade_t >= FADE_TOTAL {
+                fade_t = -1.0;
+            }
+        }
         // [menus_ux v12] 겹침 화면이 열려 있으면 그 화면이 입력을 먼저 받는다.
         let overlay_open = !ov.is_empty();
         if input_free && overlay_open {
@@ -228,10 +264,9 @@ fn main() {
                     }
                 },
                 ux_overlay::Act::StartNew => {
-                    state = Some(start_new(&cfg));
                     ov.clear();
-                    cursor = 0;
-                    screen = Screen::Playing;
+                    fade_act = 1;
+                    fade_t = 0.0;
                 }
                 ux_overlay::Act::KeysDone(km) => {
                     if let Some(g) = state.as_mut() {
@@ -275,15 +310,13 @@ fn main() {
                                 if has_save {
                                     ov.push(ux_overlay::Overlay::confirm_new());
                                 } else {
-                                    state = Some(start_new(&cfg));
-                                    cursor = 0;
-                                    screen = Screen::Playing;
+                                    fade_act = 1;
+                                    fade_t = 0.0;
                                 }
                             }
                             menu::MAIN_CONTINUE => {
-                                state = Some(load_game(&cfg));
-                                cursor = 0;
-                                screen = Screen::Playing;
+                                fade_act = 2;
+                                fade_t = 0.0;
                             }
                             menu::MAIN_SETTINGS => ov.push(ux_overlay::Overlay::ux()),
                             _ => break, // 종료
@@ -335,12 +368,8 @@ fn main() {
                             ux_pause::P_KEYS => ov.push(ux_overlay::Overlay::keys()),
                             ux_pause::P_SLOT_SAVE => ov.push(ux_overlay::Overlay::slots(true)),
                             ux_pause::P_TO_TITLE => {
-                                if let Some(s) = state.as_ref() {
-                                    save_state(s);
-                                }
-                                state = None;
-                                cursor = 0;
-                                screen = Screen::Menu;
+                                fade_act = 3;
+                                fade_t = 0.0;
                             }
                             _ => break, // 종료(아래 마지막 저장)
                         }
@@ -390,7 +419,7 @@ fn main() {
             None => d.clear_background(Color::BLACK),
         }
         match screen {
-            Screen::Menu => ux_title::draw_with(&mut d, sw, sh, &texts, &font, cursor, has_save, ui_time, 1.0, cfg.reduce_motion, cfg.reduce_flicker),
+            Screen::Menu => ux_title::draw_intro(&mut d, sw, sh, &texts, &font, cursor, has_save, ui_time, menu_age, cfg.reduce_motion, cfg.reduce_flicker),
             Screen::Playing => {}
             Screen::Paused => ux_pause::draw(&mut d, sw, sh, &texts, &font, cursor),
             Screen::Settings => {
@@ -399,6 +428,11 @@ fn main() {
         }
         if let Some(top) = ov.last() {
             ux_overlay::draw(&mut d, sw, sh, &texts, &font, top, &cfg); // [menus_ux v12] 겹침 화면
+        }
+        if fade_t >= 0.0 {
+            // [v14] 검게 덮었다가 걷는다(앞 절반 올라가고 뒤 절반 내려간다)
+            let a = if fade_t < FADE_HALF { fade_t / FADE_HALF } else { (FADE_TOTAL - fade_t) / FADE_HALF };
+            ui_theme::blackout(&mut d, sw, sh, a);
         }
         if headphone_open {
             menu::draw_notice(&mut d, sw, sh, &texts, &font);
@@ -421,6 +455,10 @@ fn title_index(o: ux_title::TitleOut) -> Option<usize> {
         _ => None,
     }
 }
+
+// [v14] 화면 전환 페이드 길이(초). 앞 절반은 검게 가려지고 그때 화면을 바꾼다.
+const FADE_TOTAL: f32 = 0.8;
+const FADE_HALF: f32 = 0.4;
 
 // 새 게임은 1일차 맵으로 시작한다
 fn new_game(cfg: &Config) -> GameState {

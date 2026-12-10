@@ -251,13 +251,23 @@ pub fn blackout(d: &mut RaylibDrawHandle<'_>, sw: i32, sh: i32, a: f32) {
 
 /// 가운데 정렬 세리프 글자(제목 등). alpha는 페이드 불투명도다.
 pub fn draw_title(d: &mut RaylibDrawHandle<'_>, font: &UiFont, s: &str, sw: i32, y: i32, size: i32, alpha: u8) {
-    let x = (sw - est_width(s, size)) / 2;
+    draw_title_dx(d, font, s, sw, 0, y, size, alpha);
+}
+
+/// [v14] 제목을 가로 가운데에 두고 dx만큼 옆으로 민다(등장 떨림에 쓴다). 폭은 실제 글꼴로 잰다.
+pub fn draw_title_dx(d: &mut RaylibDrawHandle<'_>, font: &UiFont, s: &str, sw: i32, dx: i32, y: i32, size: i32, alpha: u8) {
+    let x = (sw - text::width_serif(font, s, size)) / 2 + dx;
     text::draw_serif(d, font, s, x, y, size, bone(alpha));
+}
+
+/// [v14] 세리프 글자 폭(실제 글꼴 기준). 메뉴 줄의 가운데 정렬에 쓴다.
+pub fn serif_width(font: &UiFont, s: &str, size: i32) -> i32 {
+    text::width_serif(font, s, size)
 }
 
 /// 가운데 정렬 세리프 글자, 색을 정한다.
 pub fn draw_centered(d: &mut RaylibDrawHandle<'_>, font: &UiFont, s: &str, sw: i32, y: i32, size: i32, color: Color) {
-    let x = (sw - est_width(s, size)) / 2;
+    let x = (sw - text::width_serif(font, s, size)) / 2;
     text::draw_serif(d, font, s, x, y, size, color);
 }
 
