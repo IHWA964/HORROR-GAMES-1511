@@ -1,244 +1,180 @@
 # 7개 공간 공포 연출 리서치: 소품·무료 에셋·셰이더
 
 기준일: 2026-12-11 KST
-대상: 세탁소, 스터디카페, 편의점, 아파트 복도, 지하주차장, 코인노래방, 야간 사무실
+대상: 코인세탁소, 스터디카페, 편의점, 아파트 복도, 지하주차장, 코인노래방, 야간 사무실
 
-이 문서는 출처가 확인된 공간 디테일과 에셋을 맵 제작 후보로 정리한다. 실제 매장마다 배치와 서비스는 다르므로 각 항목은 보편적 표준이라고 주장하지 않는다. 출처가 보여주는 실제 요소와 게임용 배치 제안을 구분했다. 사진 링크는 시각 참고용이며, 사진 파일을 복사·재배포하지 않는다. 브랜드·실제 상호·실제 개인 정보는 가져오지 않는다.
+실제 시설의 형태는 점포·건물마다 다르다. 아래는 출처에서 확인된 사례와 게임용 연출 제안을 구분한 참고 자료이며, 모든 공간의 공통 규격을 주장하지 않는다. 사진은 시각 참고 링크만 제공하고 복사·재배포하지 않는다. 브랜드 표기와 실제 개인 정보는 게임에 옮기지 않는다.
 
-## 현재 자료의 실행 상태와 범위
+## 자료 상태와 검증 범위
 
-인수인계 문서 기준으로 정적 GLB와 실행 가능한 브라우저 HTML은 서로 다른 종류의 자료다. 이번 PR은 조사 문서만 추가하며 맵, 셰이더, GLB, 데모 파일은 수정하거나 실행하지 않는다.
+인수인계 문서는 정적 GLB, 실행 가능한 브라우저 HTML, 그리고 미검증 자료를 구분한다. 이 PR은 리서치 문서만 수정했다. 맵, 코드, 셰이더, GLB는 수정·실행하지 않았다.
 
-| 공간 | 인수인계에서 확인된 자료 | 실행 상태의 한계 |
+| 공간 | 인수인계에서 확인한 자료 | 실행 상태와 한계 |
 |---|---|---|
 | 코인세탁소 | `01_laundry_study/laundry_v7.glb` 정적 장면 | 플레이어·게임플레이 스크립트·엔진 충돌 없음. FP 이미지는 오프라인 투영 |
 | 스터디카페 | `01_laundry_study/study_v7.glb` 정적 장면 | 중앙 group 구역은 문 없는 반개방 공간. 실제 게임 플레이 검증 아님 |
-| 편의점 | `02_night_mart/night_store.glb`, `generator.py`, `v3_standalone/index.html` | 독립 HTML 데모가 포함됨. 인수인계는 연속 충돌과 실제 FPS 검증을 확인하지 않음. 실행 경로는 내부 README의 다른 파일명이 아니라 `v3_standalone/index.html` |
-| 아파트 복도 | `03_apartment_corridor/`의 v5 `walkthrough.html`, `apartment_corridor.glb`, 생성 자료 | HTML 파일과 정적 GLB의 존재는 확인됨. 브라우저 전체 플레이 검증으로 간주하지 않음. 별도 v10 사본과 ZIP 원본 v5를 혼동하지 않음 |
-| 지하주차장 | `04_b2_parking/`의 v5.2 GLB와 `first_person_demo.html` | 브라우저 실행·전체 경로·충돌·FPS는 인수인계 자료에서 미검증. 별도 버전 측정값을 v5.2 성능으로 쓰지 않음 |
-| 코인노래방 | `05_coin_noraebang/` 최종 키트 GLB와 별도 `separate_v13_assets/coin_noraebang_scene_v13.glb` | 정적 에셋만 확인. 브라우저 데모 없음. 최종 키트 README 조명 수 10과 metrics 11이 불일치하며, v13 GLB와 최종 키트를 한 버전으로 취급하지 않음 |
-| 야간 사무실 | `06_night_office/seoul_night_office_v19_render_recovery.html`, `v19_static_report.json` | V19에서 실제 장면이 표시된 관찰은 기록됨. 시작부터 종료까지의 플레이, 상호작용, 충돌, 전체 콘솔 상태와 FPS는 미검증 |
+| 편의점 | `02_night_mart/night_store.glb`, `generator.py`, `v3_standalone/index.html` | 독립 HTML 데모 포함. 연속 충돌·실제 FPS는 미검증. 실행 경로는 `v3_standalone/index.html` |
+| 아파트 복도 | `03_apartment_corridor/` v5 `walkthrough.html`, `apartment_corridor.glb`와 생성 자료 | 파일 존재가 전체 플레이 검증을 뜻하지 않음. 별도 v10 사본과 번들 v5 원본을 구분 |
+| 지하주차장 | `04_b2_parking/` v5.2 GLB와 `first_person_demo.html` | 브라우저 실행·전체 경로·충돌·FPS 미검증. 별도 버전의 측정값을 v5.2 결과로 쓰지 않음 |
+| 코인노래방 | `05_coin_noraebang/` 최종 키트 GLB와 별도 `separate_v13_assets/coin_noraebang_scene_v13.glb` | 정적 에셋. 브라우저 데모 없음. README 조명 10개와 metrics 11개가 불일치 |
+| 야간 사무실 | `06_night_office/seoul_night_office_v19_render_recovery.html`, `v19_static_report.json` | V19 장면이 표시된 관찰은 기록됨. 전체 플레이·상호작용·충돌·전체 콘솔·FPS 미검증 |
 
-세 공간 B2·코인노래방·야간 사무실의 별도 검토는 아직 미병합 PR #15에 있다. 해당 검토는 B2 및 코인노래방 GLB의 UV 부재, 야간 사무실 V19의 UV 존재를 기록한다. 이는 main에 머지된 사실로 취급하지 않는다. PBR 텍스처를 적용하기 전에 실제 대상 메시의 `TEXCOORD_n` 유무와 방향을 다시 확인한다. 정적 장면, 렌더되는 HTML, 플레이 가능한 게임을 같은 상태로 표기하지 않는다.
+B2·코인노래방·야간 사무실의 별도 검토는 미병합 PR #15에 있다. PR #15 검토는 B2와 코인노래방 GLB의 UV 부재, 야간 사무실 V19의 UV 존재를 기록했지만 main에 반영된 사실로 취급하지 않는다. 실제 텍스처 적용 전에 대상 primitive의 `TEXCOORD_n`과 UV 방향을 검사해야 한다. 정적 장면, 렌더되는 HTML, 플레이 가능한 게임은 서로 다른 상태다.
 
-## 공간별 10개 디테일 후보
+## 공간별 공포 디테일 10개
 
-각 항목은 출처가 보여준 공간 단서와 게임 안에서 만들 수 있는 시각 요소를 연결한다. 공포 변형은 실제 시설에 흔히 있다는 주장이 아니라 연출 제안이다.
+항목은 출처에서 확인한 공간 단서와 제작 제안을 연결한다. 공포 연출은 실제 시설에서 흔하다는 주장이 아니다.
 
 ### 1. 코인세탁소
-
-참고: [1], [2]
-
-1. 25kg 이상 대형 세탁기가 쓰이는 세탁소 사례를 참고해, 작은 가정용 가전 대신 두꺼운 금속 외곽과 큰 원형 유리문을 가진 업소용 기기를 배치한다. [1]
-2. 세탁기와 건조기 행을 분리하고, 기기별로 다른 투입구·조작부·남은 시간 표시를 만든다. IBS는 여러 대로 한 번에 여러 세탁물을 처리할 수 있고 건조기 시간이 가격표에 표시된 사례를 안내한다. [1]
-3. 유리창의 한글 간판은 `셀프빨래방`, `코인세탁` 같은 실제 표기를 참고한다. [1]
-4. 창문에는 영업 서비스 목록이 붙은 실제 사례처럼 작은 안내 항목과 운영 표시를 둔다. [1]
-5. 건조기 가격표의 `30분` 같은 시간 단위 표기를 참고해 요금·코스 안내판을 만든다. 특정 매장의 현재 요금으로 오인되지 않게 게임 내 가상 가격만 사용한다. [1]
-6. 세제는 매장에서 당연히 판매된다고 가정하지 않는다. IBS는 이용자가 세제를 따로 사서 가져오라고 안내하므로, 개인이 들고 온 세제통과 계량 뚜껑을 소품 후보로 둔다. [1]
-7. 사용 설명은 기기별로 붙이고, 코인·카드 결제 방식은 참고 사진이나 실제 맵 파일에서 확인한 기기 유형에 맞춘다. 확인 전에는 결제 방식을 단정하지 않는다. [1]
-8. 번들 v7의 기존 디테일인 물자국·바닥 반짝임을 재사용 후보로 삼되, 바닥 재질 위에서 보일 정도로만 조절한다. [2]
-9. 번들 v7에 기록된 접이식 주의 표지와 발광 재질 단서는 원본에서 확인할 시각 후보로 삼고, 과한 emissive 면적은 피한다. [2]
-10. 좁은 기기 앞에 세탁물 바구니를 두는 경우에는 실제 플레이어 통로를 막지 않도록 벽면 쪽 장식으로만 배치한다. 이 항목은 동선 제안이며, 특정 매장의 실제 배치를 묘사하지 않는다. [1]
+참고 [1], [2]
+1. 대형 업소용 세탁기의 금속 외곽과 큰 원형 유리문을 사용한다. [1]
+2. 세탁기·건조기를 나누고 조작부, 투입구, 남은 시간 표시를 따로 모델링한다. [1]
+3. 창문 표기는 `셀프빨래방`, `코인세탁` 같은 실제 용례를 참고한다. [1]
+4. 유리창에 서비스 목록과 운영 안내를 작은 글씨로 둔다. [1]
+5. 건조기 시간 단위 가격표를 참고하되 게임용 가상 가격을 쓴다. [1]
+6. 개인이 가져온 세제통과 계량 뚜껑을 둔다. 매장에서 세제를 판다고 일반화하지 않는다. [1]
+7. 결제 투입구와 사용 설명은 선택한 기기 유형에 맞춘다. 코인·카드 결제 방식을 확인 전 단정하지 않는다. [1]
+8. 번들 v7에 기록된 물자국과 바닥 반짝임을 제한적으로 사용한다. [2]
+9. v7의 접이식 주의 표지와 발광 재질 단서를 후보로 삼고 emissive 면적을 절제한다. [2]
+10. 세탁 바구니는 벽 쪽에 두고 세탁기 앞 통로와 플레이어 회전 공간을 남긴다. 이는 게임 동선 제안이다.
 
 ### 2. 스터디카페
-
-참고: [3], [4]
-
-1. 개별 책상과 의자가 줄지어 있는 학습 구역을 만든다. Bomnal 기사에는 개인 공부 좌석과 책상 행의 사진이 있다. [3]
-2. 낮은 칸막이형 개인석과 개방형 공동 테이블을 함께 둔다. 서울시가 소개한 실제 학습 공간은 단독형 자리와 대형 테이블을 함께 보여준다. [4]
-3. 책상 위 개인 조명, 콘센트·충전 포트를 작은 소품으로 나눈다. 서울시 기사에는 개별 책상 조명이, 원효로 사례에는 콘센트와 USB 포트가 나온다. [4]
-4. 개인 사물함의 반복되는 번호판·잠금장치를 살린다. Bomnal에는 월 이용 사물함, 원효로 시설에는 개별 사물함이 기록돼 있다. [3][4]
-5. 입구에 좌석 선택·연장 UI를 가진 키오스크를 둔다. 기사 속 Bomnal은 키오스크 운영 사례가 있고, 서울시 사례에도 좌석 배정 키오스크가 있다. [3][4]
-6. 천장 CCTV를 이용자 좌석과 출입구를 향하게 한다. Bomnal 기사에는 좌석과 보관 물품이 카메라 감시를 받는다고 적혀 있다. [3]
-7. 학습실과 휴게실을 분리하고, 학습실의 음식·대화 금지 안내를 표기한다. [3]
-8. 휴게실에는 소파, 작은 냉장고, 정수기, 커피메이커, 간식 선반을 둔다. [3]
-9. 공기청정기와 실제 식물·인공 나무가 있는 쾌적한 좌석 구역을 참고한다. [3]
-10. 24시간 운영 표시는 한 사례 또는 맵 설정으로 한정해 사용한다. Stars and Stripes는 거의 대부분이 24시간이라고 표현하지만, 모든 업소의 운영시간으로 일반화하지 않는다. [3]
+참고 [3], [4]
+1. 개인 학습 좌석과 책상 행을 만든다. [3]
+2. 낮은 칸막이 개인석과 개방형 공용 테이블을 함께 둔다. [4]
+3. 책상 조명, 콘센트, USB 충전 포트를 각각 작은 디테일로 나눈다. [4]
+4. 번호판과 잠금장치가 반복되는 사물함을 둔다. [3], [4]
+5. 입구에 좌석 선택·연장 키오스크를 둔다. [3], [4]
+6. CCTV가 좌석과 보관 물품을 향하게 배치한다. [3]
+7. 학습실과 휴게 구역을 나누고 음식·대화 안내를 붙인다. [3]
+8. 휴게 구역에 소파, 냉장고, 정수기, 커피메이커와 간식 선반을 둔다. [3]
+9. 공기청정기와 식물 또는 인공 나무를 학습 좌석 주변에 둔다. [3]
+10. 24시간 운영 표시는 해당 사례나 맵 설정에 한정하고 모든 점포의 운영시간처럼 쓰지 않는다. [3]
 
 ### 3. 편의점
-
-참고: [5], [6], [7]
-
-1. 유리문 냉장 쇼케이스와 음료·간편식 진열을 입구에서 먼저 보이게 둔다. 명동 CU 기사와 서울 편의점 사진 가이드가 냉장·식품 진열을 보여준다. [5][6]
-2. 가격표는 상품마다 분리하고, `1+1` 표찰을 냉장 선반에 붙인다. 프로모션은 해당 상품과 적용 기간이 맞는지 보이도록 한다. [6]
-3. 즉석 라면 구역은 컵라면 진열대, 조리기, 뜨거운 물, 전자레인지로 구성한다. Korea Herald는 매장 내 라면 구역과 조리 기계를 보도했다. [5]
-4. 뜨거운 물 디스펜서와 전자레인지를 고객 동선에서 찾기 쉬운 벽면에 배치한다. 사진 가이드는 조리 스테이션에 두 전자레인지와 온수기를 보여준다. [6]
-5. 라면 국물, 캔·병 재활용, 일반 쓰레기 통을 구분해 표기한다. 이는 사진 가이드의 실제 분리 배출 스테이션을 참고한다. [6]
-6. 창가 바 좌석이나 작은 테이블은 지점별 선택 요소로 둔다. 모든 점포에 좌석이 있다고 가정하지 않는다. [6]
-7. 현금인출기(ATM)는 입구나 계산대 근처 서비스 코너의 시각 기준으로 사용한다. [7]
-8. 충전 케이블·휴대폰 액세서리 벽면은 사진 가이드가 촬영한 서울 매장 요소를 참고한다. [6]
-9. 계산대의 POS, 셀프 계산과 출입 인증은 한 화면·한 기기에 합치지 않고 별도 소품으로 구성한다. 야간 무인 운영 사례에는 카드·QR 출입 인증과 점주 알림이 소개돼 있다. [7]
-10. 브랜드 없는 공용 표찰, 상품 가격, 종량제 봉투 안내를 사용한다. 실제 상표·상품 패키지를 복제하지 않는다. 종량제 봉투 판매는 서울 편의점 안내에서 확인된다. [7]
+참고 [5], [6], [7]
+1. 입구에서 유리문 냉장 쇼케이스와 음료·간편식 진열이 먼저 보이게 한다. [5], [6]
+2. 냉장 선반의 상품별 가격표와 `1+1` 표찰을 분리하고 적용 기간을 표시한다. [6]
+3. 컵라면 진열, 자동 조리기, 온수, 전자레인지를 한 조리 구역으로 구성한다. [5], [6]
+4. 전자레인지·온수기는 고객 동선에서 찾기 쉬운 벽면에 둔다. [6]
+5. 라면 국물통, 캔·병 재활용, 일반 쓰레기통의 표기를 구분한다. [6]
+6. 창가 바 좌석이나 작은 테이블은 선택 요소로 두며 모든 점포에 있다고 가정하지 않는다. [6]
+7. ATM은 입구나 계산대 근처 서비스 코너에 둔다. 서울 매장 사진 가이드가 ATM을 보여준다. [6]
+8. 충전 케이블과 휴대폰 액세서리 벽면은 해당 사진 가이드의 현장 사례를 참고한다. [6]
+9. POS·셀프 계산·카드 또는 QR 출입 인증은 서로 다른 기기·UI로 만든다. 무인점포 인증 사례는 [7]을 참고한다. [7]
+10. 브랜드 없는 가격표와 쇼핑용 봉투 안내를 쓴다. 특정 매장의 쇼핑 봉투 제공·가격은 다를 수 있다. 종량제 봉투 판매로 바꾸어 주장하지 않는다. [6]
 
 ### 4. 아파트 복도
-
-참고: [8], [9]
-
-1. 복도식 공동주택의 길고 반복적인 공용 복도를 기본 시야축으로 만든다. [8]
-2. 층마다 반복되는 현관문과 호수판, 문 옆 인터폰을 구성한다. 연합뉴스는 복도 중간에 생긴 별도 현관문과 잠금장치·인터폰 사례를 사진으로 설명한다. [9]
-3. 계단 방화문은 닫힌 상태를 기본으로 만들고, 한 구간의 열린 문은 이상 징후로만 사용한다. 기사에는 열린 방화문과 소화기로 고정한 사례가 나온다. [8][9]
-4. 문 가까이 자전거·유모차·상자·화분 등 생활 물건이 놓인 사례를 참고하되, 플레이 공간 중앙을 막지 않는다. [8][9]
-5. 벽면의 옥내 소화전함과 꼬인 호스, 오래돼 흐릿한 사용 안내문을 세부 소품으로 만든다. [8]
-6. 우산꽂이와 분리수거함 등 복도 개인 물품 사례를 벽 쪽에 둔다. [8]
-7. 옥상 출입 철문에는 잠금장치와 관리사무소 안내문을 둔다. 연합뉴스가 잠긴 옥상 문과 열쇠 안내문을 직접 기록했다. [8]
-8. `개인 물건 적치 금지` 경고문이 붙어도 자전거가 옆에 놓인 대비를 연출한다. 이 배치는 실제 현장 기사에 나온다. [8]
-9. 복도 끝의 임의 창고문·가림막은 특이 사례로만 쓰고, 일반적인 표준 구조처럼 묘사하지 않는다. [8]
-10. 반복되는 문과 끝의 닫힌 철문으로 시야를 끊되, 실제 탈출 경로의 최소 폭은 확보한다. 이 부분은 게임 동선 제안이며, 위험한 피난 통로를 재현해 플레이를 막지 않도록 한다. [8][9]
+참고 [8], [9]
+1. 복도식 공동주택의 길고 반복되는 공용 복도로 시야축을 만든다. [8]
+2. 현관문, 호수판, 문 옆 인터폰을 층 단위로 반복한다. [9]
+3. 계단 방화문은 닫힌 상태를 기본으로 하고 열린 문은 한 구간의 이상 징후로만 쓴다. [8], [9]
+4. 자전거·유모차·상자·화분은 생활 흔적으로 벽면에 배치하고 중앙 통로는 비운다. [8], [9]
+5. 옥내 소화전함과 호스, 낡은 사용 안내문을 벽에 둔다. [8]
+6. 우산꽂이와 분리수거함은 벽 쪽 소품으로 둔다. [8]
+7. 잠긴 옥상 철문에 관리 안내문과 잠금장치를 둔다. [8]
+8. 적치 금지 안내와 그 옆의 자전거 대비를 사용하되 실제 피난로를 막지 않는다. [8]
+9. 복도 끝 창고문·가림막은 특이 사례로 한정하고 표준 구조처럼 표현하지 않는다. [8]
+10. 반복되는 문과 끝의 철문으로 시야를 끊되 실제 출구와 최소 통행 폭을 확보한다. [8], [9]
 
 ### 5. 지하주차장 B2
-
-참고: [10], [11], [12], [13]
-
-1. 차량 진입 램프의 경사 변화 구간과 시야 가림을 먼저 설계한다. 건축공간연구원은 경사로 완화 구간과 운전자 사각지대·보행자 시야를 연구했다. [10]
-2. 램프 앞·끝에는 방향 화살표, 층 표기 `B2`, 출구 안내를 배치한다. 서울시 공영주차장 디자인 가이드의 지면 화살표·램프 표지를 따른다. [11]
-3. 기둥에는 층과 구역 코드처럼 위치를 찾는 표식을 둔다. 가이드에는 층 표기와 A01 형식의 구역 코드 예시가 있다. [11]
-4. 주차면 라인, 차로, 갈림길 표식을 서로 다른 대비로 두어 먼 거리에서 읽히게 한다. [11]
-5. 출입구·보행로·기둥 모서리의 CCTV를 배치하고, 차량이나 소품이 렌즈를 가리는 위치를 피한다. 주차장 CPTED 연구는 차로·보행로·사각지대 CCTV와 가림 방지를 검토한다. [12]
-6. 코너 반사경은 카메라 사각 또는 급격한 램프 회전에서 시야를 되돌려 주는 설비 후보로 둔다. [12]
-7. 소화전·소화기가 있는 기둥의 주황색 도색과 상단 붉은 표시등은 경남도 가이드라인의 제안이다. 전국 모든 주차장의 기본 규격이라고 표현하지 않는다. [13]
-8. 노출 배관·스프링클러를 천장 아래로 이어가고, 붉은 배관 표식·유수 방향 표기를 지역 가이드에 맞는 참고로 쓴다. [13]
-9. 차량은 단순 상자 대신 앞·뒤 휠 아치, 고무 타이어 옆면, 트레드, 림의 빈 공간과 허브를 따로 모델링한다. 3DAssets.dev의 검증된 CC0 소형 밴은 네 바퀴 노드와 wheel-roll 클립을 문서화했으나, 한국 차종의 외형을 보장하지 않으므로 형태 참고와 리깅 점검용으로만 본다. [14]
-10. 바닥의 국소 반사와 기둥 아래 접촉 그림자는 조명 후보로 두고, 차량 헤드라이트나 경광등으로 멀리까지 시야가 뚫리지 않도록 밝기 범위를 테스트한다. 이 항목은 렌더 제안이며, 실제 조도 측정이나 성능 결과를 뜻하지 않는다. [10][11]
+참고 [10], [11], [12], [13]
+1. 진입 램프의 경사 변화와 차량·보행자 시야 가림을 설계 기준으로 삼는다. [10]
+2. 램프 전후에 방향 화살표, `B2`, 출구 표지를 배치한다. [11]
+3. 기둥에 층 표기와 구역 코드를 두어 위치를 찾게 한다. [11]
+4. 주차면, 차로, 분기 표식을 색과 폭으로 구분한다. [11]
+5. CCTV가 출입구·보행로·사각지대를 보고 차량에 가려지지 않게 한다. [12]
+6. 램프 회전부나 코너의 반사경으로 보행자 시야를 보완한다. [12]
+7. 경남도 가이드라인은 소화전·소화기 기둥을 주황색으로 표시하고 상단에 붉은 표시등을 제안한다. 지역 가이드의 설계 제안으로만 참고하고 전국 공통 규격으로 일반화하지 않는다. [13]
+8. 천장의 배관·스프링클러·보온재를 공간 소품으로 나누어 표현한다. 배관 색·사양은 해당 지역·건물 자료 확인 전 임의의 규정으로 단정하지 않는다. [13]
+9. 차량은 상자 대신 휠 아치, 고무 타이어 옆면·트레드, 림과 허브를 따로 만든다. 3DAssets.dev의 CC0 밴은 네 바퀴 노드와 wheel-roll 클립을 설명하지만 한국 차종과 동일하다고 보지 않는다. [14]
+10. 바닥 반사는 국소적으로 두고 기둥 접촉 그림자를 살린다. 헤드라이트로 멀리까지 밝히지 말고 시야와 프레임 시간을 측정할 조명 제안이다.
 
 ### 6. 코인노래방
-
-참고: [15]
-
-1. 한두 명이 들어가는 작은 개별 룸의 크기감과 닫히는 문을 기본으로 한다. [15]
-2. 방마다 무선 블루투스 마이크와 화면을 구성한다. Korea Herald는 개별 룸의 무선 마이크 사진을 제공한다. [15]
-3. 입구 또는 방 앞에 가격표를 둔다. 기사 사진에는 코인노래방 가격표가 보인다. 지점마다 가격이 달라지므로 실제 요금을 일반화하지 않는다. [15]
-4. 화면의 곡·가수·장르 검색과 예약 목록을 별도 UI 요소로 만든다. 기사에서 곡 검색과 예약을 확인할 수 있다. [15]
-5. 코인 투입기와 지폐 투입기, 잔액 표시를 한 덩어리 사각형이 아니라 슬롯·버튼·표시창으로 나눈다. 무인 코인 기기 운영 사례가 기사에 나온다. [15]
-6. 방 입구와 내부 사진을 참고해 좁은 문틀과 반복되는 부스가 보이는 복도 시점을 만든다. [15]
-7. 마이크 스탠드·손잡이·그릴·케이블/충전 거치대를 개별 형상으로 만들고, 기본 마이크 두 개를 같은 크기의 막대 두 개로 축약하지 않는다. 마이크 자체의 형태 디테일은 제작 제안이다. [15]
-8. 작은 좌석·벽 패널·화면이 가까이 붙는 압박감을 살리되 문이 열릴 때 시야가 완전히 막히지 않게 한다. 방은 1~2인용이라는 출처에 따른 공간 제안이다. [15]
-9. 복도와 방 내부의 음향 흡수 패널은 반복 패턴과 낮은 광택 재질로 표현한다. 실제 기사에서 특정 패널 재질을 확인했다는 주장은 아니며, 소형 룸의 시각 설계 제안이다. [15]
-10. 화면 반사와 마이크의 작은 상태등을 한두 지점에만 둬 어두운 부스에 초점을 만든다. 이는 게임 조명 제안이며 현장 사진의 조도 측정값이 아니다. [15]
+참고 [15]
+1. 1~2인용 개별 룸의 작은 크기와 닫히는 문을 표현한다. [15]
+2. 무선 마이크와 화면을 방마다 둔다. 출처가 설명한 무선 마이크를 참고하며 Bluetooth로 한정하지 않는다. [15]
+3. 방 앞에 가격표를 두되 지점별 요금을 일반화하지 않는다. [15]
+4. 곡·가수 검색과 예약 목록을 화면 UI에서 구분한다. [15]
+5. 동전 투입기·지폐 투입구·버튼·잔액창을 각각 형상화한다. [15]
+6. 좁은 문틀과 반복되는 부스가 보이는 복도 시점을 만든다. [15]
+7. 마이크 손잡이·그릴·스탠드·충전 거치대를 따로 모델링한다. 소품 형태는 제작 제안이다.
+8. 작은 좌석과 벽, 화면이 가까운 압박감을 주되 문이 열릴 때 시야를 완전히 막지 않는다. [15]
+9. 벽의 흡음 패널은 반복 패턴과 낮은 광택으로 만든다. 특정 기사에서 재질을 확인했다는 주장은 아니다.
+10. 화면 반사와 마이크 상태등은 제한적으로 두어 시선을 모은다. 이는 조명 제안이며 현장 조도 측정값이 아니다.
 
 ### 7. 야간 사무실
-
-참고: [16]
-
-1. 늦은 밤에도 컴퓨터 앞에서 일하는 한 사람과 책상 위 모니터를 중심 장면으로 둔다. 아시아경제가 밤 9시의 서울 사무실과 컴퓨터 앞 직원을 보도했다. [16]
-2. 같은 층의 일부 사무실만 켜진 창문·천장 조명으로 야간 점등 대비를 만든다. 기사는 서울 대기업 사옥의 밤 조명을 기록했다. [16]
-3. 자동 소등 시각과 계속 켜진 구역을 한 장면에 병치한다. LG트윈타워는 특정 시각 자동 소등 장치가 있어도 야간 근무·청소 때문에 일부 조명이 유지된다고 보도됐다. 한 회사 사례이지 모든 사무실의 규칙은 아니다. [16]
-4. 근태 기록 시스템·퇴근 안내 스피커·조명 스위치 패널을 소품 후보로 둔다. 기사는 해당 건물에 근태 시스템과 퇴근송, 자동 소등을 설명한다. [16]
-5. 책상 위 컴퓨터와 화면을 명확히 분리하고, 화면은 업무 화면·절전 상태·검은 화면 중 현재 스토리 단계에 맞춘다. 야간 컴퓨터 작업은 출처에 있다. 모니터 3D 형상은 CC0 후보 [14]를 참고한다. [16]
-6. 책상과 의자는 의자 바퀴, 팔걸이, 등받이 프레임, 책상 다리, 케이블을 나눠 만든다. 이는 자산 제작 제안이며, 기사 사진의 특정 기종을 식별한 것은 아니다. [16]
-7. 회의실과 빈 사무실의 소등 차이를 보여 주는 유리 칸막이·예약 패널을 선택 소품으로 둔다. 서울 야근 기사에는 회의실과 회의실·빈 사무실의 조명 차이가 나온다. [16]
-8. 청소 근무 등 사무실을 남아 사용하게 하는 인물 없는 흔적을 작은 조명 구역으로 표현한다. 기사에 청소 근로자가 야간 소등 예외라고 나온다. [16]
-9. 빈 모니터와 켜진 모니터를 섞어 한 화면만 깨어 있는 시각 대비를 만든다. 특정 사무실의 화면 상태로 단정하지 않는 게임 연출이다. [16]
-10. 밤 9시 근무와 자동 소등은 보도된 회사 사례의 범위 안에서만 사용하고, 한국 모든 회사의 관행처럼 쓰지 않는다. [16]
+참고 [16], [23]
+1. 밤늦게 컴퓨터 앞에서 일하는 사람과 책상 위 모니터를 중심에 둔다. [16]
+2. 같은 층 일부만 켜진 사무실 조명으로 야간 대비를 만든다. [16]
+3. 자동 소등과 야간 근무·청소로 일부 불이 남은 장면을 병치하되 특정 회사 사례로 한정한다. [16]
+4. 근태 단말, 퇴근 안내 스피커, 조명 스위치 패널을 소품 후보로 둔다. [16]
+5. 모니터 화면과 본체를 분리한다. CC0 모니터 후보는 얇은 베젤, 기울기 조절부, 기둥형 스탠드, 받침판과 상태 표시등을 가진 모델이다. [23]
+6. 의자 바퀴·팔걸이·등받이 프레임과 책상 다리·케이블을 분리해 만든다. 모델링 제안이다.
+7. 유리 회의실과 예약 패널로 회의실·빈 사무실 조명 차이를 보여준다. [16]
+8. 청소 근무 흔적은 작은 점등 구역으로 표현한다. [16]
+9. 빈 화면과 켜진 화면을 섞되 한 화면만 켜지는 현상은 게임 연출이라고 표시한다.
+10. 밤 9시 근무·자동 소등은 기사에 나온 건물 사례 범위에서만 쓴다. 한국 모든 회사의 관행처럼 단정하지 않는다. [16]
 
 ## 무료 CC0 에셋 후보
 
-아래는 해당 공급자 페이지와 라이선스 페이지에서 이름·URL·CC0를 확인한 후보다. 다운로드·메시 바인딩을 완료했다는 뜻은 아니다. Poly Haven은 라이선스 페이지에서 텍스처·HDRI·3D 모델 전체가 CC0이며 상업 이용과 재배포가 가능하고 크레딧은 선택이라고 안내한다. 3DAssets.dev 모델은 각 개별 페이지에서 CC0 1.0을 확인했다. Kenney, 유료 키트, Blind Meridian, Drowned Archive, Dark Fantasy Props는 후보에서 제외한다.
+Poly Haven은 자사 텍스처·HDRI·3D 모델 전체가 CC0이고 상업 이용·재배포가 가능하며 출처 표시는 선택이라고 안내한다. 3DAssets.dev 모델은 각 개별 페이지에서 CC0 1.0을 확인했다. 아래는 후보로, 다운로드·맵 적용·메시 바인딩이 끝났다는 뜻이 아니다. Kenney는 금지이며 Blind Meridian, Drowned Archive, Dark Fantasy Props는 이 작업에서 사용하지 않는다.
 
-| 공간 적용 후보 | 구체적인 에셋 | 출처·라이선스 근거 | 사용 주의 |
-|---|---|---|---|
-| 세탁소 바닥·타일 | Poly Haven `Floor Tiles 08` — https://polyhaven.com/a/floor_tiles_08 | [Poly Haven CC0 라이선스](https://polyhaven.com/license) | 그라우트 반복이 과장되지 않도록 UV 스케일 확인 |
-| 세탁소·복도 벽 | Poly Haven `Worn Plaster Wall` — https://polyhaven.com/a/worn_plaster_wall | [Poly Haven CC0 라이선스](https://polyhaven.com/license) | 새 건물에 과도한 박락을 적용하지 않음 |
-| 스터디카페·노래방 목재 면 | Poly Haven `Wood Plank Wall` — https://polyhaven.com/a/wood_plank_wall | [Poly Haven CC0 라이선스](https://polyhaven.com/license) | 부스 문·책상 일부의 목재 무늬 참고. 전체 벽에 무조건 적용하지 않음 |
-| 편의점·복도 벽 | Poly Haven `Concrete Wall 001` — https://polyhaven.com/a/concrete_wall_001 | [Poly Haven CC0 라이선스](https://polyhaven.com/license) | 밝은 페인트·보수 흔적을 유지하려면 roughness와 색을 조정 |
-| 주차 바닥 | Poly Haven `Garage Floor` — https://polyhaven.com/a/garage_floor | [Poly Haven CC0 라이선스](https://polyhaven.com/license) | 본문상 얼룩·균열 있는 시멘트 바닥. UV 반복과 거친 반사를 검수 |
-| 주차 바닥 세부 | Poly Haven `Concrete Floor Worn 001` — https://polyhaven.com/a/concrete_floor_worn_001 | [Poly Haven CC0 라이선스](https://polyhaven.com/license) | 현재 PR #15의 에셋 검토는 이 텍스처를 다른 Poly Haven 파일과 함께 언급함. 맵에 적용됐다고 보지 않음 |
-| 지하주차장 분위기 참고 | Poly Haven `Parking Garage` HDRI — https://polyhaven.com/a/parking_garage | [Poly Haven CC0 라이선스](https://polyhaven.com/license) | HDRI는 라이트·배경 참고용 후보. 실내 맵에 그대로 배경으로 붙이지 않음 |
-| 아파트 복도 소화기 | Poly Haven `Korean Fire Extinguisher 01` — https://polyhaven.com/a/korean_fire_extinguisher_01 | [Poly Haven CC0 라이선스](https://polyhaven.com/license) | 한국형 소화기 모델 후보. 별도 콜라이더·사용 상호작용은 제공된 것으로 간주하지 않음 |
-| 주차 차량 | 3DAssets.dev `Car-derived small van` — https://3dassets.dev/assets/car-park-and-road-vehicle-fleet-car-derived-van-d1c7b7eb | 개별 페이지는 CC0 1.0, 실제 크기와 4개 wheel 노드·wheel-roll 클립을 명시 | 현실적인 일반 밴이지만 특정 한국 차종은 아니다. 모델은 collision/navigation data를 제공하지 않음 |
-| 야간 사무실 모니터 | 3DAssets.dev `Computer Monitor (Cozy Home Interiors)` — https://3dassets.dev/assets/cozy-home-interiors-computer-monitor-3e762133 | 개별 페이지는 CC0 1.0, 0.65 × 0.54 × 0.20m, 104 triangles, no textures로 명시 | Hearth의 단순화된 색상형 정적 모델이다. 최종 리얼리즘 자산으로 단정하지 말고 베젤·후면·스탠드·화면 셰이더를 보강하거나 더 적합한 모델로 교체 |
-| 편의점 서브 프롭 참고 | 3DAssets.dev `Filling station and forecourt shop` — https://3dassets.dev/assets/petrol-station-and-forecourt-shop-fillin-e7147b85-starter-scene | 개별 장면 페이지는 CC0 1.0, 냉장 쇼케이스·진열대·계산대를 포함한다고 명시 | 영국·미국식 주유소/상점 전체를 한국 편의점으로 복사하지 않는다. 개별 구조를 참고하고 한국 맵에 맞는 모양·문자·크기로 다시 구성 |
+| 적용 후보 | 에셋·URL | 확인·주의 |
+|---|---|---|
+| 세탁소·복도 타일 | Poly Haven, Floor Tiles 08 — https://polyhaven.com/a/floor_tiles_08 | CC0. 타일 반복과 그라우트 크기를 UV에서 확인 |
+| 세탁소·복도 벽 | Poly Haven, Worn Plaster Wall — https://polyhaven.com/a/worn_plaster_wall | CC0. 새 건물 전체에 박락을 과하게 쓰지 않음 |
+| 스터디카페·노래방 목재 | Poly Haven, Wood Plank Wall — https://polyhaven.com/a/wood_plank_wall | CC0. 문·책상 일부 재질 참고 |
+| 편의점·복도 콘크리트 | Poly Haven, Concrete Wall 001 — https://polyhaven.com/a/concrete_wall_001 | CC0. 색·roughness를 맵에 맞춰 조정 |
+| B2 바닥 | Poly Haven, Garage Floor — https://polyhaven.com/a/garage_floor | CC0. UV 반복·반사 범위를 확인 |
+| B2 바닥 세부 | Poly Haven, Concrete Floor Worn 001 — https://polyhaven.com/a/concrete_floor_worn_001 | CC0. 바닥 텍스처 후보이며 맵에 적용됐다고 보지 않음 |
+| B2 분위기 참고 | Poly Haven, Parking Garage HDRI — https://polyhaven.com/a/parking_garage | CC0 HDRI 후보. 실내 배경에 그대로 붙이지 않음 |
+| 복도 소화기 | Poly Haven, Korean Fire Extinguisher 01 — https://polyhaven.com/a/korean_fire_extinguisher_01 | CC0 모델 후보. 충돌·상호작용 데이터가 제공된다고 보지 않음 |
+| B2 차량 | 3DAssets.dev, Car-derived small van — https://3dassets.dev/assets/car-park-and-road-vehicle-fleet-car-derived-van-d1c7b7eb | 개별 페이지 CC0 1.0, 바퀴 노드·wheel-roll 클립 설명. collision/navigation 없음; 특정 한국 차종 아님 |
+| 야간 사무실 모니터 | 3DAssets.dev, 24 inch desktop monitor (Downtown Office Interiors) — https://3dassets.dev/assets/downtown-office-interiors-monitor-24-inch-cd110e8d | 개별 페이지 CC0 1.0, 0.54 × 0.48 × 0.18m, 506 triangles. 얇은 베젤·기울기 조절부·스탠드·표시등. 정적이며 collision/navigation 없음 |
+| 편의점 소품 참고 | 3DAssets.dev, Filling station and forecourt shop — https://3dassets.dev/assets/petrol-station-and-forecourt-shop-fillin-e7147b85-starter-scene | 개별 페이지 CC0 1.0. 냉장고·진열대·계산대 요소만 참고하고 영국·미국 주유소를 한국 점포로 복사하지 않음 |
 
-이번 문서의 후보 가운데 세탁기·건조기와 코인노래방 마이크는 직접 검증한 개별 CC0 모델 페이지를 찾지 못했다. 확인된 목록에 없는 모델을 있다고 가정하지 않는다. 사용할 경우 해당 개별 모델의 출처와 라이선스를 먼저 확인한다. 이미 저장소의 맵 GLB를 그대로 쓰는 경우에도 게임에 들어가는 프롭의 세부 메시·충돌 데이터가 있다고 추정하지 않는다.
-
-### 공간별 재질 조합 후보
-
-- 세탁소: `Floor Tiles 08` 또는 물자국이 적은 concrete tile 계열 + 세탁기 도장 금속을 직접 만든 단색 재질. 건조기 문 유리에 약한 반사만 남긴다.
-- 스터디카페: 밝은 페인트·목재 책상·어두운 칸막이를 분리한다. 거친 벽 텍스처를 전체 공간에 반복하지 않는다.
-- 편의점: 중립색 타일·유리 쇼케이스·플라스틱 진열대. 상품 글자와 1+1 라벨은 에셋 캡처가 아니라 게임 내 가상 표찰로 만든다.
-- 아파트 복도: 낮은 광택 페인트/콘크리트, 금속 방화문, 고무 문턱, 종이 안내문. 얼룩이나 균열은 제한적으로 사용한다.
-- B2: `Garage Floor`와 콘크리트 벽을 분리 적용하고 기둥 표식·주차 라인은 별도 메시/데칼로 둔다. 휠·타이어는 원통 한 개로 축약하지 않는다.
-- 코인노래방: 목재·패브릭 흡음면·바닥 타일을 구획에 따라 나누고, 작은 화면은 emissive를 억제해 가독성을 지킨다.
-- 야간 사무실: 페인트 벽·카펫/타일·책상 목재/라미네이트·검은 모니터를 각각 분리한다. 모니터 실루엣에는 베젤과 스탠드가 필요하다.
-
-위 매핑은 제작 제안이며 UV·재질 슬롯·실제 시각을 검증한 바인딩 목록은 아니다.
+Poly Haven은 출처 이미지·로고·설명문까지 CC0라고 한 것이 아니다. 여기서는 모델·텍스처 출처와 라이선스 URL만 기재한다. 세탁기·건조기와 코인노래방 마이크는 개별 CC0 모델 페이지를 확인하지 못했으므로 구체적인 모델을 확인된 후보로 제시하지 않는다.
 
 ## 엔진 없는 셰이더·조명 제안
 
-### 공통 재질
-
-1. 원본 색상(base color)을 지키고 각 표면에 맞는 roughness/normal/AO를 연결한다. 반사 강도는 표면 용도에 따라 달리한다. 타일·도장 금속·젖은 바닥에 같은 roughness를 쓰지 않는다.
-2. glTF 재질 텍스처를 사용하기 전에 primitive가 해당 `TEXCOORD_n`을 갖는지 검사한다. Khronos glTF 2.0 사양은 텍스처를 적용하는 mesh primitive가 대응 UV attribute를 가져야 한다고 규정한다. [17]
-3. 반복 텍스처는 실제 문·타일·기둥 치수에 맞춰 UV scale을 정하고, 타일 경계·콘크리트 균열이 눈에 띄게 이어지는지 정면과 사선에서 확인한다. 메시에서 UV가 없으면 원본 GLB를 덮어쓰지 말고 별도 버전에서 UV를 생성·검수한다.
-
-### 거리 안개
-
-- 네이티브 WebGL2의 버텍스 셰이더에서 view-space 위치를 프래그먼트 셰이더로 넘기고, `length(viewPosition)`으로 카메라 거리 기반 안개량을 만든다. `smoothstep(fogNear, fogFar, distance)` 또는 지수형 밀도를 쓰고 `mix(surfaceColor, fogColor, fogAmount)`로 섞는다. 회전 시 시야 깊이에 따라 안개가 흔들리는 문제를 피하려면 단순 view-Z 대신 위치 길이를 사용한다. [18]
-- 캔버스 clear 색을 fog color와 맞춰 하늘/배경 경계가 따로 뜨지 않게 한다. 낮은 밀도부터 올려 표지·문틀·충돌 기준물을 안개가 삼키지 않는 선에서 조정한다. [18]
-
-### 청록/빨강 조명
-
-- 공간 셰이더에 청록색과 빨간색 point light를 각각 별도 position, color, intensity, radius uniform으로 전달한다. 각 광원의 normal-dot diffuse와 거리 attenuation을 계산해 합산한다. WebGL2 Fundamentals의 point-light 예시는 fragment의 normal, surface-to-light vector, light color를 사용하며, 여러 광원의 색상 기여를 확장할 수 있다. [19]
-- 한 조명은 길 찾기·출구 표지·플레이 가능한 물체가 읽히도록 보조 fill로 두고, 다른 조명은 좁은 구역·이상 현상·반사면에만 제한한다. 모든 조명을 최대 밝기로 겹치면 색이 흰색으로 뭉개지므로 면별 contribution을 clamp/톤매핑한다. 이는 구체적인 조명 배치 제안이지 특정 기존 맵의 조도 측정 결과가 아니다.
-- 한국어 안내문과 가격표는 청록/빨강 색수차로 읽기 어렵게 만들지 않는다. 정면 텍스트의 가독성을 먼저 유지한다.
-
-### 그레인·비네트
-
-- 화면 공간 효과는 장면을 오프스크린 framebuffer texture에 그린 다음 WebGL2 후처리 패스로 처리한다. WebGL2 Image Processing 튜토리얼은 텍스처에 픽셀 단위 처리를 하는 방식을 설명한다. [20]
-- Film grain은 프레임 시간과 화면 좌표를 섞은 작은 노이즈를 더해 정지 먼지처럼 보이지 않게 한다. 그림자에는 약하게, 중간 밝기에는 조금 더 보이게 조절한다. `glsl-film-grain`은 시간에 따라 움직이는 노이즈 방식 참고용이며, 코드 복사 시 라이선스·셰이더 버전 호환성을 따로 확인한다. [21]
-- 비네트는 UV를 화면 중심 기준으로 이동하고 거리/경계에 `smoothstep`을 적용해 바깥쪽만 약하게 어둡게 한다. 중심의 HUD·표지·상호작용 프롬프트는 어둡게 누르지 않는다. WebGL vignette 샘플은 WebGL1 방식의 입력 텍스처를 사용하므로 GLSL ES 3.00의 `in/out`, `texture()`와 framebuffer 경로로 이식해야 한다. [22]
-- 그레인·비네트는 조명 결함을 가리는 용도가 아니다. 먼저 각 구역의 밝기·대비를 맞추고, 후처리 on/off 비교와 프레임 시간 영향을 측정한다. 현 단계에서 성능 결과를 보고하지 않는다.
+- PBR 맵의 base color는 보존하고 표면에 따라 roughness·normal·AO를 분리한다. 텍스처를 연결하기 전 glTF primitive의 해당 `TEXCOORD_n` 존재 여부를 검사한다. [17]
+- 거리 안개는 WebGL2 셰이더에서 view-space 위치 길이와 `smoothstep` 또는 지수형 밀도를 계산해 `mix(surfaceColor, fogColor, fogAmount)`로 합성한다. 캔버스 clear 색을 fog 색에 맞추고 안내문·문틀이 안개에 묻히지 않게 한다. [18]
+- 청록색·빨간색 point light는 위치·색·강도·반경을 별도 uniform으로 전달하고 normal-dot diffuse와 거리 감쇠로 계산한다. 읽기 쉬운 표지·출구는 fill light로 보존하고, 색을 겹쳐 흰색으로 뭉개지 않게 clamp/tone-map한다. [19]
+- Grain과 vignette는 장면을 offscreen framebuffer texture에 그린 뒤 화면 공간 후처리로 적용한다. grain은 시간에 따라 바꾸고, vignette는 화면 바깥쪽만 약하게 어둡게 하며 HUD·표지를 보호한다. [20], [21], [22]
+- 후처리는 조명 결함을 가리는 용도로 쓰지 않는다. on/off 비교와 프레임 시간을 실제 브라우저에서 확인해야 한다. 현재 PR에서 셰이더를 구현하거나 성능을 측정하지 않았다.
 
 ## 출처
 
-[1] Institute for Basic Science, “Coin Wash”: 대형 용량 세탁기, 세탁소 표기, 세제 별도 준비, 서비스 안내·건조 시간 표기 및 사진. https://centers.ibs.re.kr/html/living_en/housing/clothes.html (사진 예: https://centers.ibs.re.kr/img/living_en/housing/wash-coin-full.jpg)
+[1] Institute for Basic Science, “Coin Wash” — 대형 세탁기, 자체 세제 지참 안내, 건조 시간·요금 표기와 사진. https://centers.ibs.re.kr/html/living_en/housing/clothes.html ; 사진 https://centers.ibs.re.kr/img/living_en/housing/wash-coin-full.jpg
+[2] 인수인계 문서 — laundry/study v7 GLB와 정적·실행 검증 범위. https://github.com/IHWA964/HORROR-GAMES-1511/blob/main/assets/external/HORROR_MAPS_HANDOFF_KO_v2.md
+[3] Stars and Stripes, “Study cafes are an oasis from distraction in South Korea” (2026-01-15) — Bomnal 좌석·락커·키오스크·CCTV·휴게실 사례. https://www.stripes.com/living/pacific_travel/after_hours/2026-01-15/study-cafe-south-korea-20349934.html
+[4] 서울시, “고급 스터디카페에 온 듯 공부가 술술~ '마포나루 스페이스'” (2023-06-16) — 개인석·개방 테이블·조명·키오스크. https://mediahub.seoul.go.kr/archives/2008235
+[5] The Korea Herald, “Inside K-food-themed CU convenience store in Myeong-dong” (2024-11-27) — 냉장 진열과 라면 조리 구역. https://www.koreaherald.com/article/10011780
+[6] Hey Korea Trip, “Korean Convenience Store Guide 2026” (2026-08-31, 2026-11 Seoul 7-Eleven 현장 사진) — 1+1, 라면 조리, 쓰레기 분리, 창가 좌석, ATM, 충전기 벽; 지점별 차이를 밝힌 개인 현장 가이드. https://www.heykoreatrip.com/2026/08/korea-convenience-store-guide-2026.html
+[7] Korea JoongAng Daily, “Service without a smile: The popularity and problems of unstaffed stores” (2026-03-13) — 무인 점포의 카드·QR 인증과 보안 사례. https://www.koreajoongangdaily.com/kjd-special/why-service-without-a-smile-the-popularity-and-problems-of-unstaffed-stores/12614154
+[8] 연합뉴스, “'부천 호텔 화재' 그 후…서울 아파트는 안전할까” (2024-09-07) — 옥상문·안내문·방화문·소화전 호스·우산꽂이 사례. https://www.yna.co.kr/view/AKR20240903149800505
+[9] 연합뉴스, “내집 앞에 마음대로 물건 두면 불법?…아파트 전층 돌아보니” (2023-07-07) — 복도 적치물·자전거·유모차·방화문 사례. https://www.yna.co.kr/view/AKR20230707070600505
+[10] 건축공간연구원, “보행자 안전을 위한 지하주차장 출입구 개선 방안” (2024-06-21) — 램프 완화 구간과 보행자 시야. https://www.auri.re.kr/publication/view.es?mid=a10313000000&nPage=1&publication_id=2087&publication_type=brief&sch_report=&sch_text=%EC%B6%9C%EC%9E%85%EA%B5%AC&sch_type=K&sch_year=
+[11] 서울시 공영주차장 디자인가이드라인 PDF (2018-03-28) — 층·구역 표기, 화살표와 램프 안내 참고. https://www.designdb.com/usr/upload/board/zboardphotogallery176/20230417102022181_8961.0.pdf
+[12] “상업시설 지하주차장의 CPTED계획요소에 관한 연구” (2016) — CCTV 시야와 코너 반사경 검토. https://koreascience.kr/article/JAKO201620853200288.pdf
+[13] 경상남도 공동주택 지하주차장 화재예방 가이드라인 (2024-01 제정, 2025-05 개정) — 소화전·소화기 기둥의 주황색 도색과 상단 붉은 표시등 등 지역 설계 제안. 전국 공통 규격이 아니다. https://www.gimhae.go.kr/board/download.do?idx=2562212&fnum=2&gcode=1095&fsiz=
+[14] 3DAssets.dev, “Car-derived small van (Car Park and Road Vehicle Fleet)” — CC0 1.0, 치수·바퀴 노드·회전 클립, collision/navigation 없음. https://3dassets.dev/assets/car-park-and-road-vehicle-fleet-car-derived-van-d1c7b7eb
+[15] The Korea Herald, “[Feature] Young Koreans redefine play culture at noraebang” (2018-06-04) — 1~2인 룸, 가격표, 무선 마이크, 곡 검색·예약. https://www.koreaherald.com/article/1690713
+[16] 아시아경제, “오늘도 야근합니다…밤9시 빛나는 주식회사 한국의 등대” (2023-05-02) — 서울 사옥의 야간 업무·일부 자동 소등·청소 예외 사례. https://www.asiae.co.kr/article/2023042810131459804
+[17] Khronos, glTF 2.0 Specification — 재질 텍스처에 필요한 `TEXCOORD_n`의 primitive attribute 조건. https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html
+[18] WebGL2 Fundamentals, “Fog” — 거리 안개, `smoothstep`, 색 혼합과 clear 색. https://webgl2fundamentals.org/webgl/lessons/webgl-fog.html
+[19] WebGL2 Fundamentals, “Point Lighting” — normal·광원 방향·색 기반 점광원 계산. https://webgl2fundamentals.org/webgl/lessons/webgl-3d-lighting-point.html
+[20] WebGL2 Fundamentals, “Image Processing” — framebuffer texture 후처리. https://webgl2fundamentals.org/webgl/lessons/webgl-image-processing.html
+[21] mattdesl, `glsl-film-grain` — 시간 변화 노이즈 참고. 코드 재사용 전 라이선스와 GLSL ES 3.00 호환성을 별도 확인. https://github.com/mattdesl/glsl-film-grain
+[22] Maxim McNair, “Vignette” — UV 거리·`smoothstep` WebGL 예시. 원문은 WebGL1 스타일이므로 WebGL2로 이식해야 함. https://maximmcnair.com/p/webgl-vignette
+[23] 3DAssets.dev, “24 inch desktop monitor (Downtown Office Interiors)” — 개별 페이지에서 CC0 1.0, 치수 0.54 × 0.48 × 0.18m, 506 triangles, 얇은 베젤·틸트 힌지·기둥 스탠드·상태 표시등 확인. 정적이며 collision/navigation 없음. https://3dassets.dev/assets/downtown-office-interiors-monitor-24-inch-cd110e8d
 
-[2] 인수인계 `HORROR_MAPS_HANDOFF_KO_v2.md`: laundry/study v7 정적 GLB와 v7 디테일, 실행 검증 범위. https://github.com/IHWA964/HORROR-GAMES-1511/blob/main/assets/external/HORROR_MAPS_HANDOFF_KO_v2.md
+Poly Haven 라이선스 페이지: https://polyhaven.com/license. 에셋은 CC0; 사이트는 asset preview image, 로고 및 설명문이 자산 라이선스와 별도라고 명시한다.
 
-[3] Stars and Stripes, “Study cafes are an oasis from distraction in South Korea” (2026-01-15): Bomnal의 개인석, CCTV, 락커, 키오스크, 휴게실, 식물·공기청정기와 사진. https://www.stripes.com/living/pacific_travel/after_hours/2026-01-15/study-cafe-south-korea-20349934.html
+## 이번 PR에서 확인한 범위와 남은 검증
 
-[4] 서울시, “고급 스터디카페에 온 듯 공부가 술술~ '마포나루 스페이스'” (2023-06-16): 독립 좌석, 개방 테이블, 책상 조명, 키오스크, 휴게 공간과 사진. https://mediahub.seoul.go.kr/archives/2008235
-
-[5] The Korea Herald, “Inside K-food-themed CU convenience store in Myeong-dong” (2024-11-27): 냉장 진열, 식품 진열, 라면 구역과 조리 기계. https://www.koreaherald.com/article/10011780
-
-[6] Hey Korea Trip, “Korean Convenience Store Guide 2026” (2026-08-31): 라면 스테이션, 분리 배출 통, 냉장고 1+1 표찰, 창가 좌석 사진. 지점별 차이를 직접 확인한 개인 사진 가이드로만 사용. https://www.heykoreatrip.com/2026/08/korea-convenience-store-guide-2026.html
-
-[7] Korea JoongAng Daily, “Service without a smile: The popularity and problems of unstaffed stores” (2026-03-13): 야간 무인 영업의 카드·QR 출입 인증과 보안 사례. https://www.koreajoongangdaily.com/kjd-special/why-service-without-a-smile-the-popularity-and-problems-of-unstaffed-stores/12614154
-
-[8] 연합뉴스, “'부천 호텔 화재' 그 후…서울 아파트는 안전할까” (2024-09-07): 잠긴 옥상 문과 안내문, 자전거, 열린 방화문, 소화전 호스, 우산꽂이·분리수거함 사진. https://www.yna.co.kr/view/AKR20240903149800505
-
-[9] 연합뉴스, “내집 앞에 마음대로 물건 두면 불법?…아파트 전층 돌아보니” (2023-07-07): 복도·계단의 상자, 화분, 자전거, 유모차, 경고문, 방화문과 사진. https://www.yna.co.kr/view/AKR20230707070600505
-
-[10] 건축공간연구원, “보행자 안전을 위한 지하주차장 출입구 개선 방안” (2024-06-21): 경사로 완화 구간, 전방 사각지대, 보행자 경보 장치. https://www.auri.re.kr/publication/view.es?mid=a10313000000&nPage=1&publication_id=2087&publication_type=brief&sch_report=&sch_text=%EC%B6%9C%EC%9E%85%EA%B5%AC&sch_type=K&sch_year=
-
-[11] 서울시 공영주차장 디자인가이드라인 PDF (2018-03-28): B2 표기, 바닥 화살표, 구역 코드, 램프·출구 사인, CCTV 안내. https://www.designdb.com/usr/upload/board/zboardphotogallery176/20230417102022181_8961.0.pdf
-
-[12] “상업시설 지하주차장의 CPTED계획요소에 관한 연구” (2016): 출입구·차로·보행로·사각지대 CCTV, 가림 방지, 코너 반사경을 검토. https://koreascience.kr/article/JAKO201620853200288.pdf
-
-[13] 경상남도 공동주택 지하주차장 화재예방 가이드라인 (2024 제정, 2025 일부개정): 피난 표식, 소화설비 표시 기둥, 배관 등 지역 가이드라인. 전국 공통 현행 규칙이라고 단정하지 않는다. https://www.gimhae.go.kr/board/download.do?idx=2562212&fnum=2&gcode=1095&fsiz=
-
-[14] 3DAssets.dev, “Car-derived small van (Car Park and Road Vehicle Fleet)”: CC0 1.0, 실제 크기, 바퀴 노드·회전 클립, collision/navigation 미포함. https://3dassets.dev/assets/car-park-and-road-vehicle-fleet-car-derived-van-d1c7b7eb
-
-[15] The Korea Herald, “[Feature] Young Koreans redefine play culture at noraebang” (2018-06-04): 1~2인용 코인 노래방, 가격표, 무선 마이크, 곡 검색·예약 사진. https://www.koreaherald.com/article/1690713
-
-[16] 아시아경제, “오늘도 야근합니다…밤9시 빛나는 주식회사 한국의 등대” (2023-05-02): 밤 9시 컴퓨터 작업, 자동 소등, 야간 근무·청소 예외, 근태 시스템 사진. https://www.asiae.co.kr/article/2023042810131459804
-
-[17] Khronos, glTF 2.0 Specification: material texture가 참조하는 `TEXCOORD_n` attribute는 해당 mesh primitive에 존재해야 함. https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html
-
-[18] WebGL2 Fundamentals, “Fog”: view-space 거리, `smoothstep`, 색 혼합, 배경 clear 색 일치. https://webgl2fundamentals.org/webgl/lessons/webgl-fog.html
-
-[19] WebGL2 Fundamentals, “Point Lighting”: surface-to-light 벡터, normal 기반 점광원 색상 계산. https://webgl2fundamentals.org/webgl/lessons/webgl-3d-lighting-point.html
-
-[20] WebGL2 Fundamentals, “Image Processing”: framebuffer texture를 이용한 화면 공간 픽셀 처리. https://webgl2fundamentals.org/webgl/lessons/webgl-image-processing.html
-
-[21] mattdesl, `glsl-film-grain`: 시간 변화를 주는 노이즈 그레인 기법 참고용. 코드 재사용 전 라이선스 및 GLSL ES 3.00 호환성 확인. https://github.com/mattdesl/glsl-film-grain
-
-[22] Maxim McNair, “Vignette”: UV 중심 거리와 `smoothstep`으로 만든 WebGL vignette 예시. 본문 예시는 WebGL1 스타일이므로 WebGL2 문법으로 변환해야 한다. https://maximmcnair.com/p/webgl-vignette
-
-Poly Haven license page: 모든 자산은 CC0, 상업 이용·재배포 가능, 표시 의무 없음(표시는 환영). 페이지 이미지·로고·문구는 자산 라이선스와 별도 권리이므로 본 문서에서는 이미지 파일을 재배포하지 않는다. https://polyhaven.com/license
-
-## 검증 및 남은 작업
-
-- 이슈 #19, 최신 댓글, `WORK_QUEUE.md`, `WORKFLOW.md`, 인수인계 문서·체크섬, 기존 미병합 PR #15 및 대상 브랜치를 확인했다.
-- 웹에서 위 출처와 개별 에셋 페이지를 확인해 이름·라이선스·시각 참조를 기록했다. 출처 사진은 문서에 복사하지 않았다.
-- 이번 변경은 Markdown 리서치 문서와 작업 큐만 대상으로 한다. 게임 빌드, 브라우저 데모, 셰이더, 충돌, 이동·상호작용, 성능은 실행·측정하지 않았다. 빌드는 문서 전용 변경이라 해당 없음.
-- 텍스처를 메시·셰이더에 연결한 상태가 아니며 CC0 후보를 게임에 실제 적용했다고 주장하지 않는다. 이후 각 맵의 UV, 재질 슬롯, 충돌 프록시, 좁은 통로, 플레이어 시야와 실제 브라우저 프레임 시간을 별도로 검증해야 한다.
+- Issue #19 본문·댓글, `WORK_QUEUE.md`, `WORKFLOW.md`, 인수인계 문서와 SHA-256 체크섬 파일, 미병합 PR #15를 읽었다.
+- 이번 라운드에서 문서 출처와 CC0 라이선스·개별 3D 모델 페이지를 다시 확인했다. 편의점 ATM 사진 근거는 [6]으로 바로잡고, [7]은 무인점포 인증 설명에만 연결했다. 쇼핑 봉투 안내를 종량제 봉투 판매라고 단정하던 문장을 제거했다. 사무실 모니터 근거를 자동차 모델 [14]에서 실제 24인치 모니터 페이지 [23]으로 바로잡았다.
+- 조사 문서 전용 변경이다. 게임 빌드·브라우저 플레이·셰이더·이동·충돌·상호작용·실제 기기 성능 테스트는 실행하지 않았다. 빌드 로그는 문서 전용이라 해당 없음이다.
+- 에셋은 후보로만 제시했고, 저장소 맵에 다운로드하거나 메시·재질에 연결하지 않았다. 이후 UV, 동선, 시야, 조명, 충돌과 브라우저 프레임 시간을 별도로 검증해야 한다.
