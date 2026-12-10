@@ -40,7 +40,7 @@ jobs:
           const errors = [];
           const ok = (condition, message) => { if (!condition) throw new Error(message); };
           const readMeters = value => {
-            const match = value.match(/(-?\\d+(?:\\.\\d+)?)\\s*m/i);
+            const match = value.match(/(-?\d+(?:\.\d+)?)\s*m/i);
             return match ? Number(match[1]) : NaN;
           };
           async function waitForText(page, selector, predicate, timeoutMs) {
@@ -143,8 +143,8 @@ jobs:
                 await page.waitForTimeout(10000);
                 await page.keyboard.up('KeyW');
                 await page.waitForTimeout(500);
-                const diagText = (await page.locator('#diag').innerText()).replace(/\\s+/g, ' ');
-                const match = diagText.match(/x\\s+(-?\\d+(?:\\.\\d+)?)\\s+z\\s+(-?\\d+(?:\\.\\d+)?).*충돌 시도\\s*(\\d+)/);
+                const diagText = (await page.locator('#diag').innerText()).replace(/\s+/g, ' ');
+                const match = diagText.match(/x\s+(-?\d+(?:\.\d+)?)\s+z\s+(-?\d+(?:\.\d+)?).*충돌 시도\s*(\d+)/);
                 ok(match, `Office diagnostics not parseable: ${diagText}`);
                 const x = Number(match[1]), z = Number(match[2]), pushes = Number(match[3]);
                 ok(pushes > 0 && x >= 0.25 && x <= 17.75 && z >= 0.25 && z <= 11.75,
