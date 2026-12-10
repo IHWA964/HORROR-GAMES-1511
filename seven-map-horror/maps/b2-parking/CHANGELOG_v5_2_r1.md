@@ -6,6 +6,6 @@ Revision: `first_person_demo_v5_2_r1.html`, SHA-256 `f854c941a4c6aac41925d5dddb5
 
 Change: the visible `들어가기` button now requests pointer lock from the canvas. The overlay closes on click and stays closed if pointer lock is unavailable or rejected; keyboard start is not gated on pointer lock.
 
-Verification: GitHub Actions run `48591036153`, Linux, Chromium 131.0.6778.33, Playwright 1.49.0, 1280x720, file://, SwiftShader/WebGL2. Actual button click made 1 pointer-lock request and hid the overlay. Forward movement: FPS 27 · 11m / B2 · 주차구역 -> FPS 25 · 9m / B2 · 주차구역; boundary stayed at FPS 25 · 8m / B2 · 주차구역. RAF sample: 5183.2 ms, 8.9 FPS, median 116.7 ms, p95 200 ms. See the run artifact for screenshots and full JSON.
+Verification: GitHub Actions run `48596195335`, Linux, Chromium 131.0.6778.33, Playwright 1.49.0, 1280x720, file://, SwiftShader/WebGL2. Actual button click made 1 pointer-lock request and hid the overlay. Forward movement: FPS 25 · 11m / B2 · 주차구역 -> FPS 25 · 10m / B2 · 주차구역; boundary stayed at FPS 25 · 8m / B2 · 주차구역. RAF sample: 5016.4 ms, 9 FPS, median 116.6 ms, p95 216.7 ms. See the run artifact for screenshots and full JSON.
 
 Limits: headless software-rendering smoke, not a GPU benchmark or manual full-route test. Pointer-lock availability and mouse-look remain environment-dependent.
