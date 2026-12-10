@@ -402,73 +402,11 @@ fn draw_cover(d: &mut RaylibDrawHandle<'_>, s: &GameState, time: f32) {
 
 // HUD(글자): 창 해상도에 직접 그린다. 후처리를 거치지 않으므로 글자가 흐려지지 않는다.
 pub fn draw_hud(d: &mut RaylibDrawHandle<'_>, s: &GameState, texts: &Texts, font: &UiFont) {
-    let p = &s.player;
-    let sw = s.screen_w;
-    let sh = s.screen_h;
-
-    // 왼쪽 위: 손전등, 폰, 날짜, 체크리스트
-    let light_key = if s.flashlight_on { "hud.flashlight.on" } else { "hud.flashlight.off" };
-    text::draw(d, font, &i18n::t(texts, light_key), 20, 20, 20, Color::WHITE);
-    text::draw(d, font, &i18n::t(texts, "hud.phone.open"), 20, 46, 20, Color::WHITE);
-    let day = i18n::t(texts, "hud.day").replace("{day}", &s.progress.day.to_string());
-    text::draw(d, font, &day, 20, 72, 20, Color::WHITE);
-    if s.map_id == crate::world::MapId::House {
-        let h = crate::objective::current_house(&s.progress.verified);
-        let open = h < 4 && crate::objective::hall_door_open(&s.map, h);
-        text::draw(d, font, &crate::objective::keyed(&s.keys, &i18n::t(texts, crate::objective::hint(&s.progress, open))), 20, 98, 20, Color::new(230, 225, 210, 255));
-    }
-    if s.map_id == crate::world::MapId::House {
-        draw_checklist(d, s, texts, font); // 체크리스트는 집에서만
-    }
-
-    // 오른쪽 위: 의뢰 메시지 창
-    if let Some(k) = s.client_msgs.current() {
-        let lines = wrap(&i18n::t(texts, k), 22);
-        let box_h = 24 + lines.len() as i32 * 30;
-        let x = sw - 580;
-        d.draw_rectangle(x - 12, 10, 560, box_h, Color::new(0, 0, 0, 170));
-        for (i, l) in lines.iter().enumerate() {
-            text::draw(d, font, l, x, 22 + i as i32 * 30, 22, Color::new(235, 230, 215, 255));
-        }
-    }
-
-    // 아래 가운데: 행동 문구
-    if let Some(k) = s.toast.current() {
-        let t = i18n::t(texts, k);
-        let x = (sw / 2 - t.chars().count() as i32 * 8).max(20);
-        text::draw(d, font, &t, x, sh - 150, 26, Color::WHITE);
-    }
-
-    // 아래 왼쪽: 상호작용 안내. 문 > 조사 > 소품 > 머리카락 순서는 interact::on_interact와 같다.
-    let hud_y = sh - 40;
-    let note_y = sh - 90;
-    if let Some(i) = doors::door_in_front(&s.map, p) {
-        let key = if !doors::unlocked(&s.map, &s.progress, i) || (s.map_id == crate::world::MapId::House && doors::day_locked(&s.map, &s.day_data, i)) {
-            crate::objective::lock_key(&s.progress)
-        } else if s.map.doors[i].target {
-            "hud.interact.close"
-        } else {
-            "hud.interact.open"
-        };
-        text::draw(d, font, &crate::objective::keyed(&s.keys, &i18n::t(texts, key)), 20, hud_y, 24, Color::WHITE);
-    } else if let Some(k) = prop_hint(s) {
-        text::draw(d, font, &crate::objective::keyed(&s.keys, &i18n::t(texts, k)), 20, hud_y, 24, Color::WHITE);
-    } else if let Some(pi) = interact::nearest_prop(s) {
-        if s.map.props[pi].kind == PropKind::Hair {
-            text::draw(d, font, &crate::objective::keyed(&s.keys, &i18n::t(texts, "hud.interact.pick")), 20, hud_y, 24, Color::WHITE);
-        }
-    }
-
-    if let Some(pi) = interact::nearest_prop(s) {
-        let key = note_key(&s.map.props[pi]);
-        text::draw(d, font, &i18n::t(texts, &key), 20, note_y, 24, Color::new(230, 225, 210, 255));
-    } else if s.progress.loops > 0 && map::house_at_pos(p.x, p.z).is_none() && p.x > 30.0 * CELL {
-        // 루프 후 복도 끝 근처
-        text::draw(d, font, &i18n::t(texts, "ending.note.hall"), 20, note_y, 24, Color::new(230, 225, 210, 255));
-    }
+    crate::ui_hud::draw(d, s, texts, font); // v14: 평소엔 숨고 상황에만 나타나는 HUD
 }
 
 // 현재 집의 체크리스트 8항목 이름. 끝난 항목은 줄을 긋는다. 글자 폭은 근사값(글자당 10px)이다.
+#[allow(dead_code)] // v14: 체크리스트는 폰에서만 본다
 fn draw_checklist(d: &mut RaylibDrawHandle<'_>, s: &GameState, texts: &Texts, font: &UiFont) {
     if s.cur_house == 0 {
         return;
@@ -489,7 +427,7 @@ fn draw_checklist(d: &mut RaylibDrawHandle<'_>, s: &GameState, texts: &Texts, fo
 }
 
 // 앞에 있는 소품에 맞는 E 안내(쓰레기는 줍기, 얼룩은 누르기, 나머지는 확인)
-fn prop_hint(s: &GameState) -> Option<&'static str> {
+pub fn prop_hint(s: &GameState) -> Option<&'static str> {
     let (cx, cy, c) = props::target(&s.map, &s.player)?;
     map::house_at(cx, cy)?;
     match c {
@@ -501,6 +439,7 @@ fn prop_hint(s: &GameState) -> Option<&'static str> {
 }
 
 // 물건 메모 키: 1~4호는 house{번호}.note.{물건}, 5호는 ending.note.{물건}
+#[allow(dead_code)] // v14: 하단 메모 줄은 HUD에서 뺐다
 fn note_key(pr: &Prop) -> String {
     let kind = match pr.kind {
         PropKind::Water => "water",
@@ -515,6 +454,7 @@ fn note_key(pr: &Prop) -> String {
 }
 
 // 글자 수 기준으로 줄을 나눈다(폰트 폭을 재지 않으므로 근사값)
+#[allow(dead_code)] // v14: 메모 줄바꿈은 HUD에서 쓰지 않는다
 fn wrap(s: &str, per_line: usize) -> Vec<String> {
     let mut out = Vec::new();
     let mut cur = String::new();

@@ -72,7 +72,8 @@ mod keymap;
 mod ux_credits;
 mod ux_keys;
 mod ux_overlay;
-mod ui_theme; // [v14] 메뉴 문법: 색, 글꼴, 공용 그리기 // [menus_ux v12] 겹침 화면 스택(슬롯, 크레딧, 키 설정, 설정, 새 의뢰 확인)
+mod ui_theme;
+mod ui_hud; // v14 HUD: 목표, 안내, 알림, 닦기 막대, 레티클 // [v14] 메뉴 문법: 색, 글꼴, 공용 그리기 // [menus_ux v12] 겹침 화면 스택(슬롯, 크레딧, 키 설정, 설정, 새 의뢰 확인)
 mod ux_options;
 mod ux_pause;
 mod ux_settings;

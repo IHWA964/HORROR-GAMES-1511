@@ -86,6 +86,7 @@ fn state_with(map: Map) -> GameState {
         spill_t: 0.0,
         wipe_hold: 0.0,
         wipe_focus: None,
+        hud: crate::ui_hud::HudState::default(),
         day_data: None,
         director: crate::director::Director::new(Vec::new()),
         light_mul: 1.0,

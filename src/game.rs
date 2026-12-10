@@ -48,6 +48,7 @@ pub struct GameState {
     pub spill_t: f32, // [WIRE] 컵을 쏟은 뒤 흐른 시간(초). 0이면 쏟지 않음. water_bleed에 쓴다
     pub wipe_hold: f32,   // 얼룩을 누르고 있는 시간(초)
     pub wipe_focus: Option<(usize, usize)>, // v12_first: 닦기 대상 칸(바뀌면 진행 초기화)
+    pub hud: crate::ui_hud::HudState, // v14: HUD 상태(목표, 안내, 막대)
     pub day_data: Option<DayData>,  // 지금 날의 변화 데이터(잠금, 조명 배수 등)
     pub director: Director,         // 연출 엔진 상태(이벤트 발동 기록, 비트, 쉬는 시간)
     pub light_mul: f32,             // 연출 조명 배수(1.0이 기준)
@@ -113,6 +114,7 @@ pub fn new_state(map: Map, cfg: &Config) -> GameState {
         spill_t: 0.0,
         wipe_hold: 0.0,
         wipe_focus: None,
+        hud: crate::ui_hud::HudState::default(),
         day_data: None,
         director: new_director(),
         light_mul: 1.0,
@@ -148,6 +150,7 @@ pub fn new_state(map: Map, cfg: &Config) -> GameState {
 }
 
 pub fn update(s: &mut GameState, rl: &RaylibHandle, dt: f32) {
+    crate::ui_hud::tick(s, dt); // v14: HUD 상태 갱신
     crate::stats::add_play(&mut s.stats, dt);
     crate::stats::add_pos(&mut s.stats, s.player.x, s.player.z);
     s.stats.loops = s.progress.loops;

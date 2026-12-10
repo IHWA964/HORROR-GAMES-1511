@@ -4,8 +4,7 @@
 use raylib::prelude::*;
 
 use crate::i18n::{self, Texts};
-use crate::menu;
-use crate::text::{self, UiFont};
+use crate::text::UiFont;
 use crate::ux_options::{self, UxOptions};
 
 const SHOW_SECS: f32 = 2.2; // 한 줄이 떠 있는 시간
@@ -96,7 +95,7 @@ pub fn draw(d: &mut RaylibDrawHandle<'_>, sw: i32, sh: i32, texts: &Texts, font:
         }
         // 오래된 줄일수록 조금 흐리게
         let alpha = (255.0 * (l.left / SHOW_SECS).clamp(0.2, 1.0)) as u8;
-        let y = sh - 140 - (n - 1 - i as i32) * gap;
-        text::draw(d, font, &s, menu::center_x(sw, &s, px), y, px, Color::new(235, 232, 222, alpha));
+        let y = sh * 640 / 720 - (n - 1 - i as i32) * gap; // v14: 하단 y=640(720p 기준), 가장 새 줄이 맨 아래
+        crate::ui_hud::subtitle_line(d, font, &s, sw, y, px, alpha); // v14: 세리프, 그림자, 최대 폭 60%
     }
 }
