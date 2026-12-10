@@ -24,6 +24,8 @@ const path = require('path'); const fs = require('fs');
   const before = await st();
   await page.mouse.move(480, 270); await page.mouse.move(580, 230, { steps: 5 }); await page.waitForTimeout(200);
   out.lookBefore = before; out.lookAfter = await st();
+  out.seq = [];
+  for (const [x, y] of [[480,270],[500,270],[540,270],[540,300],[540,260],[500,260],[460,260]]) { await page.mouse.move(x, y); await page.waitForTimeout(150); const s = await st(); out.seq.push({ to: [x, y], yaw: s.yaw, pitch: s.pitch }); }
   await page.screenshot({ path: 'out/after.png' });
   fs.writeFileSync('out/result.json', JSON.stringify(out, null, 2));
   console.log(JSON.stringify(out, null, 2));
