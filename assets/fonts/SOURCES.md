@@ -1,0 +1,1 @@
+Fonts in this folder: NanumMyeongjo-Regular.ttf, NanumGothicCoding-Regular.ttf - NAVER Corp., SIL Open Font License 1.1 (OFL), sources: github.com/google/fonts (ofl/nanummyeongjo, ofl/nanumgothiccoding). Commercial use allowed.
