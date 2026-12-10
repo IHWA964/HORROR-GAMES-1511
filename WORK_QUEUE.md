@@ -22,7 +22,7 @@
 
 - [ ] #3 B2·코인노래방·야간 사무실 — PR #15는 검토 제출용, 머지 금지. B2 시작 버튼 결함은 별도 버전 데모 파일로만 고친다. 원본 first_person_demo.html은 건드리지 않는다.
 - [ ] #8 무료 에셋 완성 — Poly Haven CC0 + 개별 확인된 3DAssets.dev 파일만 사용. Kenney 절대 금지. Blind Meridian / Drowned Archive / Dark Fantasy Props는 아직 금지.
-- [x] #19 에셋 디테일 리서치 — `seven-map-horror/maps/RESEARCH_ASSETS.md` 제출, PR #31 검토 대기.
+- [x] #19 에셋 디테일 리서치 — PR #31 머지됨.
 - [ ] #12 나머지 4개 맵 (코인세탁소, 스터디카페, 편의점, 아파트 복도) — #3·#8이 끝난 뒤 시작. 브랜치 ai/pally-maps-1.
 
 ## booy (병렬, 작은 작업만)
@@ -43,9 +43,8 @@
 - [ ] 2시간 넘게 멈춘 작업이 있으면 넛지 댓글을 단다.
 - [ ] 이 큐 파일을 최신 상태로 유지한다.
 
-## 현재 상태 (2026-12-11 03:58 KST 기준)
+## 현재 상태 (2026-12-11 04:11 KST 기준)
 
-- 머지됨: PR #7 (#4), #9 (#5), #13 (#6), #14 (#10), #21 (#20), #22 (Pally 텍스처, ai/pally-maps-2에), #23 (play.html), #24 (WORK_QUEUE.md), #2 (WORKFLOW.md 업데이트), #25 (#11 STORY.md), #26 (WORK_QUEUE.md 업데이트), #27 (perf.js 연결), #28 (WORK_QUEUE.md 상태 업데이트).
-- 미머지: PR #15 (Pally #3 검토 제출용, 머지 금지 — B2 v5.2-r1 수정본 반영됨, Actions run 48591036153 성공. B2 들어가기 클릭 시 오버레이 닫힘, HUD 11m→9m→8m); PR #31 (#19 에셋 디테일 리서치, 검토 대기).
-- 미머지 충돌: PR #30 (#19의 이전 제출, 현재 dirty 상태). PR #31이 최신 리서치 문서 제출본이다.
+- 머지됨: PR #7 (#4), #9 (#5), #13 (#6), #14 (#10), #21 (#20), #22 (Pally 텍스처, ai/pally-maps-2에), #23 (play.html), #24 (WORK_QUEUE.md), #2 (WORKFLOW.md 업데이트), #25 (#11 STORY.md), #26 (WORK_QUEUE.md 업데이트), #27 (perf.js 연결), #28 (WORK_QUEUE.md 상태 업데이트), #29 (WORK_QUEUE.md 정합성 수정), #31 (#19 에셋 리서치).
+- 미머지: PR #15 (Pally #3 검토 제출용, 머지 금지 — B2 v5.2-r1 수정본 반영됨, Actions run 48591036153 성공. B2 들어가기 클릭 시 오버레이 닫힘, HUD 11m→9m→8m). PR #30 (#19 이전 제출본)은 #31로 대체돼 닫힘.
 - 플레이: play.html — https://ihwa964.github.io/HORROR-GAMES-1511/play.html
