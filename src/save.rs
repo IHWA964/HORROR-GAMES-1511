@@ -19,7 +19,7 @@ use crate::scare::JUMP_COUNT;
 pub const PATH: &str = "save.txt";
 pub const VERSION: u32 = 3;
 const MAX_HAIR: i32 = 99; // 집 하나의 머리카락 수 상한(세이브 값 검사용)
-const MAX_SHOTS: usize = 64; // 저장하는 인증샷 기록 상한
+const MAX_SHOTS: usize = crate::film::HISTORY; // 저장하는 인증샷 기록 상한
 const MAX_COORDS: usize = 256; // 쓰레기와 얼룩 좌표 목록 상한
 
 pub struct Data {
@@ -31,6 +31,7 @@ pub struct Data {
     pub paid: bool,
     pub loops: u32,
     pub shots: Vec<(usize, String)>,
+    prints: String,
     pub clock_min: f32,
     pub px: f32,
     pub pz: f32,
@@ -99,6 +100,7 @@ pub fn to_text(s: &GameState) -> String {
         .phone
         .shots
         .iter()
+        .skip(s.phone.shots.len().saturating_sub(MAX_SHOTS))
         .map(|sh| format!("{}|{}", sh.house, sh.clock))
         .collect();
     let doors: Vec<String> = crate::wire_world::house_door_open(s).iter().map(|o| format!("{:.3}", o)).collect();
@@ -129,6 +131,7 @@ pub fn to_text(s: &GameState) -> String {
         format!("paid={}", if p.paid { "1" } else { "0" }),
         format!("loops={}", p.loops),
         format!("shots={}", shots.join(";")),
+        format!("prints={}", s.phone.roll.serialize()),
         format!("clock_min={:.2}", s.clock_min),
         format!("player_x={:.3}", s.player.x),
         format!("player_z={:.3}", s.player.z),
@@ -199,6 +202,7 @@ pub fn parse(text: &str) -> Result<Data, String> {
         paid: flags::<1>(&m, "paid")?[0],
         loops: num(&m, "loops")?,
         shots: parse_shots(get(&m, "shots")?)?,
+        prints: m.remove("prints").unwrap_or_default(),
         clock_min,
         px,
         pz,
@@ -255,6 +259,7 @@ pub fn apply(s: &mut GameState, d: &Data) -> Result<(), String> {
         .iter()
         .map(|(h, c)| Shot { house: *h, clock: c.clone() })
         .collect();
+    s.phone.roll = crate::film::Roll::restore(&d.prints, d.shots.len());
     s.clock_min = d.clock_min;
     if !pending_loop {
         crate::wire_world::enter_saved(s, &d.map_key); // 집이 아닌 맵이면 그 맵으로 옮긴다
@@ -377,10 +382,8 @@ fn parse_coords(v: &str) -> Result<Vec<(usize, usize)>, String> {
 // "1|09:15;2|10:02" 형식. 집 번호는 1~5, 시각은 짧은 문자열
 fn parse_shots(v: &str) -> Result<Vec<(usize, String)>, String> {
     let mut out = Vec::new();
-    for part in v.split(';').map(str::trim).filter(|p| !p.is_empty()) {
-        if out.len() >= MAX_SHOTS {
-            return Err("사진 기록이 너무 많습니다".to_string());
-        }
+    // 구버전은 저장할 때 제한이 없어 65장째부터 불러오기가 실패했다.
+    for part in v.rsplit(';').map(str::trim).filter(|p| !p.is_empty()).take(MAX_SHOTS) {
         let Some((h, c)) = part.split_once('|') else {
             return Err(format!("사진 형식 오류: {part}"));
         };
@@ -394,6 +397,7 @@ fn parse_shots(v: &str) -> Result<Vec<(usize, String)>, String> {
         }
         out.push((house, clock.to_string()));
     }
+    out.reverse();
     Ok(out)
 }
 

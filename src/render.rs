@@ -8,7 +8,6 @@ use crate::decor;
 use crate::doors;
 use crate::game::GameState;
 use crate::i18n::{self, Texts};
-use crate::interact;
 use crate::light;
 use crate::visual_fx as vf; // v9 시각 장치: 가장자리 그림자, 반사 차이, 문 틈
 use crate::map::{self, cell_char, is_solid_char, DoorKind, Prop, PropKind, CELL, WALL_H};
@@ -44,7 +43,7 @@ pub fn draw(
     if s.world.fade > 0.0 {
         d.draw_rectangle(0, 0, s.screen_w, s.screen_h, Color::new(0, 0, 0, (s.world.fade * 255.0) as u8));
     }
-    crate::phone_apps::draw(d, s, texts, font, &fx.target);
+    crate::phone_apps::draw(d, thread, s, texts, font, fx);
 }
 
 // 3D 장면 그리기: 렌더 텍스처에 그린다.
@@ -68,6 +67,9 @@ pub fn draw_scene(
         Vector3::new(-shake.roll.sin() * fz0, shake.roll.cos(), shake.roll.sin() * fx0),
         (s.fov + s.cin.out_fov).clamp(40.0, 100.0), // v9: 기본 FOV에 연출 FOV를 더한다(40~100)
     );
+    fx.finder = (crate::phone::camera_open(s) && s.world.fade == 0. &&
+        s.seq.as_ref().is_none_or(|r| sequence::dark_level(r) == 0.))
+        .then(|| crate::film::frame(d, cam, s, fx.tw, fx.th));
     let flicker = 0.93 + 0.07 * (time * 23.0).sin() * (time * 7.3).cos();
     let h2 = s.scare.house2_t;
     // 물 칸 목록(물 하이라이트용). 프레임마다 한 번만 만든다. 물 칸은 40개 이하다.
@@ -88,7 +90,8 @@ pub fn draw_scene(
         }
         let mut sm = t.begin_shader_mode(&mut lit_sh); // v13_lightshader: 3D 블록을 셰이더로 감싼다
         let mut d3 = sm.begin_mode3D(cam);
-        for (bp, bs, bc) in crate::render_arch::arch_boxes(s, p.x, p.z).into_iter().chain(crate::render_arch::door_frames(s)) {
+        let frames = if s.map_id == crate::world::MapId::House { Vec::new() } else { crate::render_arch::door_frames(s) };
+        for (bp, bs, bc) in crate::render_arch::arch_boxes(s, p.x, p.z).into_iter().chain(frames) {
             d3.draw_cube(bp, bs.x, bs.y, bs.z, bc);
         }
         for (bp, bs, cx, cy) in crate::render_arch::shell_panels(s, p.x, p.z) {
@@ -170,31 +173,17 @@ pub fn draw_scene(
                                 CELL * 0.45,
                                 tinted(Color::new(200, 205, 210, 255), f, tm),
                             ),
-                            'b' => d3.draw_cube(
-                                Vector3::new(wx, 0.25, wz),
-                                CELL * 0.8,
-                                0.5,
-                                CELL * 0.9,
-                                tinted(Color::new(110, 90, 120, 255), f, tm),
+                            'b' => crate::bedding::draw(
+                                &mut d3, wx, wz, map::house_at(cx, cy).unwrap_or(1),
+                                (p.x - wx).hypot(p.z - wz), |c| tinted(c, f, tm),
                             ),
-                            't' => {
-                                for (ox, oz) in [(-0.4, 0.3), (0.2, -0.3), (0.4, 0.4)] {
-                                    d3.draw_cube(
-                                        Vector3::new(wx + ox, 0.05, wz + oz),
-                                        0.35,
-                                        0.1,
-                                        0.3,
-                                        tinted(Color::new(200, 190, 160, 255), f, tm),
-                                    );
-                                }
+                            's' | 't' if (p.x-wx).hypot(p.z-wz) < 9.0 => {
+                                let wiped = if s.wipe_focus == Some((cx, cy)) {
+                                    s.wipe_hold / props::WIPE_SECS
+                                } else { 0. };
+                                let floor = Vector3::new(wx, if tex.is_some() { 0. } else { 0.006 }, wz);
+                                crate::housework::draw(&mut d3, floor, c, wiped, |c| tinted(c, f, tm));
                             }
-                            's' => d3.draw_cube(
-                                Vector3::new(wx, 0.012, wz),
-                                CELL * 0.6,
-                                0.01,
-                                CELL * 0.5,
-                                tinted(Color::new(70, 55, 40, 255), f, tm),
-                            ),
                             'h' => {
                                 for ox in [-0.3, 0.3] {
                                     d3.draw_cube(
@@ -229,6 +218,10 @@ pub fn draw_scene(
                 DoorKind::Room => Color::new(150, 105, 65, 255),
             };
             let wall_along_x = is_solid_char(cell_char(m, cx - 1, cy)) && is_solid_char(cell_char(m, cx + 1, cy));
+            if s.map_id == crate::world::MapId::House && door.kind == DoorKind::Hall && wall_along_x {
+                crate::entryway::draw(&mut d3, s, door, |c| tinted(c, f, tm));
+                continue;
+            }
             if wall_along_x {
                 let pos = Vector3::new(door.cx as f32 * CELL + w * 0.5, WALL_H * 0.475, czf);
                 let size = Vector3::new(w, WALL_H * 0.95, 0.12);
@@ -272,6 +265,9 @@ pub fn draw_scene(
                         &mut d3, tex.map(|a| &a.paper), Vector3::new(wx, 0.0, wz),
                         amount, spill, pr.house() == 5, |c| tinted(c, f, tm),
                     );
+                    if s.map_id == crate::world::MapId::House && (p.x - wx).hypot(p.z - wz) < 6.0 {
+                        crate::keepsakes::draw(&mut d3, Vector3::new(wx, if tex.is_some() { 0.0 } else { 0.006 }, wz), pr.house(), |c| tinted(c, f, tm));
+                    }
                 }
                 PropKind::Hair => {
                     let n = progress::hair_count(&s.progress, pr.house(), s.hair_base[pr.house() - 1]);

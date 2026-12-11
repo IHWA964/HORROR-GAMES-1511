@@ -11,6 +11,7 @@ const FONT_SIZE: i32 = 32;
 
 // 이름을 Text가 아닌 UiFont로 둔다(raylib 이름과 겹치지 않게).
 pub struct UiFont {
+    pub logo: Option<Font>,
     pub font: Option<Font>, // 폰트 파일이 없으면 None (기본 글자로 대신 그림)
     pub serif: Option<Font>, // [v14] 세리프. 없으면 font를 쓴다
     pub mono: Option<Font>,  // [v14] 모노스페이스. 없으면 font를 쓴다
@@ -48,7 +49,10 @@ pub fn load(rl: &mut RaylibHandle, thread: &RaylibThread, texts: &Texts) -> UiFo
     // [v14] 세리프와 모노는 같은 글자 목록으로 읽는다. 없으면 None이고 기본 글꼴로 대신 그린다.
     let serif = rl.load_font_ex(thread, SERIF_PATH, FONT_SIZE, Some(glyphs.as_str())).ok();
     let mono = rl.load_font_ex(thread, MONO_PATH, FONT_SIZE, Some(glyphs.as_str())).ok();
-    UiFont { font, serif, mono }
+    // 제목용 아틀라스는 큰 글자 몇 자만 읽어 확대 시 획이 무너지지 않게 한다.
+    let name = crate::i18n::t(texts, "title.name");
+    let logo = rl.load_font_ex(thread, SERIF_PATH, 112, Some(name.as_str())).ok();
+    UiFont { font, serif, mono, logo }
 }
 
 // 글자 한 줄을 그린다. 폰트가 없으면 기본 글자(ASCII만 가능)로 그린다.

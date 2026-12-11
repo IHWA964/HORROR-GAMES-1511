@@ -50,6 +50,13 @@ pub fn pending_glass(s: &GameState) -> bool {
     !s.progress.checks[house - 1][check]
 }
 
+// 바닥을 보며 쓰레기를 집을 때 근처 메모가 먼저 열리지 않게 한다.
+// 쓰레기가 사라진 뒤 같은 자리에서 E를 누르면 원래 메모를 읽는다.
+pub fn pickup_first(s: &GameState) -> bool {
+    s.map_id == crate::world::MapId::House && s.player.pitch < -0.18
+        && matches!(props::target(&s.map, &s.player), Some((_, _, 't')))
+}
+
 // E: 앞에 문이 있으면 문, 다음으로 앞의 소품, 마지막으로 가까운 머리카락을 집는다.
 // 돌려주는 값: E가 문, 소품, 머리카락에 쓰였으면 true(같은 프레임의 클릭을 막는다).
 pub fn on_interact(s: &mut GameState) -> bool {
@@ -82,7 +89,7 @@ pub fn on_interact(s: &mut GameState) -> bool {
         }
         return true;
     }
-    if pending_glass(s) {
+    if pending_glass(s) || pickup_first(s) {
         return props::on_interact(s);
     }
     // 나머지 우선순위는 조사물 > 소품 > 머리카락이다.

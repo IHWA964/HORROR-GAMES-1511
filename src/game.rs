@@ -181,7 +181,10 @@ pub fn update(s: &mut GameState, rl: &RaylibHandle, dt: f32) {
 
     let before = (s.player.x, s.player.z);
     if !locked {
-        player::update(&mut s.player, &s.map, rl, dt, s.sens);
+        // 폰의 셔터나 사진첩으로 커서를 옮기는 동작과 시선 회전을 분리한다.
+        let aim = !s.phone.open || (phone::camera_open(s)
+            && rl.is_mouse_button_down(MouseButton::MOUSE_BUTTON_RIGHT));
+        player::update(&mut s.player, &s.map, rl, dt, if aim { s.sens } else { 0. });
     }
     let moved = ((s.player.x - before.0).powi(2) + (s.player.z - before.1).powi(2)).sqrt();
     if let Some(a) = s.audio.as_mut() {
