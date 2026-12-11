@@ -1,0 +1,20 @@
+{
+  "source_sha256": "3dbdba50029f320b14513505a9ecab49a5e87594aac434885f76bff58a39b43d",
+  "output_sha256": "1c7f4ac11e492babca7d06fbe3807da4537723fd95e2bb7190d533e5eb51f6d8",
+  "output_bytes": 561460,
+  "nodes_original": 113,
+  "nodes_v8": 118,
+  "label_pixels": 129,
+  "label_xy_bounds": [
+    -0.21749999999999997,
+    1.64,
+    0.6175,
+    2.286
+  ],
+  "label_plane_z": -3.45,
+  "light_count_added": 4,
+  "source_nodes_preserved": true,
+  "glb_round_trip_parse": true,
+  "accessor_index_valid": true,
+  "demo_status": "static GLB/offline preview only; no study-specific runnable demo identified"
+}
