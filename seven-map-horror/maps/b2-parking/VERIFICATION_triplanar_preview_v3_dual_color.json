@@ -1,0 +1,73 @@
+{
+  "preview": "B2 triplanar dual-color lighting study v3",
+  "status": "Static technical comparison preview only; not a playable demo or completed map.",
+  "sourceFiles": {
+    "baselinePreview": "seven-map-horror/maps/b2-parking/b2_triplanar_preview_v1.html",
+    "wrapper": "seven-map-horror/maps/b2-parking/b2_triplanar_preview_v3_dual_color.html",
+    "textureManifest": "seven-map-horror/assets/polyhaven-cc0-pbr-1k/ASSET_MANIFEST.json",
+    "textureManifestLicense": "CC0, as recorded in the repository manifest",
+    "texturesLoaded": 6,
+    "sourceGLBChanged": false,
+    "sourceFirstPersonDemoChanged": false
+  },
+  "test": {
+    "workflow": "Pally B2 dual-color lighting preview smoke",
+    "result": "success",
+    "runUrl": "https://github.com/IHWA964/HORROR-GAMES-1511/actions/runs/48703039971",
+    "jobUrl": "https://github.com/IHWA964/HORROR-GAMES-1511/actions/runs/48703039971/job/149707143601",
+    "environment": {
+      "os": "Ubuntu 26.04",
+      "node": "20.20.2",
+      "playwright": "1.49.0",
+      "chromium": "131.0.6778.33",
+      "viewport": "1280x720",
+      "rendering": "headless SwiftShader software WebGL2",
+      "webgl": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+    },
+    "checks": {
+      "webgl2Context": true,
+      "shaderProgramReady": true,
+      "primitives": 32,
+      "drawCalls": 32,
+      "texturesLoaded": 6,
+      "webglError": 0,
+      "baselinePreset": true,
+      "dualColorPreset": true,
+      "visibilityPreset": true,
+      "sliderChangedLighting": true,
+      "mouseDragChangedCameraYaw": true,
+      "consoleAndPageErrors": [],
+      "httpErrors": []
+    },
+    "performance": {
+      "sampleDurationMs": 5041.2,
+      "animationFrameIntervals": 75,
+      "fps": 14.8774,
+      "medianFrameMs": 66.7,
+      "p95FrameMs": 83.4,
+      "interpretation": "Measured under software rendering on the CI runner; not a production-GPU result and not evidence of meeting a performance target."
+    },
+    "artifact": {
+      "screenshotAndJsonUploaded": true,
+      "artifactPageListsIt": true,
+      "screenshotVisuallyReviewed": false,
+      "accessNote": "The supplied artifact route returned GitHub 404, and the run page's artifact row had no open/download control; the image could not be inspected."
+    }
+  },
+  "notTested": [
+    "First-person movement or gameplay",
+    "Interaction flow",
+    "Narrow passage traversal",
+    "Collision and snagging around props",
+    "Complete map circulation, final lighting, and sightlines",
+    "Sustained performance",
+    "Performance on a hardware GPU"
+  ],
+  "build": "No separate game build step; the GitHub Actions smoke job served the preview over local HTTP.",
+  "reproduction": {
+    "serveCommand": "python3 -m http.server 4173",
+    "previewUrl": "http://127.0.0.1:4173/seven-map-horror/maps/b2-parking/b2_triplanar_preview_v3_dual_color.html",
+    "automatedTest": "Run the Pally B2 dual-color lighting preview smoke workflow with workflow_dispatch on ai/pally-b2-light-study-8."
+  },
+  "workQueue": "WORK_QUEUE.md is absent from the ai/pally-maps-2 PR base and exists on main; this PR does not copy or modify a stale queue file. Main still lists Issue #8 as incomplete."
+}
