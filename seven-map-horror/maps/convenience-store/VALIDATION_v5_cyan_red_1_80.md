@@ -1,29 +1,33 @@
-# 편의점 V5 청록·적색 1.80m 기술 프리뷰 검증
+# Convenience-store V5 cyan/red 1.80 m technical preview validation
 
-검증일: 2026-12-11 UTC
-브랜치: `ai/pally-convenience-v5-12`
-대상 파일: `seven-map-horror/maps/convenience-store/night_mart_v5_cyan_red_1_80.html`
-대상 Git blob SHA-1: `82f1207bb9152f02502709bced29ce08123a03b0` (3,810 bytes)
+Date: 2026-12-11 UTC
 
-## 브라우저 실행
+## Target and scope
 
-테스트 URL: https://raw.githack.com/IHWA964/HORROR-GAMES-1511/ai/pally-convenience-v5-12/seven-map-horror/maps/convenience-store/night_mart_v5_cyan_red_1_80.html
+- Tested URL: `https://raw.githack.com/IHWA964/HORROR-GAMES-1511/ai/pally-convenience-v5-12/seven-map-horror/maps/convenience-store/night_mart_v5_cyan_red_1_80.html`
+- The page is a procedural WebGL technical preview. It fetches the preserved V3 standalone source pinned to commit `7715d0769e9713c8c4a78bcdbafa44e436cb311b` and applies exact-match transformations. It needs network access. It is not a GLB integration or a completed map.
+- The V5 HTML is a separate versioned file; the source V3, V4 files, and static GLB were not changed.
 
-프리뷰가 고정 커밋 `7715d0769e9713c8c4a78bcdbafa44e436cb311b`의 V3 standalone HTML을 불러와 V5 변환을 적용한다. 브라우저 Network 관찰에서 이 V3 요청은 HTTP 200, 전송 9,250 bytes, 약 84.6 ms였다. 이어 V5 제목/HUD와 캔버스 장면이 표시되고 실제 조작됐다.
+## Direct browser results
 
-관찰 환경: Chrome 158 / Linux x86_64, CSS viewport 412×915, DPR 2.625, 캔버스 618×1372. WebGL 1.0. 실행 중 contextLost=false, 현재 프로그램 linked=true, vertex/fragment shader compiled=true, shader/program info log 비어 있음, `gl.getError()=0`, 앱 오류 영역 비어 있음. 모니터링 중 런타임 예외·콘솔 오류는 수집되지 않았다. 시작 클릭 뒤 pointer lock이 걸렸다.
+- Environment: Chrome 158 on Linux x86_64, desktop viewport 1280 × 900 CSS pixels, DPR 1; WebGL 1.0.
+- The current branch URL loaded and rendered without a source-transform or page error. Vertex and fragment shaders compiled, the program linked, and `gl.getError()` returned 0.
+- Live lighting uniforms were cyan `[0.16, 0.78, 0.88]`, red `[0.88, 0.12, 0.20]`, and cyan `[0.16, 0.78, 0.88]`. The visible scene and opening label reflected the cyan/red palette and configured 1.80 m entrance. The opening was not independently remeasured from geometry in this browser pass.
+- Movement: S reached a stable entrance limit at z approximately 4.559; W moved inward. W then A reached a gondola collision boundary at x approximately -1.025, z approximately 0.972; a sustained A hold did not move the player farther.
+- Interaction: E at the entrance displayed `유리문이 잠겨 있다. 계산대 쪽 단말기를 확인해야 한다.` The proximity prompt returned after about 2.65 seconds.
+- No console or page exceptions were reported. Browser logs did include warnings about deprecated automatic software-WebGL fallback and GPU stall due to ReadPixels.
 
-## 직접 확인한 동작
+## Build and performance
 
-- S로 출입구를 지나 간판이 보이는 위치까지 전진했다. 현재 WebGL 프로그램의 `uCam`에서 z≈4.559를 읽었고, 같은 방향의 추가 입력에서는 값이 더 증가하지 않았다. W로 되돌아와 z≈2.304까지 이동했다. 2초 관찰 구간 평균 이동은 약 1.13m/s였다.
-- 중앙에서 오른쪽 진열대 쪽으로 D를 눌렀을 때 x≈1.025에서 멈췄다. 같은 방향으로 0.6초 더 입력해도 좌표가 바뀌지 않았고 화면상 진열대 모서리에서 정지했다. 앞쪽을 돌아 측면 통로를 지나 후면까지 이동했다.
-- 입구 근접 E 프롬프트에서 E를 누르자 잠긴 유리문 안내가 보였다. 후면 차단기 프롬프트에서도 E가 작동했다. 차단기를 내리면 HUD의 매장등 상태가 OFF, `uPower=0`으로 바뀌고 올리면 ON, `uPower=1`로 돌아왔다.
-- F 손전등 토글에 따라 HUD와 `uFlash` 값이 함께 바뀌었다. V5 청록 `[0.16, 0.78, 0.88]` 및 적색 `[0.88, 0.12, 0.20]` 조명 uniform과 조명 요소가 읽히고 장면에 표시됐다. 손전등과 매장등은 각각 켜고 끌 수 있었다.
+- No game-engine or compile/build step is defined for this preview.
+- FPS and frame-time performance were not measured in this pass. The browser result does not establish production-device or sustained GPU performance.
 
-## 한계 및 빌드 기록
+## Not verified
 
-- Chromium에서 software-WebGL fallback deprecated 경고와 `GPU stall due to ReadPixels` 경고가 관찰됐다. 테스트 세션의 프레임률/FPS 수치를 계측하지 않았고 실제 GPU·실제 기기·지속 성능은 미검증이다.
-- Escape 입력 뒤에도 pointer lock이 유지됐다. 페이지 안내와 달리 이 브라우저 시험에서는 해제가 확인되지 않았다.
-- 확인한 이동은 입구, 우측 진열대 경계, 앞쪽을 돌아 후면 차단기까지다. 모든 통로·소품, 전체 연속 충돌/끼임, 모든 상호작용과 카메라 클리핑은 검사하지 않았다.
-- 이 HTML은 고정된 V3 절차형 WebGL 데모를 불러와 바꾸는 기술 프리뷰다. 정적 편의점 GLB를 통합하지 않았고 완성 맵이 아니다. GLB 내부 충돌·조명 및 게임 통합 상태는 미검증이다.
-- 별도 게임 엔진 빌드 단계는 없다. 실행은 지정 URL에서의 브라우저 런타임 시험으로 수행했다. 저장소 루트에서 `python3 -m http.server 4173`을 실행한 뒤 `http://127.0.0.1:4173/seven-map-horror/maps/convenience-store/night_mart_v5_cyan_red_1_80.html`을 열 수도 있다. 프리뷰가 고정 V3를 가져오므로 네트워크 연결이 필요하다.
+- Full-map circulation, every aisle and prop collision, corner snagging, complete interaction flow, and collision precision were not tested.
+- Static GLB integration, complete lighting balance, and production performance were not tested.
+- Earlier Issue #12 testing reported a branch-alias/source-transform mismatch while a commit-pinned run succeeded. The current branch URL loaded successfully in this pass; alternate alias/cache behavior was not characterized further.
+
+## Run instructions
+
+From the repository root, run `python3 -m http.server 4173` and open `http://127.0.0.1:4173/seven-map-horror/maps/convenience-store/night_mart_v5_cyan_red_1_80.html`. The page fetches the pinned V3 source from `raw.githack.com`, so internet access is required. There is no engine build step.
