@@ -166,6 +166,7 @@ pub fn subtitle_line(d: &mut RaylibDrawHandle<'_>, font: &UiFont, s: &str, sw: i
 
 // 현관이 닫혀도 실내에 있으면 청소 안내를 유지한다. 복도에서는 다음 호수를 알려 준다.
 fn task(s: &GameState) -> Option<(&'static str, usize, usize)> {
+    if crate::last_call::guide(s) { return None; }
     if s.map_id != MapId::House || crate::progress::loop_pending(&s.progress) {
         return None;
     }
@@ -202,6 +203,7 @@ fn ahead(s: &GameState, wx: f32, wz: f32) -> bool {
 
 // 지금 레티클이 가리키는 상호작용 문구 키. 우선순위는 interact::on_interact와 같다: 문 > 미확인 창문·거울 > 조사 > 소품 > 머리카락.
 pub fn prompt_key(s: &GameState) -> Option<&'static str> {
+    if let Some(k) = crate::last_call::prompt(s) { return Some(k); }
     if let Some(i) = doors::door_in_front(&s.map, &s.player) {
         let locked = !doors::unlocked(&s.map, &s.progress, i) || (s.map_id == MapId::House && doors::day_locked(&s.map, &s.day_data, i));
         return Some(if locked {
@@ -222,6 +224,7 @@ pub fn prompt_key(s: &GameState) -> Option<&'static str> {
     if inspect::aimed(&s.inspect_targets, s.progress.day as u32, s.progress.loops, s.player.x / CELL, s.player.z / CELL, s.player.yaw).is_some() {
         return Some("hud.inspect.read");
     }
+    if s.map_id != MapId::House { return None; }
     if let Some(k) = render::prop_hint(s) {
         return Some(k);
     }

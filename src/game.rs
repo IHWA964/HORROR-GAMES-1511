@@ -36,6 +36,7 @@ pub struct GameState {
     pub audio: Option<Audio>,
     pub progress: Progress,
     pub hair_base: [i32; HOUSE_COUNT], // 맵에 적힌 집별 기본 머리카락 수
+    pub call: crate::last_call::Call,
     pub phone: Phone,
     pub client_msgs: Feed, // 의뢰인 메시지 창
     pub toast: Feed,       // 행동 대사, 결말 문구
@@ -103,6 +104,7 @@ pub fn new_state(map: Map, cfg: &Config) -> GameState {
         audio: Audio::new(),
         progress: prog,
         hair_base,
+        call: Default::default(),
         phone: Phone::new(),
         client_msgs: Feed::new(),
         toast: Feed::new(),
@@ -160,6 +162,10 @@ pub fn update(s: &mut GameState, rl: &RaylibHandle, dt: f32) {
     s.stats.hair_picked = s.progress.hair_picked.iter().map(|&h| h.max(0) as u32).sum();
     s.stats.houses_cleaned = s.progress.verified.iter().filter(|&&v| v).count() as u32;
     s.clock_min += dt * CLOCK_MIN_PER_SEC;
+    if s.call.mode != crate::last_call::Modal::None {
+        crate::last_call::panel_input(s, rl, dt);
+        return;
+    }
     if s.spill_t > 0.0 {
         s.spill_t += dt; // 쏟은 뒤 물이 번진다
     }
@@ -190,9 +196,10 @@ pub fn update(s: &mut GameState, rl: &RaylibHandle, dt: f32) {
     if let Some(a) = s.audio.as_mut() {
         a.on_walk(moved);
     }
+    if !locked { crate::last_call::tick(s, dt, moved); }
     check_water_sound(s);
     // 전환 칸에 서면 전환을 시작한다(날짜가 맞고 그 맵이 열려 있을 때만. 전환 중이면 무시)
-    if let Some((cx, cy)) = map::cell_of(s.player.x, s.player.z) {
+    if s.progress.loops == 0 && let Some((cx, cy)) = map::cell_of(s.player.x, s.player.z) {
         if let Some(l) = crate::world::link_at(&s.links, s.map_id, cx, cy, s.progress.day) {
             if crate::world::is_open(&s.unlock, l.to, s.progress.day) {
                 let _ = crate::world::begin(&mut s.world, l.to, crate::world::spawn_at(l.tx, l.ty));

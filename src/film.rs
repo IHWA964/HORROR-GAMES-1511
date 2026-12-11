@@ -20,6 +20,7 @@ const SYMBOLS: &[u8] = b"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrs
 pub struct Finder {
     pub rect: Rectangle, // scene coordinates, top to bottom
     house: Option<usize>,
+    evidence: Option<usize>,
 }
 
 pub fn frame(rl: &RaylibHandle, cam: Camera3D, s: &GameState, w: i32, h: i32) -> Finder {
@@ -30,7 +31,8 @@ pub fn frame(rl: &RaylibHandle, cam: Camera3D, s: &GameState, w: i32, h: i32) ->
     let height = (width * 0.6).floor().max(1.);
     // The player needn't centre the cup to the pixel. Keep the actual cup in
     // the phone crop throughout the valid range, never through a wall.
-    if let Some(n) = map::house_at_pos(s.player.x, s.player.z)
+    if s.map_id == crate::world::MapId::House
+        && let Some(n) = map::house_at_pos(s.player.x, s.player.z)
         && phone::cup_reason(&s.map, &s.player, n).is_none()
         && let Some(cup) = s
             .map
@@ -64,6 +66,7 @@ pub fn frame(rl: &RaylibHandle, cam: Camera3D, s: &GameState, w: i32, h: i32) ->
             height,
         ),
         house,
+        evidence: crate::echo::framed(s),
     }
 }
 
@@ -92,6 +95,13 @@ pub struct Roll {
 }
 
 impl Roll {
+    pub fn evidence_mask(&self) -> u8 {
+        self.prints
+            .iter()
+            .filter(|p| p.index < 3)
+            .fold(0, |m, p| m | (1 << p.index))
+    }
+
     pub fn has_echo(&self, index: usize) -> bool {
         self.prints.iter().any(|p| p.index == index && p.echo)
     }
@@ -193,13 +203,17 @@ impl Roll {
 
 // Readback happens only on shutter release. No HUD, desktop or OS camera data.
 pub fn collect(s: &mut GameState, fx: &PostFx) {
-    let Some(verified) = s.phone.roll.pending.take() else {
+    let job = s.phone.roll.pending.take();
+    let evidence = s.call.photo.take();
+    if job.is_none() && evidence.is_none() {
         return;
-    };
+    }
     let Some(finder) = fx.finder else { return };
-    let Some(shot) = s.phone.shots.last() else {
+    // Require a match on the actual exposure frame as well as on the shutter frame.
+    if evidence.is_some() && finder.evidence != evidence {
+        s.phone.status.push("call.aim", 1.2);
         return;
-    };
+    }
     let Ok(mut img) = fx.target.texture().load_image() else {
         return;
     };
@@ -216,6 +230,25 @@ pub fn collect(s: &mut GameState, fx: &PostFx) {
             SYMBOLS[ink] as char
         })
         .collect();
+    if let Some(index) = evidence {
+        s.call.negatives.prints.retain(|p| p.index != index);
+        s.call.negatives.prints.push(Print {
+            index,
+            echo: false,
+            pixels,
+            images: Default::default(),
+        });
+        s.call.evidence = s.call.negatives.evidence_mask();
+        s.call.negatives.until = s.clock_s + 2.2;
+        s.phone
+            .status
+            .push(["call.frame1", "call.frame2", "call.frame3"][index], 4.0);
+        return;
+    }
+    let Some(shot) = s.phone.shots.last() else {
+        return;
+    };
+    let verified = job.unwrap_or(false);
     let index = s.phone.shots.len() - 1;
     let roll = &mut s.phone.roll;
     if roll.prints.len() >= PRINTS {

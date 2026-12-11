@@ -28,7 +28,13 @@ mod decor_props;
 #[cfg(test)]
 mod decor_tests;
 mod doors;
+mod annex;
+mod echo;
 mod game;
+mod last_call;
+mod last_call_view;
+mod pressure;
+mod switchboard;
 mod i18n;
 mod interact;
 mod light;
@@ -340,6 +346,7 @@ fn main() {
                 } else if let Some(s) = state.as_mut() {
                     s.sens = cfg.mouse_sensitivity;
                     let before = progress_mark(s);
+                    let chapter = (s.call.step, s.map_id, s.call.evidence);
                     let p0 = (s.player.x, s.player.z);
                     let yaw0 = s.player.yaw;
                     s.clock_s = time; // v9: 연출 시각은 main의 time과 같은 값
@@ -362,7 +369,7 @@ fn main() {
                     }
                     check_achievements(s);
                     // 인증 성공(또는 루프 완료) 때 저장한다
-                    if progress_mark(s) != before {
+                    if progress_mark(s) != before || chapter != (s.call.step, s.map_id, s.call.evidence) {
                         save_state(s);
                     }
                 }
@@ -550,7 +557,7 @@ fn check_achievements(s: &GameState) {
         steam::unlock(id);
     }
     let p = &s.player;
-    if map::house_at_pos(p.x, p.z) == Some(5) {
+    if s.map_id == world::MapId::House && map::house_at_pos(p.x, p.z) == Some(5) {
         steam::unlock("ACH_FIFTH_DOOR");
     }
     if s.scare.used[1] {

@@ -272,15 +272,29 @@ fn draw_camera(d: &mut RaylibDrawHandle<'_>, thread: &RaylibThread, s: &GameStat
     let w = PHONE_W - PAD * 2;
     let unit = |n: usize| i18n::t(texts, "phone.camera.unit").replace("{n}", &n.to_string());
     text::draw(d, font, &i18n::t(texts, "phone.button.photo"), x, y0 + 42, 20, HEAD_COL);
-    let house = crate::map::house_at_pos(s.player.x, s.player.z);
+    let house = (s.map_id == crate::world::MapId::House).then(|| crate::map::house_at_pos(s.player.x, s.player.z)).flatten();
     if let Some(n) = house {
         text::draw(d, font, &unit(n), x+w-76, y0+45, BODY, HEAD_COL);
     }
     let dst = Rectangle::new(x as f32, (y0+78) as f32, w as f32, 188.);
-    let frozen = s.clock_s < s.phone.roll.until &&
-        crate::album::print(d, thread, s, s.phone.shots.len().saturating_sub(1), dst, false);
+    let frozen = if let Some(i) = crate::echo::index(s) {
+        s.clock_s < s.call.negatives.until && crate::echo::print(d, thread, s, i, dst)
+    } else { s.clock_s < s.phone.roll.until &&
+        crate::album::print(d, thread, s, s.phone.shots.len().saturating_sub(1), dst, false) };
     if !frozen && let Some(view) = fx.finder {
         d.draw_texture_pro(&fx.target, view.preview(fx.th), dst, Vector2::zero(), 0., Color::new(222,255,222,255));
+    }
+    if crate::echo::index(s).is_some() {
+        for (i,k) in ["call.lobby1","call.base1","call.roof1"].iter().enumerate() {
+            let y = y0 + 282 + 67*i as i32;
+            let rect = Rectangle::new(x as f32, y as f32, 91., 55.);
+            if !crate::echo::print(d,thread,s,i,rect) {
+                d.draw_rectangle_lines(x,y,91,55,phone_skin::INK_DIM);
+            }
+            text::draw(d,font,&i18n::t(texts,k), x+104,y+17,BODY,HEAD_COL);
+        }
+        text::draw(d,font,&i18n::t(texts,"call.aim"),x,y0+495,15,HEAD_COL);
+        return;
     }
     let help = if s.phone.shots.is_empty() { "film.aim" } else { "film.open" };
     if !s.phone.shots.is_empty() && !frozen {

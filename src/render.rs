@@ -44,6 +44,7 @@ pub fn draw(
         d.draw_rectangle(0, 0, s.screen_w, s.screen_h, Color::new(0, 0, 0, (s.world.fade * 255.0) as u8));
     }
     crate::phone_apps::draw(d, thread, s, texts, font, fx);
+    crate::last_call_view::draw(d, thread, s, texts, font);
 }
 
 // 3D 장면 그리기: 렌더 텍스처에 그린다.
@@ -80,7 +81,9 @@ pub fn draw_scene(
     let panes = crate::glass::nearby(s);
     let mut lit_sh = crate::lit::acquire(d, thread, s, &cam, time, (fx.target.texture.width as f32, fx.target.texture.height as f32)); // v13_lightshader
     let mut t = d.begin_texture_mode(thread, &mut fx.target);
-    t.clear_background(Color::BLACK);
+    let roof = s.map_id == crate::world::MapId::Rooftop;
+    let house = s.map_id == crate::world::MapId::House;
+    t.clear_background(if roof { Color::new(27, 43, 65, 255) } else { Color::BLACK });
     {
         // begin_mode3D 가드는 이 블록 끝에서 해제된다. 2D 글자는 블록 밖(draw_hud)에서 그린다.
         if crate::lit::active() {
@@ -90,14 +93,16 @@ pub fn draw_scene(
         }
         let mut sm = t.begin_shader_mode(&mut lit_sh); // v13_lightshader: 3D 블록을 셰이더로 감싼다
         let mut d3 = sm.begin_mode3D(cam);
-        let frames = if s.map_id == crate::world::MapId::House { Vec::new() } else { crate::render_arch::door_frames(s) };
-        for (bp, bs, bc) in crate::render_arch::arch_boxes(s, p.x, p.z).into_iter().chain(frames) {
-            d3.draw_cube(bp, bs.x, bs.y, bs.z, bc);
-        }
-        for (bp, bs, cx, cy) in crate::render_arch::shell_panels(s, p.x, p.z) {
-            match tex {
-                Some(a) => d3.draw_model_ex(a.wall_at(cx, cy), bp, up, 0.0, bs, tinted(Color::new(150, 160, 140, 255), flicker, [1.0, 1.0, 1.0])),
-                None => d3.draw_cube(bp, bs.x, bs.y, bs.z, tinted(Color::new(110, 118, 100, 255), flicker, [1.0, 1.0, 1.0])),
+        if !roof {
+            let frames = if house { Vec::new() } else { crate::render_arch::door_frames(s) };
+            for (bp, bs, bc) in crate::render_arch::arch_boxes(s, p.x, p.z).into_iter().chain(frames) {
+                d3.draw_cube(bp, bs.x, bs.y, bs.z, bc);
+            }
+            for (bp, bs, cx, cy) in crate::render_arch::shell_panels(s, p.x, p.z) {
+                match tex {
+                    Some(a) => d3.draw_model_ex(a.wall_at(cx, cy), bp, up, 0.0, bs, tinted(Color::new(150, 160, 140, 255), flicker, [1.0, 1.0, 1.0])),
+                    None => d3.draw_cube(bp, bs.x, bs.y, bs.z, tinted(Color::new(110, 118, 100, 255), flicker, [1.0, 1.0, 1.0])),
+                }
             }
         }
         let m = &s.map;
@@ -108,21 +113,23 @@ pub fn draw_scene(
                 let wz = cy as f32 * CELL + CELL * 0.5;
                 let (f, tm) = cell_light(s, p, cx, cy, wx, wz, flicker, time, h2, &water);
                 let c = m.cells[cy][cx];
+                // 계단실 벽은 그대로 두고, 그 밖의 옥상 경계는 난간 높이로 낮춘다.
+                let wall_h = if roof && !(cx >= 31 && cy <= 5) { 1.05 } else { WALL_H };
                 match c {
                     '#' | 'W' | 'm' => match tex {
                         // [TEXTURE] 벽: 벽지 모델. 밝기 배수는 틴트 색으로 준다.
                         Some(a) => d3.draw_model_ex(
                             a.wall_at(cx, cy),
-                            Vector3::new(wx, WALL_H * 0.5, wz),
+                            Vector3::new(wx, wall_h * 0.5, wz),
                             up,
                             0.0,
-                            Vector3::new(CELL, WALL_H, CELL),
+                            Vector3::new(CELL, wall_h, CELL),
                             tinted(Color::WHITE, f, tm),
                         ),
                         None => d3.draw_cube(
-                            Vector3::new(wx, WALL_H * 0.5, wz),
+                            Vector3::new(wx, wall_h * 0.5, wz),
                             CELL,
-                            WALL_H,
+                            wall_h,
                             CELL,
                             tinted(Color::new(120, 110, 100, 255), f, tm),
                         ),
@@ -131,7 +138,7 @@ pub fn draw_scene(
                         // 바닥 위에 소품을 얹는다. [TEXTURE] 바닥은 방이면 장판, 복도면 콘크리트 모델.
                         match tex {
                             Some(a) => {
-                                let fl = if map::house_at(cx, cy).is_none() { a.hall_at(cx, cy) } else { a.floor_at(cx, cy) };
+                                let fl = if !house || map::house_at(cx, cy).is_none() { a.hall_at(cx, cy) } else { a.floor_at(cx, cy) };
                                 d3.draw_model_ex(
                                     fl,
                                     Vector3::new(wx, -0.025, wz),
@@ -141,14 +148,16 @@ pub fn draw_scene(
                                     tinted(Color::WHITE, f, tm),
                                 );
                                 // 천장: 칸 위쪽 면(벽 높이)에 얹는다
-                                d3.draw_model_ex(
-                                    &a.ceiling,
-                                    Vector3::new(wx, WALL_H + 0.025, wz),
-                                    up,
-                                    0.0,
-                                    Vector3::new(CELL, 0.05, CELL),
-                                    tinted(Color::WHITE, f, tm),
-                                );
+                                if !roof {
+                                    d3.draw_model_ex(
+                                        &a.ceiling,
+                                        Vector3::new(wx, WALL_H + 0.025, wz),
+                                        up,
+                                        0.0,
+                                        Vector3::new(CELL, 0.05, CELL),
+                                        tinted(Color::WHITE, f, tm),
+                                    );
+                                }
                             }
                             None => d3.draw_cube(
                                 Vector3::new(wx, -0.025, wz),
@@ -158,6 +167,8 @@ pub fn draw_scene(
                                 tinted(Color::new(90, 85, 80, 255), f, tm),
                             ),
                         }
+                        // 다른 맵의 F는 장비와 우편함이다. 장식용 t/s/h에는 청소 안내가 없다.
+                        if !house { continue; }
                         match c {
                             'F' => d3.draw_cube(
                                 Vector3::new(wx, 0.5, wz),
@@ -241,9 +252,12 @@ pub fn draw_scene(
         }
 
         // 장식 층: 바닥 장판, 벽 아랫부분, 문틀, 소품 디테일(맵 칸 위에 얹는다)
-        if s.map_id == crate::world::MapId::House {
+        if house {
             decor::draw(&mut d3, s, time, flicker, tex);
+        } else {
+            crate::annex::draw(&mut d3, s, time, crate::last_call::active(s));
         }
+        crate::last_call_view::beacons(&mut d3, s);
 
         for pane in &panes {
             let (cx, cy) = pane.cell;
@@ -283,7 +297,7 @@ pub fn draw_scene(
                 }
             }
         }
-        crate::light_fx::draw(&mut d3, s, time);
+        if !roof { crate::light_fx::draw(&mut d3, s, time); }
     }
     crate::lit::release(lit_sh);
     // 같은 깊이 버퍼를 사용해 잠금쇠, 유리 앞 소품, 문 뒤를 가린다.

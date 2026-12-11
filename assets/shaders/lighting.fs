@@ -17,6 +17,7 @@ uniform float uLightInt[8];
 uniform int uDoorCount;
 uniform vec4 uDoorAperture[5]; // 왼쪽 끝, 오른쪽 끝, 문 깊이, 조명 배수
 uniform float uHouseThreshold;
+uniform int uAnnex; // 0 세대, 1 로비, 2 지하, 3 옥상, 4 지하 비상등
 uniform vec4 uOverflow; // 5호 컵 xz, 번짐 배율(0이면 꺼짐), 시간
 
 uniform vec3 uFlashPos;
@@ -101,6 +102,48 @@ vec3 wetFloor(vec3 floorColor, vec3 pos) {
     vec3 wet = floorColor*vec3(.52,.63,.68) + vec3(.032,.058,.072);
     wet += vec3(.84,.94,.97)*light*gloss;
     return mix(wet, floorColor, smoothstep(-.004,.004,d));
+}
+
+// 긴 복도에서는 카메라 기준 가장 가까운 8개 광원 밖에서도 등이 보여야 한다.
+// 각 픽셀에서 가까운 등 한 개로 빛의 웅덩이와 젖은 바닥의 반사를 근사한다.
+void utilityLighting(vec3 p, vec3 n, inout vec3 lit, out vec3 spec)
+{
+    vec3 eye = normalize(uCamPos - p);
+    if (uAnnex == 3) {
+        vec3 moon = normalize(vec3(-.53,.65,-.49));
+        float facing = max(0.,dot(moon,n));
+        lit += vec3(.39,.66,1.21) * (.32 + facing);
+        float reflected = max(0.,dot(n,normalize(eye+moon)));
+        spec = vec3(.13,.25,.39) * pow(reflected,22.);
+        float rim = 1. - max(0.,dot(n,eye));
+        spec += vec3(.048,.107,.17) * rim*rim * smoothstep(.5,1.9,p.y);
+        return;
+    }
+    bool lobby = uAnnex == 1;
+    float axis = lobby ? 15. : 13.;
+    float lamp = clamp(floor((p.x-2.)/6.),0.,12.);
+    bool red = uAnnex == 4 && mod(lamp,2.) < .5;
+    vec3 tint = red ? vec3(1.8,.085,.04) : (lobby ? vec3(.55,1.13,1.27) : vec3(.5,.91,1.18));
+    vec3 delta = vec3(5.+6.*lamp,2.54,axis) - p;
+    // 2m 형광등의 가장 가까운 지점으로부터 받는 조도.
+    delta.x -= clamp(delta.x,-.83,.83);
+    vec3 L = delta / max(length(delta),.001);
+    // 등 사이 경계에 도달하기 전에 감쇠해 적색/청색의 수직 이음새를 피한다.
+    float pool = pow(max(0.,1.-length(delta)/5.65),2.) * (1.-smoothstep(1.17,2.17,abs(delta.x)));
+    float under = 1. - smoothstep(.8,3.1,abs(delta.x));
+    float diffuse = .42 + .58*max(0.,dot(n,L));
+    lit += tint * pool * diffuse * (1.45 + 2.86*under);
+    float stripe = max(0.,dot(n,normalize(eye+L)));
+    float floorMask = 1.-smoothstep(.04,.3,p.y);
+    spec = tint * pool * (.34*pow(stripe,29.) + .21*floorMask*under);
+    // 지하 벽면 경광등의 붉은 반사와 하부 배관의 가느다란 하이라이트.
+    if (!lobby) {
+        vec3 lampDelta = vec3(mod(p.x+1.,12.)-6., p.y-1.89, p.z-15.8);
+        float falloff = max(0.,1.-length(lampDelta)/2.8);
+        vec3 local = vec3(1.,.074,.025) * falloff*falloff;
+        lit += local*3.5;
+        spec += local*(.23+.76*pow(max(0.,dot(n,normalize(eye-lampDelta))),16.));
+    }
 }
 
 void main()
@@ -193,6 +236,8 @@ void main()
         lit += uLightCol[i] * att * ndl * uLightInt[i];
     }
     lit += doorwayLight(wp, n);
+    vec3 spec = vec3(0.);
+    if (uAnnex != 0) utilityLighting(wp,n,lit,spec);
 
     // 손전등 스포트라이트
     if (uFlashOn > 0.5) {
@@ -212,6 +257,7 @@ void main()
     vec3 col = albedo * sqrt(exposure / (vec3(1.0) + exposure * 0.26));
     // 바닥 보장: 알베도 대비 최소 밝기
     col = max(col, albedo * vec3(0.07, 0.08, 0.10));
+    col += spec;
 
     if (uOverflow.z > 0. && abs(wp.y)<.0065 && n.y>.95 &&
         all(lessThan(abs(wp.xz-uOverflow.xy), vec2(1.,.6)))) {
@@ -223,6 +269,20 @@ void main()
     float ff = 1.0 - exp(-fd * uFogDensity);
     // 안개 혼합은 최대 0.85 로 제한한다(albedo 가 완전히 사라지지 않게).
     col = mix(col, uFogColor, clamp(ff, 0.0, 0.85));
+
+    // 추가 의뢰의 청록 표시등과 지붕 밖 창에는 자체 광원이 있다.
+    // 거리 감쇠를 약하게 남긴다. 깊이 검사로 문과 벽 뒤의 점등은 가린다.
+    if (uHouseThreshold < 0.0) {
+        vec3 paint = fragColor.rgb * 255.0;
+        if (distance(paint, vec3(53.,255.,222.)) < 0.5) {
+            col = max(col, fragColor.rgb * exp(-0.008 * fd));
+        } else if (distance(paint,vec3(194.,249.,255.)) < 0.5 || distance(paint,vec3(255.,66.,35.)) < 0.5) {
+            col = max(col, fragColor.rgb * (0.38 + 0.7 * exp(-0.025 * fd)));
+        } else if (wp.z < 0.0 || wp.z > 24.0 || wp.x < 0.0) {
+            if (distance(paint,vec3(255.,198.,134.)) < 0.5 || distance(paint,vec3(146.,186.,203.)) < 0.5)
+                col = max(col, fragColor.rgb * (0.32 + 0.56 * exp(-0.032 * fd)));
+        }
+    }
 
     // 톤 계단(약하게)
     vec3 q = floor(col * 5.0 + 0.5) / 5.0;

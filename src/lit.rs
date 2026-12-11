@@ -326,9 +326,17 @@ fn frame(sh: &mut Shader, s: &GameState, cam: &Camera3D, time: f32, target: (f32
     let loc = sh.get_shader_location("uOverflow");
     if loc >= 0 { sh.set_shader_value(loc, overflow); }
     put_v3(sh, "uCamPos", [cam.position.x, cam.position.y, cam.position.z]);
-    put_f(sh, "uAmbient", AMBIENT);
-    put_f(sh, "uFogDensity", FOG_DENSITY);
-    put_v3(sh, "uFogColor", FOG_COLOR);
+    use crate::world::MapId;
+    let (zone, ambient, density, fog) = match s.map_id {
+        MapId::House => (0, AMBIENT, FOG_DENSITY, FOG_COLOR),
+        MapId::Lobby => (1, 0.26, 0.028, [0.048, 0.084, 0.101]),
+        MapId::Basement => (if crate::annex::alarm(s) { 4 } else { 2 }, 0.19, 0.034, [0.036, 0.055, 0.071]),
+        MapId::Rooftop => (3, 0.32, 0.022, [0.067, 0.108, 0.161]),
+    };
+    put_i(sh, "uAnnex", zone);
+    put_f(sh, "uAmbient", ambient);
+    put_f(sh, "uFogDensity", density);
+    put_v3(sh, "uFogColor", fog);
     put_f(sh, "uQuant", QUANT);
     put_i(sh, "uDebug", debug_mode());
     put_i(sh, "uWorldMode", world_mode());
