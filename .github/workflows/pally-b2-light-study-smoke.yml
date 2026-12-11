@@ -1,0 +1,101 @@
+name: Pally B2 dual-color lighting preview smoke
+on:
+  push:
+    branches: [ai/pally-b2-light-study-8]
+    paths:
+      - .github/workflows/pally-b2-light-study-smoke.yml
+      - seven-map-horror/maps/b2-parking/b2_triplanar_preview_v3_dual_color.html
+      - seven-map-horror/maps/b2-parking/b2_triplanar_preview_v1.html
+      - seven-map-horror/maps/b2-parking/first_person_demo.html
+      - seven-map-horror/assets/polyhaven-cc0-pbr-1k/textures/**
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ai/pally-b2-light-study-8
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-save --no-package-lock playwright@1.49.0
+      - run: npx playwright install --with-deps chromium
+      - name: Run the B2 dual-color lighting comparison preview
+        run: |
+          mkdir -p artifacts
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import http from 'node:http';
+          import path from 'node:path';
+          import { chromium } from 'playwright';
+          const root=process.cwd();
+          const server=http.createServer((req,res)=>{
+            const pathname=decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname);
+            const file=path.resolve(root,'.'+pathname);
+            if(!file.startsWith(root+path.sep)){res.writeHead(403).end();return;}
+            const type=file.endsWith('.html')?'text/html':file.endsWith('.jpg')?'image/jpeg':'application/octet-stream';
+            res.setHeader('Content-Type',type);
+            fs.createReadStream(file).on('error',()=>{if(!res.headersSent)res.writeHead(404);res.end();}).pipe(res);
+          });
+          await new Promise(resolve=>server.listen(4173,'127.0.0.1',resolve));
+          const browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-webgl','--no-sandbox','--disable-dev-shm-usage']});
+          const page=await browser.newPage({viewport:{width:1280,height:720},deviceScaleFactor:1});
+          const errors=[],badResponses=[];
+          page.on('console',m=>{if(m.type()==='error')errors.push('console: '+m.text());});
+          page.on('pageerror',e=>errors.push('page: '+String(e)));
+          page.on('response',r=>{if(r.status()>=400)badResponses.push(r.status()+' '+r.url());});
+          const url='http://127.0.0.1:4173/seven-map-horror/maps/b2-parking/b2_triplanar_preview_v3_dual_color.html';
+          const childState=()=>page.evaluate(()=>document.querySelector('#preview')?.contentWindow?.__B2_TEX_PREVIEW__||null);
+          try{
+            await page.goto(url,{waitUntil:'load'});
+            await page.waitForFunction(()=>document.querySelector('#status')?.dataset.state==='ready',{timeout:45000});
+            await page.waitForTimeout(500);
+            const before=await childState();
+            assert.ok(before.webglVersion.includes('WebGL 2.0'),before.webglVersion);
+            assert.equal(before.primitiveCount,32);
+            assert.equal(before.drawCalls,32);
+            assert.equal(before.textureCount,6);
+            assert.equal(before.glError,0);
+            assert.equal(before.error,null);
+            assert.ok(before.lighting);
+            await page.screenshot({path:'artifacts/b2-dual-color-light-study-v3.png'});
+            await page.locator('#dual').click();
+            await page.waitForFunction(()=>Math.abs((document.querySelector('#preview')?.contentWindow?.__B2_TEX_PREVIEW__?.lighting?.red??-1)-0.32)<0.001);
+            let values=(await childState()).lighting;
+            assert.equal(values.teal,0.72);assert.equal(values.fog,0.58);
+            await page.locator('#baseline').click();
+            await page.waitForFunction(()=>document.querySelector('#preview')?.contentWindow?.__B2_TEX_PREVIEW__?.lighting?.red===0);
+            await page.locator('#visibility').click();
+            await page.waitForFunction(()=>Math.abs((document.querySelector('#preview')?.contentWindow?.__B2_TEX_PREVIEW__?.lighting?.ambient??-1)-0.52)<0.001);
+            values=(await childState()).lighting;
+            assert.equal(values.teal,0.90);assert.equal(values.red,0.20);assert.equal(values.fog,0.35);
+            await page.locator('#red').evaluate(el=>{el.value='0.45';el.dispatchEvent(new Event('input',{bubbles:true}));});
+            await page.waitForFunction(()=>Math.abs((document.querySelector('#preview')?.contentWindow?.__B2_TEX_PREVIEW__?.lighting?.red??-1)-0.45)<0.001);
+            const canvas=page.frameLocator('#preview').locator('#view');
+            const box=await canvas.boundingBox();assert.ok(box,'preview canvas exists');
+            const yawBefore=(await childState()).cameraYaw;
+            await page.mouse.move(box.x+box.width*0.4,box.y+box.height*0.55);await page.mouse.down();
+            await page.mouse.move(box.x+box.width*0.48,box.y+box.height*0.60,{steps:4});await page.mouse.up();await page.waitForTimeout(100);
+            const yawAfter=(await childState()).cameraYaw;
+            assert.notEqual(yawAfter,yawBefore,'drag should orbit the static preview');
+            const frames=await page.evaluate(()=>new Promise(resolve=>{const t0=performance.now(),stamps=[];function tick(t){stamps.push(t);if(t-t0<5000)requestAnimationFrame(tick);else resolve({durationMs:t-t0,stamps});}requestAnimationFrame(tick);}));
+            const dt=frames.stamps.slice(1).map((t,i)=>t-frames.stamps[i]).sort((a,b)=>a-b);
+            const percentile=p=>dt[Math.min(dt.length-1,Math.floor((dt.length-1)*p))];
+            const report={environment:{os:process.platform,playwright:'1.49.0',chromium:browser.version(),viewport:'1280x720',webgl:before.webglVersion,rendering:'SwiftShader software WebGL2',url},checks:{webgl2:true,shaderProgramLinked:before.ready,glError:before.glError,primitives:before.primitiveCount,drawCalls:before.drawCalls,texturesLoaded:before.textureCount,dualPreset:true,baselinePreset:true,visibilityPreset:true,sliderChangesLighting:true,orbitDragChangedYaw:yawAfter!==yawBefore,consoleAndPageErrors:errors,httpErrors:badResponses},performance:{durationMs:frames.durationMs,frames:dt.length,fps:dt.length/(frames.durationMs/1000),medianFrameMs:percentile(.5),p95FrameMs:percentile(.95)},bounds:before.bounds,notes:['Static comparison preview only; this run does not test first-person movement, interaction, collision, or production-GPU performance.','Screenshot is an automated capture; final visual judgment still requires human review.']};
+            assert.equal(errors.length,0,errors.join('\n'));
+            assert.equal(badResponses.length,0,badResponses.join('\n'));
+            await fs.promises.writeFile('artifacts/browser-results.json',JSON.stringify(report,null,2));
+            console.log(JSON.stringify(report));
+          }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pally-b2-light-study-${{ github.run_id }}
+          path: artifacts/
+          if-no-files-found: warn
