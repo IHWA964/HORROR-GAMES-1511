@@ -28,7 +28,7 @@ html,body{margin:0;min-height:100%;background:#080b0b;color:#dce3d7;font:15px sy
     ["hint.textContent=b||'';hint.classList.toggle('on',!!b);return b}function interact(){","const message=performance.now()<transientUntil?transientHint:'';hint.textContent=message||b||'';hint.classList.toggle('on',!!(message||b));return b}function interact(){"],
     ["else hint.textContent='라면 물은 끓고 있는데, 조리대에는 아무도 없다.';setTimeout(()=>nearest(),2500)}document.addEventListener('keydown'","else hint.textContent='라면 물은 끓고 있는데, 조리대에는 아무도 없다.';transientHint=hint.textContent;transientUntil=performance.now()+2500;setTimeout(()=>nearest(),2500)}document.addEventListener('keydown'"],
     ["gl.uniform3fv(L.lc,new Float32Array([.8,.68,.48,.62,.72,.61,.48,.62,.64]));","gl.uniform3fv(L.lc,new Float32Array([.16,.78,.88,.88,.12,.20,.16,.78,.88]));"],
-    ["vec3(.78,.86,.80)*cone","vec3(.16,.80,.90)*cone"],
+    ["vec3(0.78,0.86,0.80)*cone","vec3(0.16,0.80,0.90)*cone"],
     ["vec3(0.035,0.047,0.046)","vec3(0.014,0.025,0.030)"],
     ["gl.clearColor(.025,.034,.033,1);","gl.clearColor(.013,.026,.031,1);"]
   ];
