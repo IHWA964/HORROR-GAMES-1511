@@ -37,6 +37,7 @@ mod progress;
 mod props;
 mod lit; // v13_lightshader: 픽셀 단위 조명 셰이더
 mod render;
+mod render_cup;
 mod save;
 mod scare;
 mod settings_menu;

@@ -14,6 +14,9 @@ uniform vec3 uLightPos[8];
 uniform vec3 uLightCol[8];
 uniform float uLightRad[8];
 uniform float uLightInt[8];
+uniform int uDoorCount;
+uniform vec4 uDoorAperture[5]; // 왼쪽 끝, 오른쪽 끝, 문 깊이, 조명 배수
+uniform float uHouseThreshold;
 
 uniform vec3 uFlashPos;
 uniform vec3 uFlashDir;
@@ -35,6 +38,33 @@ uniform float uAspect;
 uniform vec2 uScreen;
 
 out vec4 finalColor;
+
+float torch(vec3 ray, float dist)
+{
+    float cone = smoothstep(uFlashCos - 0.035, uFlashCos + 0.054, dot(ray, normalize(uFlashDir)));
+    return cone * (1.0 - smoothstep(4.0, 9.0, dist)) / (1.0 + 0.15 * dist * dist);
+}
+
+vec3 doorwayLight(vec3 pos, vec3 normal)
+{
+    vec3 light = vec3(0.0);
+    for (int i = 0; i < uDoorCount; i++) {
+        vec4 door = uDoorAperture[i];
+        float depth = door.z - pos.z;
+        float distance = abs(depth);
+        float reach = 1.0 - smoothstep(0.15, 2.8, distance);
+        float feather = 0.09 + distance * 0.23;
+        // 문짝이 가리는 쪽은 좁게, 열린 쪽은 방 안으로 갈수록 넓고 부드럽게 번진다.
+        float lateral = smoothstep(door.x - feather, door.x + feather, pos.x)
+            * (1.0 - smoothstep(door.y - feather, door.y + feather, pos.x));
+        float opening = clamp((door.y - door.x) / 1.76, 0.0, 1.0);
+        float floorMask = (1.0 - smoothstep(0.05, 1.05, pos.y)) * mix(0.30, 1.0, max(normal.y, 0.0));
+        vec3 tint = mix(vec3(0.93, 0.80, 0.65) * 0.32, vec3(0.88, 0.94, 0.90) * 0.72,
+            smoothstep(-0.18, 0.18, depth));
+        light += tint * reach * lateral * opening * floorMask * door.w;
+    }
+    return light;
+}
 
 void main()
 {
@@ -77,9 +107,8 @@ void main()
         float fdd = length(wp - uCamPos);
         float fogF = clamp(1.0 - exp(-fdd * uFogDensity), 0.0, 1.0);
         if (uDebug == 8) {
-            vec3 dv = normalize(uFlashDir);
             vec3 vv = wp - uFlashPos; float dl2 = length(vv); vec3 vnn = vv / max(dl2, 0.0001);
-            float fl = smoothstep(uFlashCos, uFlashCos + 0.012, dot(vnn, dv)) * clamp(1.0 - dl2 / 9.0, 0.0, 1.0) * uFlashOn;
+            float fl = torch(vnn, dl2) * uFlashOn;
             finalColor = vec4(clamp(sumAtt, 0.0, 1.0), clamp(fl, 0.0, 1.0), clamp(uAmbient * 5.0, 0.0, 1.0), 1.0);
         } else if (uDebug == 9) {
             finalColor = vec4(vec3(clamp(wp.y / 3.0, 0.0, 1.0)), 1.0);
@@ -102,7 +131,8 @@ void main()
     float hasVc = step(0.02, dot(fragColor.rgb, vec3(1.0)));
     vec3 albedo = smp.rgb * tint;
     if (uDebug != 7) albedo *= mix(vec3(1.0), fragColor.rgb, hasVc);
-    float alpha = smp.a * colDiffuse.a;
+    float alpha = smp.a * colDiffuse.a * fragColor.a;
+    if (alpha < 0.004) discard;
 
     // 면 방향별 고정 음영: 윗면 밝고 아랫면 어둡다
     float faceShade = 0.8 + 0.2 * n.y;
@@ -116,31 +146,33 @@ void main()
         vec3 L = d / max(dist, 0.0001);
         float att = clamp(1.0 - dist / uLightRad[i], 0.0, 1.0);
         att *= att;
+        if (uHouseThreshold > 0.0) {
+            // 복도와 실내 광원은 각 공간을 비춘다. 경계를 넘는 빛은 열린 문으로 계산한다.
+            float hall = step(uHouseThreshold, uLightPos[i].z);
+            float side = mix(uHouseThreshold - wp.z, wp.z - uHouseThreshold, hall);
+            att *= smoothstep(-0.14, 0.22, side);
+        }
         float ndl = dot(n, L) * 0.5 + 0.5;
         lit += uLightCol[i] * att * ndl * uLightInt[i];
     }
+    lit += doorwayLight(wp, n);
 
     // 손전등 스포트라이트
     if (uFlashOn > 0.5) {
         vec3 v = wp - uFlashPos;
         float dl = length(v);
         vec3 vn = v / max(dl, 0.0001);
-        float c = dot(vn, normalize(uFlashDir));
-        float cone = smoothstep(uFlashCos, uFlashCos + 0.012, c);
-        float att = clamp(1.0 - dl / 9.0, 0.0, 1.0);
         float ndl = dot(n, -vn) * 0.5 + 0.5;
-        lit += vec3(1.0, 0.95, 0.8) * cone * att * att * ndl * 1.2;
+        lit += vec3(1.0, 0.97, 0.89) * torch(vn, dl) * ndl * 0.95;
     }
 
-    // 모서리 가짜 AO(단순식)
-    vec2 g = fract(wp.xz / 2.0);
-    float edge = min(min(g.x, 1.0 - g.x), min(g.y, 1.0 - g.y));
-    float ao = mix(0.6, 1.0, smoothstep(0.0, 0.12, edge));
-    ao *= mix(0.7, 1.0, smoothstep(0.0, 0.3, wp.y));
+    float ao = mix(0.83, 1.0, smoothstep(0.0, 0.22, wp.y));
 
     if (uDebug == 6) { finalColor = vec4(clamp(lit * ao, 0.0, 1.0), 1.0); return; }
 
-    vec3 col = albedo * lit * ao;
+    // 근거리에서 강한 빛이 종이와 장판의 무늬를 흰색으로 날리지 않게 한다.
+    vec3 exposure = max(lit * ao, vec3(0.0));
+    vec3 col = albedo * sqrt(exposure / (vec3(1.0) + exposure * 0.26));
     // 바닥 보장: 알베도 대비 최소 밝기
     col = max(col, albedo * vec3(0.07, 0.08, 0.10));
 

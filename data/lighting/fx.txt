@@ -7,5 +7,3 @@ room_every 11
 pool_r 1.6
 max_pools 40
 band_alpha 70
-shadow_alpha 90
-cone_alpha 40

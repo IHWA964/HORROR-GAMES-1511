@@ -3,6 +3,11 @@ use crate::player::{forward, Player, RADIUS};
 use crate::days::{self, DayData};
 use crate::progress::{self, Progress};
 
+// 문 판이 옆으로 줄어들며 남기는 폭. 그리기와 문틈 조명에서 같은 값을 쓴다.
+pub fn panel_width(open: f32) -> f32 {
+    (CELL * (1.0 - open)).max(0.05)
+}
+
 // 플레이어 앞 1.2 거리에 있는 문 칸의 번호(복도 문과 방 사이 문 모두)
 pub fn door_in_front(map: &Map, p: &Player) -> Option<usize> {
     let (fx, fz) = forward(p.yaw);

@@ -277,7 +277,7 @@ fn line<D: RaylibDraw3D>(d3: &mut D, b: &mut usize, a: Vector3, e: Vector3, c: C
 }
 
 // 장식 한 개를 그린다. c는 이미 밝기가 곱해진 색, f는 밝기 배수.
-fn draw_item<D: RaylibDraw3D>(d3: &mut D, b: &mut usize, it: &Item, c: Color, f: f32) {
+fn draw_item<D: RaylibDraw3D>(d3: &mut D, b: &mut usize, it: &Item, c: Color, f: f32, upholstery: Option<&Model>) {
     let (x, z) = (it.x * CELL, it.y * CELL);
     let (w, dz) = (it.w * CELL, it.d * CELL);
     let (y0, h) = (it.yb, it.ht);
@@ -331,12 +331,34 @@ fn draw_item<D: RaylibDraw3D>(d3: &mut D, b: &mut usize, it: &Item, c: Color, f:
             cube(d3, b, x + w * 0.2, y0 + h * 0.8, z, w * 0.3, h * 0.2, dz, shade(c, 1.3));
         }
         Kind::Sofa => {
-            // 소파: 몸통과 등받이(벽 쪽). 벽이 x 방향이면 등받이는 x 쪽(서쪽 벽 쪽), 아니면 z 쪽.
-            cube(d3, b, x, y0 + h * 0.25, z, w, h * 0.5, dz, c);
-            if thin_x {
-                cube(d3, b, x - w * 0.4, mid + h * 0.25, z, w * 0.2, h * 0.5, dz, shade(c, 0.85));
-            } else {
-                cube(d3, b, x, mid + h * 0.25, z - dz * 0.4, w, h * 0.5, dz * 0.2, shade(c, 0.85));
+            // 쿠션 사이의 이음과 바닥 아래 짧은 다리로 실루엣을 나눈다.
+            let (width, depth) = if thin_x { (dz, w) } else { (w, dz) };
+            let mut piece = |u: f32, v: f32, y: f32, wide: f32, deep: f32, high: f32, col: Color| {
+                if *b == 0 {
+                    return;
+                }
+                *b -= 1;
+                let (dx, dz, sx, sz) = if thin_x { (v, u, deep, wide) } else { (u, v, wide, deep) };
+                let pos = Vector3::new(x + dx, y0 + y, z + dz);
+                if let Some(fabric) = upholstery {
+                    d3.draw_model_ex(fabric, pos, Vector3::new(0.0, 1.0, 0.0), 0.0,
+                        Vector3::new(sx, high, sz), col);
+                } else {
+                    d3.draw_cube(pos, sx, high, sz, col);
+                }
+            };
+            let cushion = shade(it.col, (f * 1.14).min(1.0));
+            piece(0.0, 0.0, 0.20 * h, width * 0.95, depth * 0.94, h * 0.27, c);
+            piece(0.0, -depth * 0.38, 0.62 * h, width * 0.96, depth * 0.23, h * 0.76, c);
+            for side in [-1.0, 1.0] {
+                piece(side * width * 0.20, depth * 0.075, h * 0.39,
+                    width * 0.39, depth * 0.73, h * 0.16, cushion);
+                piece(side * width * 0.445, depth * 0.04, h * 0.51,
+                    width * 0.105, depth * 0.87, h * 0.36, c);
+                for front_back in [-1.0, 1.0] {
+                    piece(side * width * 0.39, front_back * depth * 0.32, h * 0.04,
+                        0.065, 0.065, h * 0.08, dark);
+                }
             }
         }
         Kind::Table => {
@@ -425,7 +447,7 @@ fn draw_item<D: RaylibDraw3D>(d3: &mut D, b: &mut usize, it: &Item, c: Color, f:
 
 // 장식 그리기. render.rs의 3D 블록 안에서 한 번 부른다(벽 칸을 그린 뒤).
 // flicker는 render.rs의 깜빡임 값(light::cell_factor에 그대로 넘긴다).
-pub fn draw<D: RaylibDraw3D>(d3: &mut D, s: &GameState, time: f32, flicker: f32) {
+pub fn draw<D: RaylibDraw3D>(d3: &mut D, s: &GameState, time: f32, flicker: f32, textures: Option<&crate::textures::Assets>) {
     let dec = data();
     let p = &s.player;
     let (pcx, pcy) = (p.x / CELL, p.z / CELL);
@@ -434,21 +456,23 @@ pub fn draw<D: RaylibDraw3D>(d3: &mut D, s: &GameState, time: f32, flicker: f32)
     let near = |x: f32, y: f32| ((x - pcx).powi(2) + (y - pcy).powi(2)).sqrt() <= NEAR_CELLS;
     // light::cell_factor(p, cx, cy, wx, wz, flashlight_on, flicker, time, h2_t): 칸 번호는 usize, 월드 좌표는 m
     let factor = |x: f32, y: f32| {
-        light::cell_factor(
+        let pixel_light = crate::lit::active();
+        let value = light::cell_factor(
             p,
             x.max(0.0).floor() as usize,
             y.max(0.0).floor() as usize,
             x * CELL,
             y * CELL,
-            s.flashlight_on,
+            s.flashlight_on && !pixel_light,
             flicker,
             time,
             h2,
-        )
+        );
+        if pixel_light { 0.76 + 0.24 * value } else { value }
     };
 
-    // 바닥 장판: 칸마다 명도를 조금 다르게(±7%), 칸 윗줄 경계에 이음매 선
-    for r in &dec.rooms {
+    // 사진 또는 절차적 텍스처가 없을 때만 단색 장판을 그린다.
+    for r in dec.rooms.iter().filter(|_| textures.is_none()) {
         for cy in r.y0..=r.y1 {
             for cx in r.x0..=r.x1 {
                 let (fx, fy) = (cx as f32 + 0.5, cy as f32 + 0.5);
@@ -485,6 +509,6 @@ pub fn draw<D: RaylibDraw3D>(d3: &mut D, s: &GameState, time: f32, flicker: f32)
         }
         let f = factor(it.x, it.y);
         let c = if it.kind == Kind::ExitLight { shade(it.col, 0.85) } else { shade(it.col, f) };
-        draw_item(d3, &mut budget, it, c, f);
+        draw_item(d3, &mut budget, it, c, f, textures.and_then(|a| a.upholstery.as_ref()));
     }
 }

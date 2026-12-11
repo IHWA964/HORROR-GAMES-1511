@@ -176,6 +176,7 @@ pub fn door_frames(s: &GameState) -> Vec<Box3> {
             v.push((Vector3::new(wx - CELL * 0.5 + 0.06, WALL_H * 0.5, wz), Vector3::new(0.12, WALL_H, 0.14), fr));
             v.push((Vector3::new(wx + CELL * 0.5 - 0.06, WALL_H * 0.5, wz), Vector3::new(0.12, WALL_H, 0.14), fr));
             v.push((Vector3::new(wx, WALL_H - 0.06, wz), Vector3::new(CELL, 0.12, 0.14), fr));
+            v.push((Vector3::new(wx, 0.012, wz), Vector3::new(CELL - 0.24, 0.024, 0.24), fr));
             v.push((Vector3::new(wx, WALL_H - 0.2, wz + 0.1), Vector3::new(0.35, 0.06, 0.14), lamp));
             v.push((Vector3::new(wx + CELL * 0.5 - 0.06, 1.7, wz + 0.08), Vector3::new(0.2, 0.12, 0.02), plate));
         } else {

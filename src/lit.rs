@@ -8,7 +8,7 @@ use raylib::prelude::*;
 
 use crate::game::GameState;
 use crate::light;
-use crate::map::{is_solid_char, CELL};
+use crate::map::{self, is_solid_char, DoorKind, CELL, HOUSE_COUNT, WALL_H};
 
 pub const VS_PATH: &str = "assets/shaders/lighting.vs";
 pub const FS_PATH: &str = "assets/shaders/lighting.fs";
@@ -19,10 +19,10 @@ const LAMP_STEP: usize = 3; // 3칸마다 광원 하나(샘플 칸에서 가장 
 const LAMP_H: f32 = 2.4;
 const LAMP_RAD: f32 = 5.5;
 const FLASH_COS: f32 = 0.93; // 손전등 원뿔 반각 cos(약 21도)
-const AMBIENT: f32 = 0.06;
+const AMBIENT: f32 = 0.10;
 const FOG_DENSITY: f32 = 0.10;
 const FOG_COLOR: [f32; 3] = [0.02, 0.02, 0.03];
-const QUANT: f32 = 0.25; // 톤 계단 섞는 비율(약하게)
+const QUANT: f32 = 0.10;
 const WORLD_MODE_DEFAULT: i32 = 2; // 기본: 깊이로 월드 위치 복원(모델 행렬에 의존하지 않음)
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -52,8 +52,9 @@ pub fn nearest(lamps: &[Lamp], px: f32, pz: f32, max: usize) -> Vec<Lamp> {
 // 집별 전구 색 팔레트(모두 따뜻한 색 계열, 집마다 조금씩 다르다).
 pub fn palette(house: usize) -> [f32; 3] {
     match house {
-        1 => [1.0, 0.78, 0.5],
-        2 => [1.0, 0.72, 0.45],
+        0 => [0.91, 0.96, 0.94],
+        1 => [1.0, 0.87, 0.69],
+        2 => [0.88, 0.94, 1.0],
         3 => [0.95, 0.7, 0.42],
         4 => [1.0, 0.8, 0.55],
         _ => [0.9, 0.65, 0.5],
@@ -76,12 +77,37 @@ pub fn sample_cells(w: usize, h: usize, passable: impl Fn(usize, usize) -> bool)
 // 맵의 광원 후보. 칸 중심 좌표는 플레이어 칸 계산(floor(x/CELL))과 같은 CELL 격자를 쓴다.
 pub fn collect(s: &GameState, time: f32) -> Vec<Lamp> {
     let m = &s.map;
+    let light_scale = crate::game::light_scale(s);
+    if s.map_id == crate::world::MapId::House {
+        let room_lamps = crate::decor::data().items.iter()
+            .filter(|item| item.kind == crate::decor::Kind::Lamp)
+            .map(|item| Lamp {
+                x: item.x * CELL,
+                y: item.yb,
+                z: item.y * CELL,
+                col: palette(item.house),
+                rad: 5.8,
+                int: light_scale,
+            });
+        let door_lamps = m.doors.iter().filter(|d| d.kind == DoorKind::Hall).map(|d| {
+            let flicker = if s.access.reduce_flicker { 1.0 } else { light::corridor_flicker(d.cx, time) };
+            Lamp {
+                x: (d.cx as f32 + 0.5) * CELL,
+                y: WALL_H - 0.24,
+                z: (d.cy as f32 + 0.5) * CELL + 0.16,
+                col: palette(0),
+                rad: 6.6,
+                int: 1.14 * flicker * light_scale,
+            }
+        });
+        return room_lamps.chain(door_lamps).collect();
+    }
     let cells = sample_cells(m.w, m.h, |cx, cy| !is_solid_char(m.cells[cy][cx]));
     cells
         .into_iter()
         .map(|(cx, cy)| {
             let k = if s.access.reduce_flicker { 1.0 } else { light::corridor_flicker(cx, time) };
-            let int = (k * crate::game::light_scale(s)).clamp(0.0, 1.5);
+            let int = (k * light_scale).clamp(0.0, 1.5);
             Lamp {
                 x: cx as f32 * CELL + CELL * 0.5,
                 y: LAMP_H,
@@ -257,6 +283,29 @@ fn frame(sh: &mut Shader, s: &GameState, cam: &Camera3D, time: f32, target: (f32
         put_f(sh, &format!("uLightRad[{}]", i), l.rad);
         put_f(sh, &format!("uLightInt[{}]", i), l.int);
     }
+    let mut apertures = 0;
+    let house_map = s.map_id == crate::world::MapId::House;
+    if house_map {
+        let light_scale = crate::game::light_scale(s);
+        for door in s.map.doors.iter().filter(|door| door.kind == DoorKind::Hall) {
+            let left = door.cx as f32 * CELL + crate::doors::panel_width(door.open).max(0.12);
+            let right = (door.cx as f32 + 1.0) * CELL - 0.12;
+            if right <= left || apertures == HOUSE_COUNT {
+                continue;
+            }
+            let location = sh.get_shader_location(&format!("uDoorAperture[{apertures}]"));
+            if location >= 0 {
+                let z = (door.cy as f32 + 0.5) * CELL;
+                let flicker = if s.access.reduce_flicker { 1.0 } else { light::corridor_flicker(door.cx, time) };
+                let intensity = light_scale * flicker;
+                sh.set_shader_value(location, Vector4::new(left, right, z, intensity));
+            }
+            apertures += 1;
+        }
+    }
+    put_i(sh, "uDoorCount", apertures as i32);
+    let threshold = if house_map { (map::ROOM_ROWS as f32 + 1.5) * CELL } else { -1.0 };
+    put_f(sh, "uHouseThreshold", threshold);
     let dx = cam.target.x - cam.position.x;
     let dy = cam.target.y - cam.position.y;
     let dz = cam.target.z - cam.position.z;
