@@ -1,0 +1,100 @@
+{
+  "preview": "B2 triplanar render-scale comparison v4",
+  "status": "Static technical renderer preview only; not a playable demo or completed map.",
+  "source": {
+    "file": "seven-map-horror/maps/b2-parking/b2_triplanar_preview_v1.html",
+    "baseBranch": "ai/pally-maps-2",
+    "baseCommit": "67a0f53ec2f81f324ce22a2e0ee73290e784d2c1",
+    "preserved": [
+      "B2 GLB",
+      "first-person demo",
+      "v1/v2/v3 previews",
+      "Poly Haven texture files"
+    ],
+    "materialOrLightingChanged": false
+  },
+  "test": {
+    "workflow": "Pally B2 render-scale preview smoke",
+    "result": "success",
+    "runUrl": "https://github.com/IHWA964/HORROR-GAMES-1511/actions/runs/48704703975",
+    "jobUrl": "https://github.com/IHWA964/HORROR-GAMES-1511/actions/runs/48704703975/job/149712818040",
+    "artifactUrl": "https://github.com/IHWA964/HORROR-GAMES-1511/actions/runs/48704703975/artifacts/16483082360",
+    "headCommit": "a7fc5eca97708307a822983a939b09fdb3193652",
+    "environment": {
+      "os": "Ubuntu 26.04.1 LTS",
+      "node": "20.20.2",
+      "playwright": "1.49.0",
+      "chromium": "131.0.6778.33",
+      "viewportCssPx": "1280x720",
+      "deviceScaleFactor": 1,
+      "webgl": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+      "rendering": "headless SwiftShader software WebGL2"
+    },
+    "checks": {
+      "previewReady": true,
+      "shaderProgramReady": true,
+      "primitives": 32,
+      "drawCalls": 32,
+      "texturesLoaded": 6,
+      "webglError": 0,
+      "consoleAndPageErrors": [],
+      "httpErrors": [],
+      "defaultRenderScale": 0.75,
+      "cssViewportRemainedFixed": true,
+      "bufferAt0_5x": {
+        "width": 640,
+        "height": 360
+      },
+      "bufferAt1_0x": {
+        "width": 1280,
+        "height": 720
+      },
+      "renderBufferRespondedToScale": true,
+      "dragChangedCameraYaw": true
+    },
+    "performance": {
+      "sampleDurationTargetMs": 5000,
+      "at0_5x": {
+        "durationMs": 5039.3,
+        "frameIntervals": 115,
+        "fps": 22.82062984938384,
+        "medianFrameMs": 49.900000000000546,
+        "p95FrameMs": 66.60000000000036
+      },
+      "at1_0x": {
+        "durationMs": 5024.19999999993,
+        "frameIntervals": 59,
+        "fps": 11.743163090641461,
+        "medianFrameMs": 83.30000000000109,
+        "p95FrameMs": 100
+      },
+      "halfVsFullFpsChangePercent": 94.33120082927573,
+      "interpretation": "Short CI sample under SwiftShader software rendering only. It is not hardware-GPU performance or evidence of meeting a production target. Lower render scale reduces buffer pixel count and may soften image detail."
+    },
+    "artifacts": {
+      "generated": [
+        "b2-render-scale-0-5x.png",
+        "b2-render-scale-1-0x.png",
+        "browser-results.json"
+      ],
+      "visuallyReviewed": false,
+      "accessNote": "Opening the artifact download in the managed browser redirected to GitHub sign-in and returned an authentication requirement; the screenshots were not visually inspected."
+    }
+  },
+  "notTested": [
+    "First-person movement and gameplay",
+    "Interaction flow",
+    "Collision or snagging around props",
+    "Narrow-passage traversal and complete map circulation",
+    "Final lighting and sightlines",
+    "Sustained performance",
+    "Hardware-GPU performance",
+    "Visual quality of the generated screenshots"
+  ],
+  "build": "No separate game build step. GitHub Actions served the preview over local HTTP for the browser smoke.",
+  "reproduction": {
+    "serveCommand": "python3 -m http.server 4173",
+    "previewUrl": "http://127.0.0.1:4173/seven-map-horror/maps/b2-parking/b2_triplanar_preview_v4_render_scale.html",
+    "automatedTest": "Run the Pally B2 render-scale preview smoke workflow with workflow_dispatch on ai/pally-b2-render-scale-8."
+  }
+}
