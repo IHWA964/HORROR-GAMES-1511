@@ -5,6 +5,7 @@
 
 use raylib::prelude::*;
 
+use crate::phone_rules::App;
 use crate::text::{self, UiFont};
 
 pub const LCD_BG: Color = Color::new(16, 20, 17, 255); // 어두운 녹회색 바탕
@@ -66,9 +67,36 @@ pub fn typed_prefix(line: &str, budget: &mut usize) -> String {
     line.chars().take(take).collect()
 }
 
-// 화면 전체 어둠(알파 0.85), 사각 패널 바탕, 1px 바깥선과 2px 안쪽선(명세 2-1).
-pub fn draw_frame(d: &mut RaylibDrawHandle<'_>, sw: i32, sh: i32, x0: i32, y0: i32, w: i32, h: i32) {
-    d.draw_rectangle(0, 0, sw, sh, Color::new(LCD_BG.r, LCD_BG.g, LCD_BG.b, SCREEN_DIM_A));
+// 인증샷의 뷰파인더는 게임 장면 자체다. LCD 감광과 스캔라인은 패널 안에서만 쓴다.
+fn backdrop_alpha(app: Option<App>) -> u8 {
+    if app == Some(App::Camera) { 0 } else { SCREEN_DIM_A }
+}
+
+pub fn draw_backdrop(d: &mut RaylibDrawHandle<'_>, sw: i32, sh: i32, app: Option<App>) {
+    let alpha = backdrop_alpha(app);
+    if alpha != 0 {
+        d.draw_rectangle(0, 0, sw, sh, Color::new(LCD_BG.r, LCD_BG.g, LCD_BG.b, alpha));
+        return;
+    }
+    // 컵과 신문지를 가리지 않도록 네 모서리만 표시한다.
+    let half = (sh / 10).clamp(36, 96);
+    let len = half / 5;
+    for sx in [-1, 1] {
+        for sy in [-1, 1] {
+            let x = sw / 2 + sx * half;
+            let y = sh / 2 + sy * half;
+            let left = x.min(x - sx * len);
+            let top = y.min(y - sy * len);
+            d.draw_rectangle(left - 1, y - 1, len + 4, 4, SHADOW);
+            d.draw_rectangle(x - 1, top - 1, 4, len + 4, SHADOW);
+            d.draw_rectangle(left, y, len + 2, 2, INK);
+            d.draw_rectangle(x, top, 2, len + 2, INK);
+        }
+    }
+}
+
+// 사각 패널 바탕, 1px 바깥선과 2px 안쪽선(명세 2-1).
+pub fn draw_frame(d: &mut RaylibDrawHandle<'_>, x0: i32, y0: i32, w: i32, h: i32) {
     d.draw_rectangle(x0, y0, w, h, LCD_BG);
     d.draw_rectangle_lines(x0, y0, w, h, Color::new(INK.r, INK.g, INK.b, 90));
     d.draw_rectangle_lines(x0 + 3, y0 + 3, w - 6, h - 6, INK_DIM);
@@ -124,7 +152,7 @@ pub fn draw_overlays(d: &mut RaylibDrawHandle<'_>, x0: i32, y0: i32, w: i32, h: 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::phone::{back_rect, frame_origin, list_row_rect, PHONE_H, PHONE_W};
+    use crate::phone::{back_rect, frame_origin, list_row_rect, panel_rect, PHONE_H, PHONE_W};
     use crate::phone_wrap::wrap_with;
 
     #[test]
@@ -177,9 +205,30 @@ mod tests {
             assert!(x0 >= 64 && y0 >= 36, "안전영역 밖 {sw}x{sh}");
             assert!(x0 + PHONE_W <= sw - 64 && y0 + PHONE_H <= sh - 36);
             let (_, ry, _, rh) = list_row_rect(x0, y0, 7);
-            let (_, by, _, _) = back_rect(x0, y0);
+            let (_, by, _, _) = back_rect(x0, y0, PHONE_H);
             assert!(ry + rh < by, "마지막 목록 칸이 뒤로 칸과 겹침");
             assert_eq!(rh, ROW_H);
+        }
+    }
+
+    #[test]
+    fn only_camera_preserves_scene_exposure() {
+        assert_eq!(backdrop_alpha(None), 217);
+        for app in crate::phone_rules::APPS {
+            let expected = if app == App::Camera { 0 } else { 217 };
+            assert_eq!(backdrop_alpha(Some(app)), expected);
+        }
+    }
+
+    #[test]
+    fn camera_keeps_center_and_back_button_clear() {
+        for (sw, sh) in crate::ux_options::RESOLUTIONS.into_iter().chain([(640, 360), (1024, 768)]) {
+            let (x, y, w, h) = panel_rect(sw, sh, Some(App::Camera));
+            let half = (sh / 10).clamp(36, 96);
+            assert!(x > sw / 2 + half || y > sh / 2 + half);
+            let (bx, by, bw, bh) = back_rect(x, y, h);
+            assert!(bx >= x && by >= y && bx + bw <= x + w && by + bh <= y + h);
+            assert!(x >= 0 && y >= 0 && x + w <= sw && y + h <= sh);
         }
     }
 

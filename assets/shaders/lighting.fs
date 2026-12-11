@@ -17,6 +17,7 @@ uniform float uLightInt[8];
 uniform int uDoorCount;
 uniform vec4 uDoorAperture[5]; // 왼쪽 끝, 오른쪽 끝, 문 깊이, 조명 배수
 uniform float uHouseThreshold;
+uniform vec4 uOverflow; // 5호 컵 xz, 번짐 배율(0이면 꺼짐), 시간
 
 uniform vec3 uFlashPos;
 uniform vec3 uFlashDir;
@@ -36,13 +37,14 @@ uniform vec3 uCamFwd;
 uniform float uTanHalf;
 uniform float uAspect;
 uniform vec2 uScreen;
+uniform vec2 uClip;
 
 out vec4 finalColor;
 
 float torch(vec3 ray, float dist)
 {
     float cone = smoothstep(uFlashCos - 0.035, uFlashCos + 0.054, dot(ray, normalize(uFlashDir)));
-    return cone * (1.0 - smoothstep(4.0, 9.0, dist)) / (1.0 + 0.15 * dist * dist);
+    return cone * (1.0 - smoothstep(4.0, 9.0, dist)) / (1.0 + 0.105 * dist * dist);
 }
 
 vec3 doorwayLight(vec3 pos, vec3 normal)
@@ -66,6 +68,41 @@ vec3 doorwayLight(vec3 pos, vec3 normal)
     return light;
 }
 
+// 장판에 비친 빛. 원래 바닥색에 습윤 효과를 섞어 결, 이음새와 그림자를 남긴다.
+vec3 wetFloor(vec3 floorColor, vec3 pos) {
+    vec2 p = (pos.xz-uOverflow.xy) / uOverflow.z;
+    vec2 q = p-vec2(.265,.094);
+    vec2 warp = sin(p.yx*55. + sin(p*41.))*.009 + sin(p.yx*29.)*.021;
+    vec2 b = q + warp;
+    float d = length(b*vec2(.71,1.))-.205;
+    d = min(d, length((b-vec2(.176,.059))*vec2(.71,1.))-.121);
+    d = min(d, length((b+vec2(.136,.06))*vec2(.70,1.))-.146);
+    // 장판 이음매를 타고 갈라진 작은 물방울
+    d = min(d,length(p-vec2(.522,-.044))-.022);
+    d = min(d,length(p-vec2(.558,-.063))-.009);
+    d = min(d,length(p-vec2(.168,.323))-.016);
+    if (d>.004) return floorColor;
+    vec3 view = normalize(uCamPos-pos);
+    float fresnel = pow(1.-max(0.,view.y),3.);
+    float beam = torch(-view, distance(pos,uCamPos))*uFlashOn;
+    float light = .34 + .76*beam + .30*(uLightCount > 0 ? min(1.,uLightInt[0]) : 0.);
+    vec2 drop = q - vec2(.047,.014);
+    float radius = length(drop);
+    float wave = radius - .162*fract(uOverflow.w*.56);
+    float ripple = sin(wave*160.) * exp(-1150.*wave*wave) * (1.-smoothstep(.07,.16,radius));
+    // 작은 수면의 기울기와 시점에 따라 흐트러지는 등기구 반사
+    vec2 r = q + vec2(.066,.02)*view.xz + warp*.55 + .023*ripple*drop/max(.001,radius);
+    float shade = r.y + r.x*.43;
+    float strip = exp(-720.*shade*shade) * (1.-smoothstep(.065,.246,abs(r.x-.096)));
+    float rim = 1.-smoothstep(.0,.014,abs(d+.005));
+    float broken = .5+.5*sin(25.*p.x+38.*p.y+6.*view.x);
+    float gloss = strip*(.205+.075*sin(154.*shade)) + .16*max(0.,ripple)
+                + rim*(.045+.30*broken*broken) + .32*fresnel;
+    vec3 wet = floorColor*vec3(.52,.63,.68) + vec3(.032,.058,.072);
+    wet += vec3(.84,.94,.97)*light*gloss;
+    return mix(wet, floorColor, smoothstep(-.004,.004,d));
+}
+
 void main()
 {
     // 월드 위치: 모드 2 는 깊이와 화면 좌표로 복원한다(모델 행렬에 의존하지 않는다).
@@ -74,8 +111,8 @@ void main()
     if (uWorldMode == 2) {
         vec2 ndc = (gl_FragCoord.xy / uScreen) * 2.0 - 1.0;
         float zn = gl_FragCoord.z * 2.0 - 1.0; // NDC z (비선형 깊이)
-        float nearD = 0.01;   // raylib 5.5 RL_CULL_DISTANCE_NEAR
-        float farD = 1000.0;  // raylib 5.5 RL_CULL_DISTANCE_FAR
+        float nearD = uClip.x;
+        float farD = uClip.y;
         float d = 2.0 * nearD * farD / ((farD + nearD) - zn * (farD - nearD));
         wp = uCamPos + uCamFwd * d + uCamRight * (ndc.x * uTanHalf * uAspect * d) + uCamUp * (ndc.y * uTanHalf * d);
     }
@@ -163,7 +200,7 @@ void main()
         float dl = length(v);
         vec3 vn = v / max(dl, 0.0001);
         float ndl = dot(n, -vn) * 0.5 + 0.5;
-        lit += vec3(1.0, 0.97, 0.89) * torch(vn, dl) * ndl * 0.95;
+        lit += vec3(1.0, 0.97, 0.89) * torch(vn, dl) * ndl * 1.58;
     }
 
     float ao = mix(0.83, 1.0, smoothstep(0.0, 0.22, wp.y));
@@ -175,6 +212,11 @@ void main()
     vec3 col = albedo * sqrt(exposure / (vec3(1.0) + exposure * 0.26));
     // 바닥 보장: 알베도 대비 최소 밝기
     col = max(col, albedo * vec3(0.07, 0.08, 0.10));
+
+    if (uOverflow.z > 0. && abs(wp.y)<.0065 && n.y>.95 &&
+        all(lessThan(abs(wp.xz-uOverflow.xy), vec2(1.,.6)))) {
+        col = wetFloor(col,wp);
+    }
 
     // 거리 안개
     float fd = length(wp - uCamPos);

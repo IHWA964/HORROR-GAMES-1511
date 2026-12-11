@@ -314,6 +314,17 @@ fn frame(sh: &mut Shader, s: &GameState, cam: &Camera3D, time: f32, target: (f32
     put_v3(sh, "uFlashDir", [dx / len, dy / len, dz / len]);
     put_f(sh, "uFlashCos", FLASH_COS);
     put_f(sh, "uFlashOn", if s.flashlight_on { 1.0 } else { 0.0 });
+    // 컵의 실제 맵 좌표를 쓴다. 다른 맵이나 컵 없는 장면에서는 반경을 0으로 초기화한다.
+    let mut overflow = Vector4::new(0., 0., 0., 0.);
+    if house_map && let Some(cup) = s.map.props.iter()
+        .find(|p| p.kind == map::PropKind::Water && p.house() == map::HOUSE_COUNT)
+    {
+        let (x,z) = crate::setpiece::cell_center(cup.cx, cup.cy);
+        let spill = if s.cur_house == cup.house() { crate::visual_fx::water_bleed(s.spill_t) } else { 0.0 };
+        overflow = Vector4::new(x, z, 1.0 + spill * 0.45, time);
+    }
+    let loc = sh.get_shader_location("uOverflow");
+    if loc >= 0 { sh.set_shader_value(loc, overflow); }
     put_v3(sh, "uCamPos", [cam.position.x, cam.position.y, cam.position.z]);
     put_f(sh, "uAmbient", AMBIENT);
     put_f(sh, "uFogDensity", FOG_DENSITY);
@@ -332,6 +343,11 @@ fn frame(sh: &mut Shader, s: &GameState, cam: &Camera3D, time: f32, target: (f32
     put_f(sh, "uTanHalf", (cam.fovy.to_radians() * 0.5).tan());
     put_f(sh, "uAspect", if target.1 > 0.0 { target.0 / target.1 } else { 1.0 });
     put_v2(sh, "uScreen", target);
+    // SAFETY: 초기화된 렌더 스레드에서 BeginMode3D가 투영에 쓸 두 값을 읽기만 한다.
+    let clip = unsafe {
+        (raylib::ffi::rlGetCullDistanceNear() as f32, raylib::ffi::rlGetCullDistanceFar() as f32)
+    };
+    put_v2(sh, "uClip", clip);
     let _ = win;
 }
 

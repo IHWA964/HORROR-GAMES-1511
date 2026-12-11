@@ -381,7 +381,13 @@ fn gaze_point(s: &GameState, name: &str) -> Option<(f32, f32)> {
         "door" => doors::door_in_front(&s.map, &s.player)
             .map(|i| door_center(s.map.doors[i].cx, s.map.doors[i].cy)),
         "ceiling" => Some((s.player.x, s.player.z)),
-        "mirror" => Some(crate::setpiece::cell_center(25, 1)),
+        "mirror" => {
+            let house = map::house_at_pos(s.player.x, s.player.z)?;
+            let x = (house - 1) * map::HOUSE_COLS + 1;
+            // 3호와 4호 모두 벽 안쪽 칸 중심 대신 유리 표면을 바라본다.
+            (s.map.cells.get(1)?.get(x)? == &'m')
+                .then(|| crate::glass::surface_target(x, 1))
+        }
         "cup" => s
             .map
             .props

@@ -1645,7 +1645,21 @@ mod quality_cleanup {
             .collect()
     }
 
-    // 모든 include_str!("...") 의 경로가 실제 파일이어야 한다.
+    // 소스의 한 줄에 여러 매크로가 있어도 전부 확인한다. // 뒤의 예시는 검사하지 않는다.
+    fn include_paths(src: &str) -> impl Iterator<Item = &str> {
+        src.lines().flat_map(|line| {
+            let code = line.split_once("//").map_or(line, |(code, _)| code);
+            code.split("include_str!(\"").skip(1)
+                .filter_map(|tail| tail.split_once('"').map(|(path, _)| path))
+        })
+    }
+
+    #[test]
+    fn include_paths_ignore_examples_and_keep_real_includes() {
+        let src = "include_str!(\"first\"), include_str!(\"second\") // include_str!(\"...\")";
+        assert_eq!(include_paths(src).collect::<Vec<_>>(), ["first", "second"]);
+    }
+
     #[test]
     fn quality_every_include_str_target_exists() {
         let mut files = Vec::new();
@@ -1654,18 +1668,9 @@ mod quality_cleanup {
         for f in &files {
             let text = read(f);
             let dir = f.parent().unwrap_or(Path::new("."));
-            let mut rest = text.as_str();
-            while let Some(i) = rest.find("include_str!(\"") {
-                let after = &rest[i + 14..];
-                match after.find('"') {
-                    Some(end) => {
-                        let rel = &after[..end];
-                        if !dir.join(rel).exists() {
-                            missing.push(format!("{} -> {}", f.display(), rel));
-                        }
-                        rest = &after[end..];
-                    }
-                    None => break,
+            for rel in include_paths(&text) {
+                if !dir.join(rel).is_file() {
+                    missing.push(format!("{} -> {}", f.display(), rel));
                 }
             }
         }
@@ -2259,3 +2264,83 @@ mod inspect_tests {
         }
     }
 
+mod game_update_route;
+
+#[test]
+fn bathroom_molding_does_not_cover_mirror_glass() {
+    let decor = crate::decor::parse(include_str!("../data/decor/rooms.txt"));
+    for house in 1..=HOUSE_COUNT {
+        let (x, z) = crate::glass::surface_target((house-1)*HOUSE_COLS+1, 1);
+        for item in decor.items.iter().filter(|i| i.house == house && i.kind == crate::decor::Kind::Molding) {
+            let in_front = (item.x*CELL-x).abs() < 0.49 + item.w*CELL/2.
+                && (item.y*CELL-z).abs() < item.d*CELL/2.;
+            assert!(!in_front || item.yb >= 2.05 || item.yb+item.ht <= 1.03, "{house}호 거울 가림");
+        }
+    }
+}
+
+#[test]
+fn glass_checks_win_over_floor_notes_only_until_done() {
+    for (house, col, flag, prompt) in [
+        (3, 17, checklist::MIRROR, "hud.interact.mirror"),
+        (3, 18, checklist::WINDOW, "hud.interact.window"),
+        (4, 31, checklist::WINDOW, "hud.interact.window"),
+        (5, 39, checklist::WINDOW, "hud.interact.window"),
+    ] {
+        let mut s = test_state();
+        s.progress.day = house as u8;
+        s.inspect_targets = crate::wire_world::inspect_for(s.map_id);
+        s.player = Player::new((col as f32 + 0.5) * CELL, 5.0);
+        let panes = crate::glass::nearby(&s);
+        let pane = panes.iter().find(|p| p.cell == (col, 1)).unwrap();
+        assert!(pane.center.z > CELL * 2.0 && pane.center.z < CELL * 2.0 + player::RADIUS);
+        assert_eq!(crate::ui_hud::prompt_key(&s), Some(prompt));
+        assert!(crate::interact::on_interact(&mut s));
+        assert!(s.progress.checks[house-1][flag]);
+        assert!(s.inspect_win.open_key.is_none());
+        assert_eq!(crate::ui_hud::prompt_key(&s), Some("hud.inspect.read"));
+        assert!(crate::interact::on_interact(&mut s));
+        assert!(s.inspect_win.open_key.is_some());
+    }
+}
+
+#[test]
+fn bathroom_scare_waits_for_a_visible_mirror_and_respects_accessibility() {
+    let mut s = test_state();
+    s.player = Player::new(37.0, 5.0);
+    scare::update(&mut s, 0.1);
+    assert!(!s.scare.used[1]);
+    s.player.yaw = -1.1;
+    s.phone.open = true;
+    scare::update(&mut s, 0.1);
+    assert!(!s.scare.used[1]);
+    s.phone.open = false;
+    scare::update(&mut s, 0.1);
+    assert_eq!(scare::mirror_strength(&s), 1.0);
+    s.access.reduce_scare = true;
+    assert_eq!(scare::mirror_strength(&s), crate::access::SCARE_REDUCED);
+    scare::update(&mut s, 0.6);
+    scare::update(&mut s, 0.1);
+    assert!(s.scare.used[1] && s.scare.effect.is_none());
+}
+
+#[test]
+fn shot_hint_tracks_failed_and_successful_retries() {
+    let mut s = test_state();
+    s.player = Player::new(9.0, 6.0);
+    for key in ["phone.shot.pitch", "chk.need.trash"] {
+        assert_eq!(phone::aim_hint(&s), key);
+        phone::take_shot(&mut s);
+        assert_eq!(s.phone.status.current(), Some(key));
+        assert!(!s.progress.verified[0]);
+        s.player.pitch = -1.0;
+    }
+    for k in [checklist::TRASH, checklist::FLOOR, checklist::WINDOW] {
+        s.progress.checks[0][k] = true;
+    }
+    assert_eq!(phone::aim_hint(&s), "phone.camera.ready");
+    phone::take_shot(&mut s);
+    assert_eq!(s.phone.status.current(), Some("phone.status.verified"));
+    assert!(s.progress.verified[0]);
+    assert_eq!(s.phone.shots.len(), 3);
+}

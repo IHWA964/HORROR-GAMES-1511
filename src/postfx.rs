@@ -38,6 +38,7 @@ pub struct PostFx {
     pub th: i32, // 렌더 텍스처 높이
     pub target: RenderTexture2D,
     pub shader: Shader,
+    pub glass: Option<Shader>,
     pub loc_time: i32,
     pub loc_res: i32,
     pub loc_vignette: i32,
@@ -115,6 +116,7 @@ pub fn new(
         th,
         target,
         shader,
+        glass: crate::glass::load(rl, thread),
         loc_time,
         loc_res,
         loc_vignette,

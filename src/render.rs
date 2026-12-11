@@ -36,17 +36,15 @@ pub fn draw(
     draw_edge_shadow(d, s, time);
     draw_cover(d, s, time);
     draw_hud(d, s, texts, font);
-    // 조사 창(열려 있을 때)이나 조사 안내(가까이 있을 때)
+    // 조사 안내는 ui_hud에서 실제 상호작용 우선순위에 맞춰 한 번만 그린다.
     if let Some(k) = s.inspect_win.open_key.as_deref() {
         crate::inspect::draw_window(d, font, &i18n::t(texts, k), s.screen_w, s.screen_h);
-    } else if crate::inspect::aimed(&s.inspect_targets, s.progress.day as u32, s.progress.loops, s.player.x / CELL, s.player.z / CELL, s.player.yaw).is_some() {
-        text::draw(d, font, &i18n::t(texts, "hud.inspect.read"), 20, s.screen_h - 64, 24, Color::WHITE);
     }
     // 맵 전환 덮개: 검게 했다가 밝힌다
     if s.world.fade > 0.0 {
         d.draw_rectangle(0, 0, s.screen_w, s.screen_h, Color::new(0, 0, 0, (s.world.fade * 255.0) as u8));
     }
-    crate::phone_apps::draw(d, s, texts, font);
+    crate::phone_apps::draw(d, s, texts, font, &fx.target);
 }
 
 // 3D 장면 그리기: 렌더 텍스처에 그린다.
@@ -77,6 +75,7 @@ pub fn draw_scene(
     // [TEXTURE] 모델 회전축(회전 없음). 각도 0이므로 축 값은 아무거나 된다.
     let up = Vector3::new(0.0, 1.0, 0.0);
 
+    let panes = crate::glass::nearby(s);
     let mut lit_sh = crate::lit::acquire(d, thread, s, &cam, time, (fx.target.texture.width as f32, fx.target.texture.height as f32)); // v13_lightshader
     let mut t = d.begin_texture_mode(thread, &mut fx.target);
     t.clear_background(Color::BLACK);
@@ -107,7 +106,7 @@ pub fn draw_scene(
                 let (f, tm) = cell_light(s, p, cx, cy, wx, wz, flicker, time, h2, &water);
                 let c = m.cells[cy][cx];
                 match c {
-                    '#' => match tex {
+                    '#' | 'W' | 'm' => match tex {
                         // [TEXTURE] 벽: 벽지 모델. 밝기 배수는 틴트 색으로 준다.
                         Some(a) => d3.draw_model_ex(
                             a.wall_at(cx, cy),
@@ -125,33 +124,6 @@ pub fn draw_scene(
                             tinted(Color::new(120, 110, 100, 255), f, tm),
                         ),
                     },
-                    'W' => {
-                        // 창문 칸: 어두운 벽 블록 위에 밝은 유리 판을 얹는다
-                        match tex {
-                            Some(a) => d3.draw_model_ex(
-                                a.wall_at(cx, cy),
-                                Vector3::new(wx, WALL_H * 0.5, wz),
-                                up,
-                                0.0,
-                                Vector3::new(CELL, WALL_H, CELL),
-                                tinted(Color::WHITE, f, tm),
-                            ),
-                            None => d3.draw_cube(
-                                Vector3::new(wx, WALL_H * 0.5, wz),
-                                CELL,
-                                WALL_H,
-                                CELL,
-                                tinted(Color::new(70, 80, 95, 255), f, tm),
-                            ),
-                        }
-                        d3.draw_cube(
-                            Vector3::new(wx, WALL_H * 0.6, wz),
-                            CELL * 0.8,
-                            WALL_H * 0.4,
-                            CELL * 0.8,
-                            tinted(Color::new(150, 180, 210, 255), f * 1.2, tm),
-                        );
-                    }
                     _ => {
                         // 바닥 위에 소품을 얹는다. [TEXTURE] 바닥은 방이면 장판, 복도면 콘크리트 모델.
                         match tex {
@@ -205,24 +177,6 @@ pub fn draw_scene(
                                 CELL * 0.9,
                                 tinted(Color::new(110, 90, 120, 255), f, tm),
                             ),
-                            'm' => {
-                                d3.draw_cube(
-                                    Vector3::new(wx, WALL_H * 0.5, wz),
-                                    CELL,
-                                    WALL_H,
-                                    CELL,
-                                    tinted(Color::new(150, 165, 175, 255), f, tm),
-                                );
-                                // 반사 시점이 살짝 늦다: 반사 판을 미세하게 밀어 그린다(최대 0.03m)
-                                let lag = vf::reflect_lag_m(1.0, time) * (1.0 + s.dread * 0.5);
-                                d3.draw_cube(
-                                    Vector3::new(wx + lag, WALL_H * 0.5, wz),
-                                    CELL * 0.9,
-                                    WALL_H * 0.9,
-                                    0.01,
-                                    tinted(Color::new(190, 200, 210, 255), f * 0.6, tm),
-                                );
-                            }
                             't' => {
                                 for (ox, oz) in [(-0.4, 0.3), (0.2, -0.3), (0.4, 0.4)] {
                                     d3.draw_cube(
@@ -298,6 +252,13 @@ pub fn draw_scene(
             decor::draw(&mut d3, s, time, flicker, tex);
         }
 
+        for pane in &panes {
+            let (cx, cy) = pane.cell;
+            let (f, tm) = cell_light(s, p, cx, cy, pane.center.x, pane.center.z, flicker, time, h2, &water);
+            pane.frame(&mut d3, |c| tinted(c, f, tm));
+            if fx.glass.is_none() { pane.fallback(&mut d3, s); }
+        }
+
         // 물건: 신문지 + 컵 + 물, 머리카락(남은 올 수는 진행 상태에서 읽는다)
         for pr in &m.props {
             let wx = pr.cx as f32 * CELL + CELL * 0.5;
@@ -329,6 +290,15 @@ pub fn draw_scene(
         crate::light_fx::draw(&mut d3, s, time);
     }
     crate::lit::release(lit_sh);
+    // 같은 깊이 버퍼를 사용해 잠금쇠, 유리 앞 소품, 문 뒤를 가린다.
+    if let Some(shader) = &mut fx.glass {
+        for pane in &panes {
+            pane.bind(shader, s, cam, time);
+            let mut sm = t.begin_shader_mode(shader);
+            let mut scene = sm.begin_mode3D(cam);
+            pane.surface(&mut scene, Color::WHITE);
+        }
+    }
 }
 
 // v9: 연출 덮개. 검은 덮개(시퀀스 어둠), 폰 셔터 플래시, 레터박스 띠 순서로 그린다. 글자 HUD보다 아래다.
@@ -382,7 +352,9 @@ pub fn prop_hint(s: &GameState) -> Option<&'static str> {
     map::house_at(cx, cy)?;
     match c {
         't' => Some("hud.interact.pick"),
-        'W' | 'k' | 'b' | 'h' | 'm' => Some("hud.interact.check"),
+        'W' => Some("hud.interact.window"),
+        'm' => Some("hud.interact.mirror"),
+        'k' | 'b' | 'h' => Some("hud.interact.check"),
         's' => Some("hud.interact.wipe"),
         _ => None,
     }

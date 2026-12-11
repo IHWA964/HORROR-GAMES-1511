@@ -1,0 +1,153 @@
+//! 숨긴 GL 창 하나로 실제 입력과 고정 시간만 사용한다. 오디오, 사용자 세이브, 설정은 건드리지 않는다.
+//! cargo test game_update_route -- --ignored --test-threads=1 (Linux에서는 xvfb-run -a 사용)
+use super::{
+    CELL, GameState, HOUSE_COLS, MAP_PATH, Player, checklist, map, phone, player, save, state_with,
+};
+use crate::{days, game, progress, sequence};
+use raylib::prelude::{KeyboardKey, MouseButton, RaylibHandle, RaylibShader};
+use std::f32::consts::FRAC_PI_2;
+
+fn on_day(day: usize) -> GameState {
+    let (map, data) = days::build_day_map(MAP_PATH, day).unwrap();
+    let mut s = state_with(map);
+    s.day_data = Some(data);
+    s.progress.day = day as u8;
+    s.inspect_targets = crate::wire_world::inspect_for(s.map_id);
+    s.sens = 0.0; // 실제 포인터의 초기 위치가 테스트 시점에 영향을 주지 않도록 한다.
+    s
+}
+
+fn frames(rl: &RaylibHandle, s: &mut GameState, count: usize) {
+    for _ in 0..count {
+        s.clock_s += crate::MAX_FRAME_DT;
+        game::update(s, rl, crate::MAX_FRAME_DT);
+        // SAFETY: 이 테스트의 같은 스레드에 살아 있는 창에서 프레임별 입력 상태만 갱신한다.
+        unsafe { raylib::ffi::PollInputEvents() }
+    }
+}
+
+enum Button {
+    Key(KeyboardKey),
+    Left,
+}
+use Button::{Key, Left};
+use KeyboardKey::{KEY_E, KEY_EIGHT, KEY_TAB, KEY_W};
+
+fn hold(rl: &RaylibHandle, s: &mut GameState, button: Button, count: usize) {
+    // raylib 6.0 rcore.c AutomationEventType의 키/마우스 up, down 쌍.
+    let (up, down, code) = match button {
+        Key(k) => (1, 2, k as i32),
+        Left => (5, 6, MouseButton::MOUSE_BUTTON_LEFT as i32),
+    };
+    for (type_, n) in [(down, count), (up, 1)] {
+        // SAFETY: 창과 같은 스레드에서 raylib 열거형의 유효한 키/버튼 번호만 재생한다.
+        unsafe {
+            raylib::ffi::PlayAutomationEvent(raylib::ffi::AutomationEvent {
+                frame: 0,
+                type_,
+                params: [code, 0, 0, 0],
+            })
+        }
+        frames(rl, s, n);
+    }
+}
+
+fn pose(s: &mut GameState, x: f32, z: f32, yaw: f32) {
+    assert!(!player::blocked(&s.map, x, z), "막힌 시작점 ({x}, {z})");
+    s.player = Player::new(x, z);
+    s.player.yaw = yaw;
+}
+
+fn clean_and_shoot(rl: &RaylibHandle, s: &mut GameState, house: usize) {
+    let i = house - 1;
+    let x = (HOUSE_COLS * i) as f32 * CELL;
+    // 청소 지점 사이의 이동은 생략하되 청소 판정, 완료 비트, 인증은 게임 입력만으로 얻는다.
+    for (dx, z) in [(10.0, 3.0), (10.0, 11.0), (4.0, 11.0)] {
+        pose(s, x + dx, z, FRAC_PI_2);
+        hold(rl, s, Key(KEY_E), 1);
+    }
+    assert!(s.progress.checks[i][checklist::TRASH], "{house}호 쓰레기");
+    for (dx, z, yaw) in [(9.0, 10.4, 0.0), (3.6, 13.0, FRAC_PI_2)] {
+        pose(s, x + dx, z, yaw);
+        hold(rl, s, Left, 21);
+    }
+    assert!(s.progress.checks[i][checklist::FLOOR], "{house}호 얼룩");
+
+    // 거실에서 침실 문을 열어 걸어간다. 4호의 옛 침대 위치가 복원되면 여기서 막힌다.
+    pose(s, x + 11.0, 7.0, FRAC_PI_2);
+    hold(rl, s, Key(KEY_E), 1);
+    hold(rl, s, Key(KEY_W), 18);
+    s.player.yaw = 0.0;
+    hold(rl, s, Key(KEY_W), 11);
+    assert_eq!(map::cell_of(s.player.x, s.player.z), Some((8 * i + 7, 2)));
+    hold(rl, s, Key(KEY_E), 1);
+    assert!(
+        checklist::ready_for_photo(&s.progress.checks[i]),
+        "{house}호 창문"
+    );
+
+    pose(s, x + 9.0, 6.0, 0.0);
+    s.player.pitch = -1.0;
+    hold(rl, s, Key(KEY_TAB), 1);
+    hold(rl, s, Key(KEY_EIGHT), 1);
+    assert!(phone::camera_open(s));
+    hold(rl, s, Left, 1);
+    assert_eq!(s.phone.shots.last().unwrap().house, house);
+}
+
+fn enter_fifth(rl: &RaylibHandle, s: &mut GameState) {
+    assert_eq!(map::cell_of(s.player.x, s.player.z), Some((36, 8)));
+    assert_eq!(s.map.doors[4].open, 0.0);
+    hold(rl, s, Key(KEY_E), 1);
+    hold(rl, s, Key(KEY_W), 18);
+    assert_eq!(s.cur_house, 5);
+    assert_eq!(map::house_at_pos(s.player.x, s.player.z), Some(5));
+}
+
+#[test]
+#[ignore = "raylib GL 창 필요. Linux는 xvfb-run -a cargo test game_update_route -- --ignored"]
+fn fourth_window_to_fifth_ending_and_resume() {
+    let (mut rl, thread) = raylib::init().size(1280, 720).hidden().build();
+    // 셰이더 링크에 실패해 기본 셰이더로 대체된 경우에도 테스트가 실패해야 한다.
+    let glass = crate::glass::load(&mut rl, &thread).expect("glass shader");
+    assert!(glass.get_shader_location("uEffect") >= 0);
+    let light = rl.load_shader(&thread, Some(crate::lit::VS_PATH), Some(crate::lit::FS_PATH));
+    for uniform in ["uClip", "uOverflow", "uDoorAperture[0]"] {
+        assert!(light.get_shader_location(uniform) >= 0, "{uniform}");
+    }
+    let mut s = on_day(4);
+    s.progress.verified[..3].fill(true);
+    s.progress.visited[..3].fill(true);
+    clean_and_shoot(&rl, &mut s, 4);
+    assert!(s.progress.verified[3] && s.progress.paid);
+    assert_eq!(s.progress.day, 5);
+    frames(&rl, &mut s, 200);
+    if s.phone.open {
+        hold(&rl, &mut s, Key(KEY_TAB), 1);
+    }
+    pose(&mut s, 73.0, 17.0, 0.0);
+    enter_fifth(&rl, &mut s);
+    clean_and_shoot(&rl, &mut s, 5);
+    assert_eq!(crate::progress_mark(&s), (4, 1, true));
+    assert_eq!(s.seq.as_ref().unwrap().seq.name, "ending");
+    hold(&rl, &mut s, Key(KEY_TAB), 1);
+    assert!(!s.phone.open, "엔딩 중 입력 차단");
+    let snapshot = save::parse(&save::to_text(&s)).unwrap();
+    let mut loaded = on_day(snapshot.day as usize);
+    save::apply(&mut loaded, &snapshot).unwrap();
+
+    // 엔딩 자연 종료와 중간 저장 복귀 모두 같은 복도에서 다시 문을 열 수 있어야 한다.
+    frames(&rl, &mut s, 225);
+    for state in [&mut s, &mut loaded] {
+        assert_eq!(state.seq.as_ref().unwrap().seq.name, "loop_fade");
+        frames(&rl, state, 25);
+        assert_eq!(sequence::dark_level(state.seq.as_ref().unwrap()), 0.0);
+        assert_eq!(crate::progress_mark(state), (4, 1, false));
+        assert!(!progress::loop_pending(&state.progress));
+        assert_eq!(state.progress.checks[4], checklist::new());
+        assert_eq!(state.map.cells[4][36], 's');
+        assert_eq!(state.map.cells[1][37], 't');
+        enter_fifth(&rl, state);
+        assert_eq!(state.progress.loops, 1);
+    }
+}

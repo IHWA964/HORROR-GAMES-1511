@@ -181,7 +181,7 @@ fn ahead(s: &GameState, wx: f32, wz: f32) -> bool {
     d > 1e-4 && (dx * fx + dz * fz) / d > 0.6
 }
 
-// 지금 레티클이 가리키는 상호작용 문구 키. 우선순위는 interact::on_interact와 같다: 문 > 조사 > 소품 > 머리카락.
+// 지금 레티클이 가리키는 상호작용 문구 키. 우선순위는 interact::on_interact와 같다: 문 > 미확인 창문·거울 > 조사 > 소품 > 머리카락.
 pub fn prompt_key(s: &GameState) -> Option<&'static str> {
     if let Some(i) = doors::door_in_front(&s.map, &s.player) {
         let locked = !doors::unlocked(&s.map, &s.progress, i) || (s.map_id == MapId::House && doors::day_locked(&s.map, &s.day_data, i));
@@ -192,6 +192,9 @@ pub fn prompt_key(s: &GameState) -> Option<&'static str> {
         } else {
             "hud.interact.open"
         });
+    }
+    if interact::pending_glass(s) {
+        return render::prop_hint(s);
     }
     if inspect::aimed(&s.inspect_targets, s.progress.day as u32, s.progress.loops, s.player.x / CELL, s.player.z / CELL, s.player.yaw).is_some() {
         return Some("hud.inspect.read");
@@ -243,24 +246,28 @@ pub fn draw(d: &mut RaylibDrawHandle<'_>, s: &GameState, texts: &Texts, font: &U
     let reduce = s.cin.reduce_motion;
 
     // 목표 줄(좌상단, 모노, 뼈색)
-    if let Some(key) = h.obj_key {
+    if !crate::phone::camera_open(s) && let Some(key) = h.obj_key {
         let a = fade_alpha(h.obj_t, OBJ_HOLD, reduce);
         let text = fit_mono(&objective::keyed(&s.keys, &i18n::t(texts, key)), lay.avail, lay.fs);
         shade(d, font, &text, lay.left, lay.obj_y, lay.fs, t.bone, alpha_u8(a), false);
     }
 
     // 알림(우상단, 한 줄, 모노 작게). 기간은 의뢰 메시지 창의 Feed가 정한다.
-    if let Some(k) = s.client_msgs.current() {
+    if !s.phone.open && let Some(k) = s.client_msgs.current() {
         let text = fit_mono(&i18n::t(texts, k), lay.avail, lay.fs_small);
-        let x = lay.right - ui_theme::est_mono_width(&text, lay.fs_small);
+        let x = lay.right - text::width_mono(font, &text, lay.fs_small);
         shade(d, font, &text, x, lay.obj_y, lay.fs_small, t.bone, 200, false);
     }
 
     // 행동 문구(하단 중앙 위)
     if let Some(k) = s.toast.current() {
         let text = i18n::t(texts, k);
-        let x = (sw - ui_theme::est_mono_width(&text, lay.fs)) / 2;
+        let x = (sw - text::width_mono(font, &text, lay.fs)) / 2;
         shade(d, font, &text, x, lay.toast_y, lay.fs, t.bone, 255, false);
+    }
+
+    if s.phone.open || s.inspect_win.open_key.is_some() {
+        return;
     }
 
     // 상호작용 안내(하단 중앙). 키는 뼈색, 설명은 비활성 색.
@@ -269,10 +276,10 @@ pub fn draw(d: &mut RaylibDrawHandle<'_>, s: &GameState, texts: &Texts, font: &U
         if a > 0 {
             let full = fit_mono(&objective::keyed(&s.keys, &i18n::t(texts, k)), sw - 2 * (lay.left + lay.bar.2 + 16), lay.fs);
             let (kp, rest) = split_prompt(&full);
-            let x = (sw - ui_theme::est_mono_width(&full, lay.fs)) / 2;
+            let x = (sw - text::width_mono(font, &full, lay.fs)) / 2;
             shade(d, font, kp, x, lay.prompt_y, lay.fs, t.bone, a, false);
-            let rest_x = if kp.is_empty() { x } else { x + ui_theme::est_mono_width(&format!("{kp} "), lay.fs) };
-            shade(d, font, rest, rest_x, lay.prompt_y, lay.fs, t.dim, a, false);
+            let rest_x = if kp.is_empty() { x } else { x + text::width_mono(font, &format!("{kp} "), lay.fs) };
+            shade(d, font, rest, rest_x, lay.prompt_y, lay.fs, t.bone, a, false);
         }
     }
 

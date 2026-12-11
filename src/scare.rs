@@ -1,5 +1,5 @@
 // 점프스케어 3회. 각각 한 번만 나오고, 총 3회를 넘지 않는다. 상태는 GameState.scare에 기록한다.
-// 번쩍임과 실루엣은 HUD 레이어(창 해상도)에 반투명 사각형으로 그린다. 후처리 셰이더는 건드리지 않는다.
+// 번쩍임과 문틈은 HUD, 거울 형상은 실제 거울 면에 그린다.
 // v8: 접근성 '점프스케어 약화'가 켜지면 투명도를 절반으로 줄인다(access.rs).
 use raylib::prelude::*;
 
@@ -55,6 +55,28 @@ fn start(s: &mut GameState, idx: usize, kind: Kind) {
     }
 }
 
+// 시야 밖에서 일회성 연출을 소모하지 않는다. 3호 욕실은 거울과 창문이 나란히 있다.
+fn facing_mirror(s: &GameState) -> bool {
+    let p = &s.player;
+    let Some((cx, cy)) = cell_of(p.x, p.z) else { return false };
+    let (x, y) = MIRROR_CELL;
+    if cy != y || !(x - 1..=x).contains(&cx) || s.phone.open || s.inspect_win.open_key.is_some() {
+        return false;
+    }
+    let (mx, mz) = crate::glass::surface_target(x-1, y-1);
+    let (dx, dz) = (mx-p.x, mz-p.z);
+    let (fx, fz) = crate::player::forward(p.yaw);
+    let angle = (s.fov * 0.42).to_radians();
+    p.pitch.abs() < angle && dx*fx + dz*fz > angle.cos()*dx.hypot(dz)
+}
+
+pub fn mirror_strength(s: &GameState) -> f32 {
+    match s.scare.effect {
+        Some((Kind::Mirror, left)) => (left / duration(Kind::Mirror)).clamp(0.,1.) * s.access.scare_scale(),
+        _ => 0.,
+    }
+}
+
 // 매 프레임 호출. 2호 시간, 2호 출구, 3호 거울, 4호 인증샷을 확인한다.
 pub fn update(s: &mut GameState, dt: f32) {
     if let Some((kind, left)) = s.scare.effect {
@@ -87,10 +109,10 @@ pub fn update(s: &mut GameState, dt: f32) {
         }
     }
 
-    // 2) 3호 욕실 칸에 닿으면 거울 실루엣
+    // 2) 3호 욕실에서 거울 쪽을 볼 때 한 번만 나온다.
     if !s.scare.used[1]
         && cur == Some(3)
-        && cell_of(s.player.x, s.player.z) == Some(MIRROR_CELL)
+        && facing_mirror(s)
     {
         start(s, 1, Kind::Mirror);
     }
@@ -119,18 +141,22 @@ pub fn draw_overlay(d: &mut RaylibDrawHandle<'_>, s: &GameState) {
         Kind::Flash => {
             d.draw_rectangle(0, 0, sw, sh, Color::new(235, 235, 255, (200.0 * a) as u8));
         }
-        Kind::Mirror => {
-            // 거울 속 어두운 사람 실루엣(머리와 몸통, 사각형으로 그림)
-            let alpha = (170.0 * a) as u8;
-            let cx = sw * 6 / 10;
-            d.draw_rectangle(cx - 36, sh / 4, 72, 72, Color::new(0, 0, 0, alpha));
-            d.draw_rectangle(cx - 60, sh / 4 + 80, 120, sh / 2, Color::new(0, 0, 0, alpha));
-        }
+        Kind::Mirror => {} // glass.fs에서 그린다.
         Kind::DoorSlit => {
             // 복도 끝 문이 열린 틈: 밝은 세로 띠
-            let w = sw / 14;
-            let x = sw / 2 + sw / 5;
-            d.draw_rectangle(x, sh / 6, w, sh * 2 / 3, Color::new(255, 240, 200, (190.0 * a) as u8));
+            let x = if s.phone.open { sw / 5 } else { sw / 2 + sw / 5 };
+            let w = (sh / 78).max(2);
+            let y = sh / 6;
+            let glow = Color::new(255, 226, 172, (62.0 * a) as u8);
+            let clear = Color::new(255, 226, 172, 0);
+            d.draw_rectangle_gradient_h(x - w * 6, y, w * 6, 4 * y, clear, glow);
+            d.draw_rectangle_gradient_h(x + w, y, w * 3, 4 * y, glow, clear);
+            d.draw_rectangle(x, y, w, 4 * y, Color::new(255, 240, 200, (215.0 * a) as u8));
+            d.draw_triangle(
+                Vector2::new(x as f32, (5*y) as f32),
+                Vector2::new((x - 7*w) as f32, (5*y + 4*w) as f32),
+                Vector2::new((x + w) as f32, (5*y) as f32), glow,
+            );
         }
     }
 }

@@ -53,22 +53,28 @@ pub fn draw<D: RaylibDraw3D>(
     overflow: bool,
     shade: impl Fn(Color) -> Color,
 ) {
-    if spill > 0.01 {
+    // 5호 물은 조명 셰이더에서 실제 장판에 합성한다. 셰이더가 없을 때도 번짐을 남긴다.
+    if overflow && !crate::lit::active() {
+        let y = if paper.is_some() { 0.002 } else { 0.0065 };
+        puddle(d, Vector3::new(center.x + 0.23, y, center.z + 0.08),
+            0.33 + spill * 0.15, shade(Color::new(64, 89, 97, 162)));
+    } else if !overflow && spill > 0.01 {
         puddle(d, Vector3::new(center.x, 0.002, center.z), spill, shade(Color::new(79, 87, 82, 180)));
-    }
-    if overflow {
-        puddle(d, Vector3::new(center.x + 0.22, 0.003, center.z + 0.08), 0.35, shade(Color::new(79, 89, 85, 200)));
     }
 
     // 여러 번 접은 신문지. 가장자리에서 아래쪽 종이와 어두운 이음이 비친다.
     d.draw_cube(Vector3::new(center.x + 0.022, 0.004, center.z + 0.014), 0.377, 0.003, 0.302,
         shade(Color::new(122, 113, 94, 255)));
     let paper_center = Vector3::new(center.x + 0.012, PAPER_TOP - 0.0015, center.z);
+    let paper_angle = if paper.is_some() { -5.0 } else { 0.0 };
     if let Some(paper) = paper {
-        d.draw_model_ex(paper, paper_center, Vector3::new(0.0, 1.0, 0.0), -5.0,
+        d.draw_model_ex(paper, paper_center, Vector3::new(0.0, 1.0, 0.0), paper_angle,
             Vector3::new(0.398, 0.003, 0.322), shade(Color::WHITE));
     } else {
         d.draw_cube(paper_center, 0.398, 0.003, 0.322, shade(Color::new(184, 176, 155, 255)));
+    }
+    if overflow {
+        wet_paper(d, paper_center, paper_angle, &shade);
     }
 
     // 바닥 고리 주변의 짧은 접촉 그림자. 종이 밖까지 커지는 판은 쓰지 않는다.
@@ -98,8 +104,51 @@ pub fn draw<D: RaylibDraw3D>(
 
         // 천장등이 비치는 짧은 띠를 수면 위에 둔다. 컵이 차면 하이라이트도 같이 올라온다.
         let reflection = |x: f32, z: f32| Vector3::new(center.x + radius * x, y + 0.0008, center.z + radius * z);
-        let glint = shade(Color::new(197, 204, 191, 115));
-        d.draw_triangle3D(reflection(-0.53, -0.44), reflection(0.45, -0.42), reflection(-0.29, -0.63), glint);
-        d.draw_triangle3D(reflection(-0.29, -0.63), reflection(0.45, -0.42), reflection(0.22, -0.60), glint);
+        let glint = shade(Color::new(218, 224, 212, 165));
+        d.draw_triangle3D(reflection(-0.53, -0.37), reflection(0.45, -0.34), reflection(-0.29, -0.63), glint);
+        d.draw_triangle3D(reflection(-0.29, -0.63), reflection(0.45, -0.34), reflection(0.22, -0.60), glint);
+    }
+}
+
+// 종이 안쪽은 무광으로 어두워진다. 젖은 부분의 두 변을 신문지 모서리와 일치시킨다.
+fn wet_paper<D: RaylibDraw3D>(
+    d: &mut D,
+    paper: Vector3,
+    angle: f32,
+    shade: &impl Fn(Color) -> Color,
+) {
+    let (s, c) = angle.to_radians().sin_cos();
+    let point = |(x, z): (f32, f32)| {
+        Vector3::new(
+            paper.x + 0.01 * (x * c + z * s),
+            PAPER_TOP + 0.0003,
+            paper.z + 0.01 * (z * c - x * s),
+        )
+    };
+    let edge = [
+        (-6., -1.),
+        (-3., 4.),
+        (-1., 6.),
+        (4., 7.),
+        (5., 10.),
+        (11., 12.),
+        (13., 16.1),
+        (19.9, 16.1),
+        (19.9, -4.),
+        (16., -3.),
+        (13., -5.),
+        (8., -4.),
+        (6., -2.),
+        (4., -6.),
+        (-2., -5.),
+    ];
+    let soaked = shade(Color::new(35, 47, 49, 125));
+    for i in 0..edge.len() {
+        d.draw_triangle3D(
+            point((8., 3.)),
+            point(edge[i]),
+            point(edge[(i + 1) % edge.len()]),
+            soaked,
+        );
     }
 }
