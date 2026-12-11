@@ -1,0 +1,64 @@
+{
+  "file": "seoul_night_office_v20_polyhaven_basecolor.html",
+  "bytes": 11072740,
+  "sha256": "6a065e707d498fea6398afa7f9be534d13f540e80e627a4685f97f3a3730ddb0",
+  "source_html_sha256_recorded_in_repo_source_review": "631ce6946ce6a6ddc9b5024ff45809bb22af46b9d0d9c6caba91446bf294f83c",
+  "source_glb_sha256_recorded_in_repo_source_review_and_candidate_metadata": "bb930e41ea7b129c8dd75f5c87fda9ccb35ccccf6d8af9bd0b2f770cdc8b5b25",
+  "embedded_glb": {
+    "bytes": 8290932,
+    "sha256": "2bb370a6cbffb483fd7e43921c704e6de4e6eff99bf9aa00391a7f9c74242cbf",
+    "version": 2,
+    "declared_length": 8290932,
+    "json_chunk_bytes": 44508,
+    "bin_chunk_bytes": 8246396,
+    "mesh_count": 37,
+    "node_count": 40,
+    "material_count": 30,
+    "image_count": 10,
+    "texture_count": 10,
+    "punctual_light_count": 3
+  },
+  "texture_sha256_verified": {
+    "Poly Haven CC0 worn_plaster_wall_diff_1k.jpg": "f769bee35504ff713e89e89d2b64c1eb3c373dd184973ac8706310f19fd63efe",
+    "Poly Haven CC0 concrete_floor_worn_001_diff_1k.jpg": "6e40c0fc908f4d66431836f5abe203f3a4eb064e88824378a91a46a26e2f464c",
+    "Poly Haven CC0 wood_plank_wall_diff_1k.jpg": "680a9959d3f805254e00b3ce9adaffb7b01dccbe84f3e89379bb5f91a116ada5"
+  },
+  "material_texture_map_verified": {
+    "wall": "Poly Haven CC0 worn_plaster_wall_diff_1k.jpg",
+    "wall_shadow": "Poly Haven CC0 worn_plaster_wall_diff_1k.jpg",
+    "tileA": "Poly Haven CC0 concrete_floor_worn_001_diff_1k.jpg",
+    "tileB": "Poly Haven CC0 concrete_floor_worn_001_diff_1k.jpg",
+    "wood": "Poly Haven CC0 wood_plank_wall_diff_1k.jpg",
+    "wood_dark": "Poly Haven CC0 wood_plank_wall_diff_1k.jpg",
+    "desk": "Poly Haven CC0 wood_plank_wall_diff_1k.jpg"
+  },
+  "uv_primitive_counts": {
+    "wall": 1,
+    "wall_shadow": 1,
+    "tileA": 1,
+    "tileB": 1,
+    "wood": 1,
+    "wood_dark": 2,
+    "desk": 1
+  },
+  "static_checks": [
+    "GLB v2 magic and total length",
+    "JSON/BIN chunk order, bounds, and 4-byte alignment",
+    "bufferView bounds within BIN",
+    "accessor bufferView references",
+    "embedded JPEG signatures and SHA-256",
+    "seven UV material bindings",
+    "target primitives contain TEXCOORD_0",
+    "inline WebGL2, GLB, texture, and input code",
+    "no external src/href or fetch"
+  ],
+  "not_tested": [
+    "browser execution",
+    "GLSL compile",
+    "visual material and lighting review",
+    "WASD/mouse movement",
+    "collision and snagging",
+    "FPS/GPU performance"
+  ],
+  "source_preservation": "New V20 file; V19 source file remains unchanged. V19 source is on ai/pally-assets-8, not main; its GitHub Pages path returned 404."
+}
