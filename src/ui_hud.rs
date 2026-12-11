@@ -29,6 +29,8 @@ const SHADOW: u32 = 180; // 그림자 알파. spec 0절
 // 화면 상태. GameState.hud에 둔다.
 pub struct HudState {
     pub obj_key: Option<&'static str>, // 지금 목표 문구 키
+    pub job: usize,
+    pub remaining: usize,
     pub obj_t: f32,                    // 목표가 바뀐 뒤 흐른 시간(초)
     pub phone_was: bool,               // 지난 프레임의 폰 열림 상태(Tab 감지)
     pub prompt: Option<&'static str>,  // 마지막으로 보인 상호작용 문구 키(사라지는 동안에도 남는다)
@@ -38,7 +40,7 @@ pub struct HudState {
 
 impl Default for HudState {
     fn default() -> Self {
-        HudState { obj_key: None, obj_t: HIDDEN, phone_was: false, prompt: None, prompt_a: 0.0, wipe_t: 0.0 }
+        HudState { job: 0, remaining: 0, obj_key: None, obj_t: HIDDEN, phone_was: false, prompt: None, prompt_a: 0.0, wipe_t: 0.0 }
     }
 }
 
@@ -162,14 +164,31 @@ pub fn subtitle_line(d: &mut RaylibDrawHandle<'_>, font: &UiFont, s: &str, sw: i
     shade(d, font, &line, x, y, px, t.bone, alpha, true);
 }
 
-// 목표 문구 키. 집 안에서만 보인다. 순서는 objective::hint와 같다.
-fn objective_key(s: &GameState) -> Option<&'static str> {
-    if s.map_id != MapId::House {
+// 현관이 닫혀도 실내에 있으면 청소 안내를 유지한다. 복도에서는 다음 호수를 알려 준다.
+fn task(s: &GameState) -> Option<(&'static str, usize, usize)> {
+    if s.map_id != MapId::House || crate::progress::loop_pending(&s.progress) {
         return None;
     }
-    let h = objective::current_house(&s.progress.verified);
-    let open = h < 4 && objective::hall_door_open(&s.map, h);
-    Some(objective::hint(&s.progress, open))
+    let house = objective::current_house(&s.progress.verified) + 1;
+    if crate::map::house_at_pos(s.player.x, s.player.z) != Some(house) {
+        let key = if house == 1 && !s.progress.visited[0] {
+            "job.first"
+        } else if house == 5 && s.progress.loops > 0 && !s.phone.shots.is_empty() {
+            "job.return"
+        } else { "job.enter" };
+        return Some((key, house, 0));
+    }
+    let left = |cells: &[(usize,usize)], kind| cells.iter()
+        .filter(|&&(x,y)| crate::map::house_at(x,y) == Some(house) && s.map.cells[y][x] == kind)
+        .count();
+    let (key, count) = match objective::next_step(&s.progress.verified, &s.progress.checks, true) {
+        objective::Step::Trash => ("job.trash", left(&s.home.trash, 't')),
+        objective::Step::Floor => ("job.stain", left(&s.home.stains, 's')),
+        objective::Step::Window => ("job.window", 0),
+        objective::Step::Photo => ("job.camera", 0),
+        _ => return None,
+    };
+    Some((key, house, count))
 }
 
 // 플레이어가 대상을 향하고 있는가(정면 약 53도 안). 머리카락처럼 거리로 고르는 대상에 쓴다.
@@ -193,8 +212,12 @@ pub fn prompt_key(s: &GameState) -> Option<&'static str> {
             "hud.interact.open"
         });
     }
-    if interact::pending_glass(s) {
+    if interact::pending_glass(s) || interact::pickup_first(s) {
         return render::prop_hint(s);
+    }
+    if s.map_id == MapId::House && s.player.pitch < -0.18 &&
+        matches!(props::target(&s.map, &s.player), Some((_, _, 's'))) {
+        return Some("job.hold");
     }
     if inspect::aimed(&s.inspect_targets, s.progress.day as u32, s.progress.loops, s.player.x / CELL, s.player.z / CELL, s.player.yaw).is_some() {
         return Some("hud.inspect.read");
@@ -214,16 +237,18 @@ pub fn prompt_key(s: &GameState) -> Option<&'static str> {
 // 매 프레임 상태를 갱신한다(그리기 전). 목표 바뀜, Tab 열기, 안내 전환, 닦기 막대.
 pub fn tick(s: &mut GameState, dt: f32) {
     let reduce = s.cin.reduce_motion;
-    let obj = objective_key(s);
+    let (obj, job, remaining) = task(s).map_or((None, 0, 0), |(key, n, count)| (Some(key), n, count));
     let phone_open = s.phone.open;
     let pk = prompt_key(s);
     let wiping = s.wipe_hold > 0.0;
     let h = &mut s.hud;
-    if obj != h.obj_key {
+    if obj != h.obj_key || remaining != h.remaining || job != h.job {
+        h.job = job;
+        h.remaining = remaining;
         h.obj_key = obj;
         h.obj_t = 0.0;
     }
-    if phone_open && !h.phone_was {
+    if phone_open != h.phone_was || s.seq.as_ref().is_some_and(crate::sequence::input_locked) {
         h.obj_t = 0.0; // Tab을 열면 목표를 다시 보여 준다
     }
     h.phone_was = phone_open;
@@ -246,9 +271,10 @@ pub fn draw(d: &mut RaylibDrawHandle<'_>, s: &GameState, texts: &Texts, font: &U
     let reduce = s.cin.reduce_motion;
 
     // 목표 줄(좌상단, 모노, 뼈색)
-    if !crate::phone::camera_open(s) && let Some(key) = h.obj_key {
+    if !s.phone.open && let Some(key) = h.obj_key {
         let a = fade_alpha(h.obj_t, OBJ_HOLD, reduce);
-        let text = fit_mono(&objective::keyed(&s.keys, &i18n::t(texts, key)), lay.avail, lay.fs);
+        let goal = i18n::t(texts, key).replace("{n}", &h.job.to_string()).replace("{left}", &h.remaining.to_string());
+        let text = fit_mono(&objective::keyed(&s.keys, &goal), lay.avail, lay.fs);
         shade(d, font, &text, lay.left, lay.obj_y, lay.fs, t.bone, alpha_u8(a), false);
     }
 
@@ -260,7 +286,7 @@ pub fn draw(d: &mut RaylibDrawHandle<'_>, s: &GameState, texts: &Texts, font: &U
     }
 
     // 행동 문구(하단 중앙 위)
-    if let Some(k) = s.toast.current() {
+    if !s.phone.open && let Some(k) = s.toast.current() {
         let text = i18n::t(texts, k);
         let x = (sw - text::width_mono(font, &text, lay.fs)) / 2;
         shade(d, font, &text, x, lay.toast_y, lay.fs, t.bone, 255, false);
@@ -284,7 +310,7 @@ pub fn draw(d: &mut RaylibDrawHandle<'_>, s: &GameState, texts: &Texts, font: &U
     }
 
     // 닦기 진행 막대(우하단). 닦는 동안과 멈춘 뒤 1.5초만 보인다.
-    if h.wipe_t > 0.0 {
+    if h.wipe_t > 0.0 && s.wipe_hold > 0. {
         let (bx, by, bw, bh) = lay.bar;
         let fill = (s.wipe_hold / props::WIPE_SECS).clamp(0.0, 1.0);
         d.draw_rectangle(bx, by, bw, bh, ui_theme::dim(102));

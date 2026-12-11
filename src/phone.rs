@@ -50,6 +50,7 @@ pub struct Phone {
     pub battery: f32, // 1.0 ~ 0.0
     pub status: Feed,
     pub shots: Vec<Shot>,
+    pub roll: crate::film::Roll,
     pub app: Option<App>, // None이면 앱 목록
     pub scroll: f32,      // 앱 안 스크롤 위치(픽셀)
     pub chat: Chat,       // 윤서 채팅의 답 기록(세이브에는 아직 안 들어간다)
@@ -64,6 +65,7 @@ impl Phone {
             battery: 1.0,
             status: Feed::new(),
             shots: Vec::new(),
+            roll: Default::default(),
             app: None,
             scroll: 0.0,
             chat: Chat::default(),
@@ -82,6 +84,9 @@ pub fn frame_origin(sw: i32, sh: i32) -> (i32, i32) {
 // 목록을 접을 때도 하단 버튼의 그리기와 클릭 판정은 이 위치를 공유한다.
 pub fn panel_rect(sw: i32, sh: i32, app: Option<App>) -> (i32, i32, i32, i32) {
     let (x, y) = frame_origin(sw, sh);
+    if app == Some(App::Album) {
+        return ((x.max(8)).min(sw - PHONE_W - 8), y.max(4), PHONE_W, PHONE_H.min(sh - 8));
+    }
     if app == Some(App::Camera) && (x < sw / 2 + 112 || y < 0) {
         (sw - PHONE_W - 8, sh - 104, PHONE_W, 96)
     } else {
@@ -144,7 +149,9 @@ pub fn input(s: &mut GameState, rl: &RaylibHandle) {
     }
     // 휠: 앱 안에서만 스크롤한다
     let wheel = rl.get_mouse_wheel_move();
-    if s.phone.app.is_some() && wheel != 0.0 {
+    if s.phone.app == Some(App::Album) {
+        crate::album::input(s, rl, wheel);
+    } else if s.phone.app.is_some() && wheel != 0.0 {
         let limit = if camera_open(s) {
             s.phone.shots.len().saturating_sub(SHOT_ROWS) as f32 * SHOT_ROW_H as f32
         } else { SCROLL_MAX };
@@ -246,6 +253,7 @@ pub fn close_app(s: &mut GameState) {
 }
 
 fn switch_app(phone: &mut Phone, cin: &mut cinema::Cinema, app: Option<App>) {
+    phone.roll.reset_view();
     phone.app = app;
     phone.scroll = 0.0;
     // 일반 앱을 볼 때 숙인 시선을 촬영할 때는 원래 조준 각도로 되돌린다.
@@ -302,13 +310,20 @@ pub fn take_shot(s: &mut GameState) {
     };
     // v10: 세트피스 B8 동안 폰 시계가 3분 거꾸로 간다(setpiece::clock_shown)
     let clock = crate::setpiece::clock_text(crate::setpiece::clock_shown(s.clock_min, s.setpiece_live.active == Some(7)));
+    if s.phone.shots.len() == crate::film::HISTORY {
+        s.phone.shots.remove(0);
+        s.phone.roll.evict_oldest();
+        s.scare.shots_seen = s.scare.shots_seen.saturating_sub(1);
+    }
     s.phone.shots.push(Shot { house, clock });
     cinema::on_shutter(&mut s.cin, s.clock_s); // v9: 셔터 손 흔들림과 플래시
     if let Some(a) = s.audio.as_mut() {
         a.play_shutter(); // 셔터 소리
     }
     s.phone.scroll = 0.0;
-    let result = match shot_check(s, house) {
+    let check = shot_check(s, house);
+    s.phone.roll.pending = Some(check.is_ok());
+    let result = match check {
         Err(err) => {
             if matches!(err, ShotError::Framing(_)) {
                 steam::unlock("ACH_EMPTY_SHOT");

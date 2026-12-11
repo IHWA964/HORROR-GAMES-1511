@@ -37,6 +37,7 @@ pub enum Kind {
     Stove,
     Curtain,
     Tv,
+    Landscape,
     Mirror,
     Bath,
     Bed,
@@ -195,6 +196,7 @@ fn kind_of(s: &str) -> Option<Kind> {
         "stove" => Kind::Stove,
         "curtain" => Kind::Curtain,
         "tv" => Kind::Tv,
+        "landscape" => Kind::Landscape,
         "mirror" => Kind::Mirror,
         "bath" => Kind::Bath,
         "bed" => Kind::Bed,
@@ -277,7 +279,7 @@ fn line<D: RaylibDraw3D>(d3: &mut D, b: &mut usize, a: Vector3, e: Vector3, c: C
 }
 
 // 장식 한 개를 그린다. c는 이미 밝기가 곱해진 색, f는 밝기 배수.
-fn draw_item<D: RaylibDraw3D>(d3: &mut D, b: &mut usize, it: &Item, c: Color, f: f32, upholstery: Option<&Model>) {
+fn draw_item<D: RaylibDraw3D>(d3: &mut D, b: &mut usize, it: &Item, c: Color, f: f32, upholstery: Option<&Model>, fine: bool) {
     let (x, z) = (it.x * CELL, it.y * CELL);
     let (w, dz) = (it.w * CELL, it.d * CELL);
     let (y0, h) = (it.yb, it.ht);
@@ -292,9 +294,14 @@ fn draw_item<D: RaylibDraw3D>(d3: &mut D, b: &mut usize, it: &Item, c: Color, f:
         | Kind::Lamp
         | Kind::Mirror
         | Kind::Blanket
-        | Kind::Pillow
         | Kind::Shoebox
         | Kind::Faucet => cube(d3, b, x, mid, z, w, h, dz, c),
+        Kind::Landscape => crate::decor_props::landscape(d3, b, it, |col| shade(col, f)),
+        Kind::Calendar => crate::decor_props::calendar(d3, b, it, fine, |col| shade(col, f)),
+        Kind::Pillow => {
+            *b = b.saturating_sub(if fine { 54 } else { 12 });
+            crate::bedding::cushion(d3, Vector3::new(x, y0, z), Vector3::new(w, h, dz), c, fine);
+        }
         Kind::Doorframe => {
             // 문틀: 양쪽 기둥과 위쪽 가로대. 벽이 x 방향이면 기둥은 x 양옆, 벽이 z 방향이면 z 양옆에 선다.
             if thin_x {
@@ -347,19 +354,16 @@ fn draw_item<D: RaylibDraw3D>(d3: &mut D, b: &mut usize, it: &Item, c: Color, f:
                     d3.draw_cube(pos, sx, high, sz, col);
                 }
             };
-            let cushion = shade(it.col, (f * 1.14).min(1.0));
-            piece(0.0, 0.0, 0.20 * h, width * 0.95, depth * 0.94, h * 0.27, c);
-            piece(0.0, -depth * 0.38, 0.62 * h, width * 0.96, depth * 0.23, h * 0.76, c);
+            piece(0.0, -0.018, 0.20 * h, width * 0.93, depth * 0.79, h * 0.27, c);
             for side in [-1.0, 1.0] {
-                piece(side * width * 0.20, depth * 0.075, h * 0.39,
-                    width * 0.39, depth * 0.73, h * 0.16, cushion);
-                piece(side * width * 0.445, depth * 0.04, h * 0.51,
-                    width * 0.105, depth * 0.87, h * 0.36, c);
                 for front_back in [-1.0, 1.0] {
                     piece(side * width * 0.39, front_back * depth * 0.32, h * 0.04,
                         0.065, 0.065, h * 0.08, dark);
                 }
             }
+            // 큐브 1개와 같은 삼각형 12개마다 예산 1을 쓴다.
+            *b = b.saturating_sub(if fine { 288 } else { 72 });
+            crate::bedding::sofa(d3, Vector3::new(x, y0, z), Vector3::new(w, h, dz), c, fine);
         }
         Kind::Table => {
             // 낮은 탁자: 상판과 다리 네 개
@@ -434,7 +438,7 @@ fn draw_item<D: RaylibDraw3D>(d3: &mut D, b: &mut usize, it: &Item, c: Color, f:
             cube(d3, b, x, mid, z, w, h, dz, c);
             cube(d3, b, x, y0 + h + 0.03, z, w * 0.5, 0.06, dz * 0.5, dark);
         }
-        Kind::Toilet | Kind::Basin | Kind::Washer | Kind::Rack | Kind::Towel | Kind::Bottle | Kind::Basket | Kind::Trash | Kind::Fridge | Kind::Cabinet | Kind::Powerstrip | Kind::Cable | Kind::Noodle | Kind::Mug | Kind::Newspaper | Kind::Calendar | Kind::Bookshelf | Kind::Remote | Kind::Parcel | Kind::Umbrella | Kind::Plant | Kind::Blind | Kind::Frame | Kind::Wardrobe => crate::decor_props::draw_extra(d3, b, it, c, f),
+        Kind::Toilet | Kind::Basin | Kind::Washer | Kind::Rack | Kind::Towel | Kind::Bottle | Kind::Basket | Kind::Trash | Kind::Fridge | Kind::Cabinet | Kind::Powerstrip | Kind::Cable | Kind::Noodle | Kind::Mug | Kind::Newspaper | Kind::Bookshelf | Kind::Remote | Kind::Parcel | Kind::Umbrella | Kind::Plant | Kind::Blind | Kind::Frame | Kind::Wardrobe => crate::decor_props::draw_extra(d3, b, it, c, f),
         Kind::ExitLight => {
             // 비상구 표시등: 약한 녹색 구 하나
             if *b > 0 {
@@ -501,7 +505,8 @@ pub fn draw<D: RaylibDraw3D>(d3: &mut D, s: &GameState, time: f32, flicker: f32,
         if budget == 0 {
             return;
         }
-        if !near(it.x, it.y) {
+        let dist2 = (it.x - pcx).powi(2) + (it.y - pcy).powi(2);
+        if dist2 > NEAR_CELLS.powi(2) || (matches!(it.kind, Kind::Sofa | Kind::Pillow | Kind::Landscape) && dist2 > (14.0 / CELL).powi(2)) {
             continue;
         }
         if it.solid && !is_furniture_cell(s, it.x, it.y) {
@@ -509,6 +514,6 @@ pub fn draw<D: RaylibDraw3D>(d3: &mut D, s: &GameState, time: f32, flicker: f32,
         }
         let f = factor(it.x, it.y);
         let c = if it.kind == Kind::ExitLight { shade(it.col, 0.85) } else { shade(it.col, f) };
-        draw_item(d3, &mut budget, it, c, f, textures.and_then(|a| a.upholstery.as_ref()));
+        draw_item(d3, &mut budget, it, c, f, textures.and_then(|a| a.upholstery.as_ref()), dist2 < (5.4 / CELL).powi(2));
     }
 }

@@ -29,7 +29,7 @@ const SOFT_COL: Color = Color::new(230, 230, 240, 255);
 type Lines = Vec<(String, Color)>;
 
 // 폰 그리기 진입점. 폰이 닫혀 있으면 아무것도 그리지 않는다.
-pub fn draw(d: &mut RaylibDrawHandle<'_>, s: &GameState, texts: &Texts, font: &UiFont, scene: &RenderTexture2D) {
+pub fn draw(d: &mut RaylibDrawHandle<'_>, thread: &RaylibThread, s: &GameState, texts: &Texts, font: &UiFont, fx: &crate::postfx::PostFx) {
     if !s.phone.open {
         return;
     }
@@ -43,9 +43,11 @@ pub fn draw(d: &mut RaylibDrawHandle<'_>, s: &GameState, texts: &Texts, font: &U
         None => draw_list(d, s, texts, font, x0, y0),
         Some(app) => {
             draw_back(d, texts, font, x0, y0, h);
-            if app == App::Camera {
+            if app == App::Album {
+                crate::album::draw(d, thread, s, texts, font, x0, y0, h);
+            } else if app == App::Camera {
                 if h == PHONE_H {
-                    draw_camera(d, s, texts, font, x0, y0, scene);
+                    draw_camera(d, thread, s, texts, font, x0, y0, fx);
                 }
                 draw_shutter(d, texts, font, x0, y0 + h - 44);
             } else {
@@ -55,14 +57,14 @@ pub fn draw(d: &mut RaylibDrawHandle<'_>, s: &GameState, texts: &Texts, font: &U
     }
     // 상태 문구(셔터 문구 등). 목록에서도 보인다.
     let hint = || phone::camera_open(s).then(|| phone::aim_hint(s));
-    if let Some(k) = s.phone.status.current().or_else(hint) {
+    if s.phone.app != Some(App::Album) && let Some(k) = s.phone.status.current().or_else(hint) {
         let msg = i18n::t(texts, k);
         for (i, line) in phone_wrap::wrap(font, &msg, BODY, w - PAD * 2).iter().enumerate() {
             text::draw(d, font, line, x0 + PAD, y0 + h - 84 + i as i32 * 18, BODY, HEAD_COL);
         }
     }
     // Tab의 켜짐 연출은 유지하되, 카메라로 넘어갈 때 셔터 안내까지 다시 가리지 않는다.
-    let skip_power_on = s.cin.reduce_motion || phone::camera_open(s);
+    let skip_power_on = s.cin.reduce_motion || phone::camera_open(s) || s.phone.app == Some(App::Album);
     phone_skin::draw_overlays(d, x0, y0, w, h, s.phone.battery, s.clock_s - s.phone.app_s, skip_power_on, s.access.reduce_flicker, s.clock_s);
 }
 
@@ -128,7 +130,7 @@ fn draw_app(d: &mut RaylibDrawHandle<'_>, s: &GameState, app: App, texts: &Texts
         App::Review => review_lines(texts, day, loops, font, wrap_w, &mut lines),
         App::Notice => notice_lines(texts, day, loops, font, wrap_w, &mut lines),
         App::Chat => chat_lines(s, texts, day, loops, font, wrap_w, &mut lines),
-        App::Album => album_lines(s, texts, day, font, wrap_w, &mut lines),
+        App::Album => return,
         App::Checklist => checklist_lines(s, texts, font, wrap_w, &mut lines),
         App::Log => log_lines(s, texts, &mut lines),
         App::Camera => return, // 라이브 프리뷰는 별도로 그린다.
@@ -190,7 +192,7 @@ fn push_day(out: &mut Lines, texts: &Texts, day: usize) {
 // 루프 조건 메시지는 맨 아래에 붙는다. 루프 3회 이후 발신은 관리실이다.
 fn client_lines(texts: &Texts, day: usize, loops: u32, font: &UiFont, w: i32, out: &mut Lines) {
     push_head(out, texts, "app.client.title");
-    for d in 1..=day {
+    for d in (1..=day).rev() {
         push_day(out, texts, d);
         for key in phone_rules::day_keys(phone_rules::CLIENT_RULES, d) {
             out.push((format!("{}:", i18n::t(texts, "msg.sender.client")), SENDER_COL));
@@ -252,25 +254,6 @@ fn chat_lines(s: &GameState, texts: &Texts, day: usize, loops: u32, font: &UiFon
     }
 }
 
-// 사진첩: 찍은 사진(집 번호와 시각), 같은 집 사진의 자동 메모
-fn album_lines(s: &GameState, texts: &Texts, day: usize, font: &UiFont, w: i32, out: &mut Lines) {
-    push_head(out, texts, "app.album.title");
-    if s.phone.shots.is_empty() {
-        push_text(out, font, texts, "app.album.empty", w, Color::WHITE);
-        return;
-    }
-    let houses: Vec<usize> = s.phone.shots.iter().map(|sh| sh.house).collect();
-    push_text(out, font, texts, "app.album.hint", w, Color::WHITE);
-    for sh in s.phone.shots.iter().rev() {
-        out.push((format!("#{}  {}", sh.house, sh.clock), Color::WHITE));
-    }
-    out.push((String::new(), Color::WHITE));
-    for key in phone_rules::album_note_keys(&houses, day) {
-        push_text(out, font, texts, key, w, SOFT_COL);
-    }
-    push_text(out, font, texts, "app.album.compare", w, DIM_COL);
-}
-
 // 근무 기록 앱: 루프, 닦은 얼룩, 주운 머리카락, 남은 집(phone_log::rows)
 fn log_lines(s: &GameState, texts: &Texts, out: &mut Lines) {
     push_head(out, texts, "log.title");
@@ -283,8 +266,8 @@ fn log_lines(s: &GameState, texts: &Texts, out: &mut Lines) {
 }
 
 // 인증샷 앱: 찍은 목록과 안내. 셔터는 마우스 왼쪽 클릭(phone.rs).
-fn draw_camera(d: &mut RaylibDrawHandle<'_>, s: &GameState, texts: &Texts, font: &UiFont,
-               x0: i32, y0: i32, scene: &RenderTexture2D) {
+fn draw_camera(d: &mut RaylibDrawHandle<'_>, thread: &RaylibThread, s: &GameState, texts: &Texts, font: &UiFont,
+               x0: i32, y0: i32, fx: &crate::postfx::PostFx) {
     let x = x0 + PAD;
     let w = PHONE_W - PAD * 2;
     let unit = |n: usize| i18n::t(texts, "phone.camera.unit").replace("{n}", &n.to_string());
@@ -293,19 +276,25 @@ fn draw_camera(d: &mut RaylibDrawHandle<'_>, s: &GameState, texts: &Texts, font:
     if let Some(n) = house {
         text::draw(d, font, &unit(n), x+w-76, y0+45, BODY, HEAD_COL);
     }
-    // 같은 프레임의 중앙부를 확대한다. 추가 3D 패스나 GPU에서 CPU로의 복사가 없다.
-    let (tw, th) = (scene.texture.width as f32, scene.texture.height as f32);
-    let crop = th * 0.29;
-    let src = Rectangle::new((tw-crop)*0.5, th*0.5-crop*0.30, crop, -crop*0.60);
     let dst = Rectangle::new(x as f32, (y0+78) as f32, w as f32, 188.);
-    if s.world.fade == 0. && s.seq.as_ref().is_none_or(|r| crate::sequence::dark_level(r) == 0.) {
-        d.draw_texture_pro(scene, src, dst, Vector2::zero(), 0., Color::new(222,255,222,255));
+    let frozen = s.clock_s < s.phone.roll.until &&
+        crate::album::print(d, thread, s, s.phone.shots.len().saturating_sub(1), dst, false);
+    if !frozen && let Some(view) = fx.finder {
+        d.draw_texture_pro(&fx.target, view.preview(fx.th), dst, Vector2::zero(), 0., Color::new(222,255,222,255));
     }
+    let help = if s.phone.shots.is_empty() { "film.aim" } else { "film.open" };
+    if !s.phone.shots.is_empty() && !frozen {
+        let aim = i18n::t(texts, "film.aim");
+        text::draw(d, font, &aim, x+w-crate::text::width_mono(font,&aim,14), y0+350, 14, HEAD_COL);
+    }
+    let label = i18n::t(texts,help);
+    text::draw(d,font,&label,x+w-crate::text::width_mono(font,&label,14),y0+388,14,HEAD_COL);
     d.draw_rectangle_lines(x, y0+78, w, 188, phone_skin::INK_DIM);
     if let Some(n) = house {
         for i in [checklist::TRASH, checklist::FLOOR, checklist::WINDOW] {
             let y = y0 + 286 + 24*i as i32;
-            let done = s.progress.checks[n-1][i];
+            // 날짜 변경으로 다시 생긴 얼룩은 방금 완료한 인증 결과에서 제외한다.
+            let done = s.progress.verified[n-1] || s.progress.checks[n-1][i];
             d.draw_rectangle_lines(x, y+2, 12, 12, phone_skin::INK);
             if done {
                 d.draw_rectangle(x+3,y+5,6,6,phone_skin::INK);

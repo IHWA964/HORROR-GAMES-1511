@@ -1,0 +1,15 @@
+# 1~5호 조명과 사물 비교. 테스트 촬영용 고정 시점.
+opening|title|house|2.5|1.5|0|0|1|0|4|
+door1|play|house|4.5|8.6|0|-9|1|0|18|
+door4|play|house|28.5|8.6|0|-9|4|0|18|
+door5|play|house|36.5|8.6|0|-9|5|0|18|
+living1|play|house|4.5|3.6|0|-24|1|0|18|
+bed1|play|house|7.5|4.65|180|-20|1|0|18|
+bed4|play|house|31.5|4.15|180|-20|4|0|18|
+stain1|play|house|4.5|5.1|0|-52|1|0|18|
+trash1|play|house|5.5|2.17|0|-47|1|0|18|
+home1|play|house|4.5|3.1|0|-50|1|0|18|
+home2|play|house|12.5|3.1|0|-50|2|0|18|
+home3|play|house|20.5|3.1|0|-50|3|0|18|
+home4|play|house|28.5|3.1|0|-50|4|0|18|
+home5|play|house|36.5|3.1|0|-50|5|0|18|

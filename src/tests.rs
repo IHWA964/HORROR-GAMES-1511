@@ -2344,3 +2344,55 @@ fn shot_hint_tracks_failed_and_successful_retries() {
     assert!(s.progress.verified[0]);
     assert_eq!(s.phone.shots.len(), 3);
 }
+
+#[test]
+fn legacy_oversize_history_keeps_newest_64_and_accepts_missing_prints() {
+    let mut s = sample_state();
+    let old_history = (0..70).map(|n| format!("1|{:02}:00", n % 24)).collect::<Vec<_>>().join(";");
+    let text = save::to_text(&s).replace("shots=2|09:15", &format!("shots={old_history}"))
+        .replace("prints=\n", "");
+    let old = save::parse(&text).unwrap();
+    assert_eq!(old.shots.len(), 64);
+    assert_eq!(old.shots[0].1, "06:00");
+    assert_eq!(old.shots[63].1, "21:00");
+    save::apply(&mut s, &old).unwrap();
+    assert!(s.phone.roll.serialize().is_empty());
+    s.player = Player::new(9., 6.);
+    for _ in 0..80 { phone::take_shot(&mut s); }
+    assert_eq!(s.phone.shots.len(), 64);
+    assert_eq!(save::parse(&save::to_text(&s)).unwrap().shots.len(), 64);
+}
+
+#[test]
+fn closed_fifth_door_does_not_reset_the_active_house_objective() {
+    let mut s = test_state();
+    s.progress.verified[..4].fill(true);
+    s.player = Player::new(73., 17.);
+    crate::ui_hud::tick(&mut s, 0.1);
+    assert_eq!(s.hud.obj_key, Some("job.enter"));
+    assert_eq!(s.hud.job, 5);
+    s.player = Player::new(73., 13.);
+    crate::ui_hud::tick(&mut s, 0.1);
+    assert_eq!((s.hud.obj_key, s.hud.remaining), (Some("job.trash"), 3));
+    s.map.cells[5][37] = '.';
+    crate::ui_hud::tick(&mut s, 0.1);
+    assert_eq!(s.hud.remaining, 2);
+    s.progress.checks[4][checklist::TRASH] = true;
+    crate::ui_hud::tick(&mut s, 0.1);
+    assert_eq!((s.hud.obj_key, s.hud.remaining), (Some("job.stain"), 2));
+}
+
+#[test]
+fn looking_down_prioritises_trash_and_wiping_over_notes() {
+    let mut s = test_state();
+    s.inspect_targets = crate::wire_world::inspect_for(s.map_id);
+    s.player = Player::new(11., 4.4);
+    s.player.pitch = -0.8;
+    assert_eq!(crate::ui_hud::prompt_key(&s), Some("hud.interact.pick"));
+    assert!(crate::interact::on_interact(&mut s));
+    assert_eq!(s.map.cells[1][5], '.');
+    assert!(s.inspect_win.open_key.is_none());
+    s.player = Player::new(9., 10.3);
+    s.player.pitch = -0.8;
+    assert_eq!(crate::ui_hud::prompt_key(&s), Some("job.hold"));
+}

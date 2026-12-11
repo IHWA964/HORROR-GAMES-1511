@@ -308,6 +308,14 @@ fn make_state(cfg: &Config, shot: &Shot) -> Result<GameState, String> {
     let mut s = game::new_state(hm, cfg);
     s.day_data = Some(hd);
     s.progress.day = shot.day;
+    // 날짜만 넘겼을 때도 이전 집 안내와 1호 의뢰가 고정 화면에 남지 않게 한다.
+    if shot.day > 1 {
+        let previous = (shot.day as usize - 1).min(4);
+        s.progress.verified[..previous].fill(true);
+        s.progress.visited[..previous].fill(true);
+        s.progress.paid = previous == 4;
+        s.client_msgs = crate::messages::Feed::new();
+    }
     s.progress.loops = shot.loops;
     if shot.map.as_str() != "house" {
         let id = MapId::from_key(shot.map.as_str()).ok_or_else(|| format!("맵 없음: {}", shot.map))?;
@@ -386,7 +394,7 @@ fn capture(
             None => d.clear_background(Color::BLACK),
         }
         match shot.screen {
-            ScreenKind::Title => ux_title::draw(&mut d, SHOT_W, SHOT_H, texts, font, 0, false, time, 1.0),
+            ScreenKind::Title => ux_title::draw_intro(&mut d, fx.title.as_mut(), SHOT_W, SHOT_H, texts, font, 0, false, frames as f32 * DT, 2., cfg.reduce_motion, cfg.reduce_flicker),
             ScreenKind::Settings => settings_menu::draw(&mut d, SHOT_W, SHOT_H, cfg, 0, texts, font),
             ScreenKind::Pause => ux_pause::draw(&mut d, SHOT_W, SHOT_H, texts, font, 0),
             ScreenKind::Play => {}

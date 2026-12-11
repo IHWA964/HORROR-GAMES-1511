@@ -1,7 +1,4 @@
-// 타이틀 화면. 복도 끝 문 쪽으로 천천히 움직이는 복도 장면 위에 제목과 메뉴 여섯 줄을 보여준다.
-// 마우스와 키보드(방향키, Enter, Esc) 모두 된다. 메뉴 고르기는 menu::pick_at을 쓴다.
-// 줄 글자는 칸 가운데에 맞춘다. 줄 높이와 글자 크기는 창 높이에서 정한다(640x360, 1280x720, 1920x1080).
-// 카메라 움직임 줄이기를 켜면 배경이 움직이지 않고, 깜빡임 줄이기를 켜면 등이 깜빡이지 않는다.
+// 타이틀 전용 구도와 공용 일시정지 메뉴의 영역을 분리한다.
 use raylib::prelude::*;
 
 use crate::i18n::{self, Texts};
@@ -56,8 +53,8 @@ pub fn row_rect(sw: i32, sh: i32, i: usize) -> Rectangle {
 
 // 입력 한 번. has_save가 false면 이어하기 줄은 고를 수 없다. 슬롯 줄은 화면에서 고른다.
 pub fn update(rl: &RaylibHandle, sw: i32, sh: i32, cursor: &mut usize, has_save: bool) -> TitleOut {
-    let enabled = [true, has_save, true, true, true, true];
-    let Some(i) = menu::pick_at(rl, cursor, &enabled, &|i: usize| row_rect(sw, sh, i)) else {
+    let enabled = [true, has_save, slots_enabled(has_save), true, true, true];
+    let Some(i) = menu::pick_at(rl, cursor, &enabled, &|i: usize| title_row(sw, sh, i)) else {
         return TitleOut::Stay;
     };
     match i {
@@ -73,7 +70,15 @@ pub fn update(rl: &RaylibHandle, sw: i32, sh: i32, cursor: &mut usize, has_save:
 
 // 줄 한 칸 그리기. 글자는 칸 가운데에 맞춘다(menu::draw_row는 칸 아래로 내려 그려서 쓰지 않는다).
 // 설정, 슬롯, 키 설정, 일시정지 화면이 함께 쓴다.
-pub fn draw_row(d: &mut RaylibDrawHandle<'_>, r: Rectangle, label: &str, selected: bool, enabled: bool, font: &UiFont, fs: i32) {
+pub fn draw_row(
+    d: &mut RaylibDrawHandle<'_>,
+    r: Rectangle,
+    label: &str,
+    selected: bool,
+    enabled: bool,
+    font: &UiFont,
+    fs: i32,
+) {
     // [v14] 글자 블록(표식과 글자)을 칸 가운데에 둔다. 블록 폭은 실제 글꼴로 잰다.
     let lw = ui_theme::serif_width(font, label, fs);
     let block = 8 + fs + lw;
@@ -84,12 +89,33 @@ pub fn draw_row(d: &mut RaylibDrawHandle<'_>, r: Rectangle, label: &str, selecte
 
 // 복도 정지 장면 대신 천천히 전진하는 복도. 바닥과 천장의 띠가 소실점으로 모이고,
 // 끝 문의 틈 빛이 숨 쉬듯 바뀐다. 검은 직사각형 대신 깊이와 빛으로 장면을 만든다.
-fn draw_backdrop(d: &mut RaylibDrawHandle<'_>, sw: i32, sh: i32, t: f32, reduce_motion: bool, reduce_flicker: bool) {
+fn draw_backdrop(
+    d: &mut RaylibDrawHandle<'_>,
+    sw: i32,
+    sh: i32,
+    t: f32,
+    reduce_motion: bool,
+    reduce_flicker: bool,
+) {
     let t = if reduce_motion { 0.0 } else { t };
     d.clear_background(Color::BLACK);
     let horizon = sh * 52 / 100;
-    d.draw_rectangle_gradient_v(0, 0, sw, horizon, Color::new(20, 19, 18, 255), Color::new(44, 40, 35, 255));
-    d.draw_rectangle_gradient_v(0, horizon, sw, sh - horizon, Color::new(56, 50, 43, 255), Color::new(16, 15, 14, 255));
+    d.draw_rectangle_gradient_v(
+        0,
+        0,
+        sw,
+        horizon,
+        Color::new(20, 19, 18, 255),
+        Color::new(44, 40, 35, 255),
+    );
+    d.draw_rectangle_gradient_v(
+        0,
+        horizon,
+        sw,
+        sh - horizon,
+        Color::new(56, 50, 43, 255),
+        Color::new(16, 15, 14, 255),
+    );
     // 바닥과 천장의 띠: 가까울수록 넓고 밝고, 소실점 쪽으로 천천히 밀려온다.
     let phase = (t * 0.06).fract();
     for k in 0..9 {
@@ -116,7 +142,11 @@ fn draw_backdrop(d: &mut RaylibDrawHandle<'_>, sw: i32, sh: i32, t: f32, reduce_
     let door_x = (sw - dw) / 2 + sway;
     let door_y = horizon - dh;
     d.draw_rectangle(door_x, door_y, dw, dh, Color::new(18, 16, 15, 255));
-    let breath = if reduce_flicker { 0.5 } else { 0.5 + 0.5 * (t * 0.9).sin() };
+    let breath = if reduce_flicker {
+        0.5
+    } else {
+        0.5 + 0.5 * (t * 0.9).sin()
+    };
     let gl = (26.0 + 36.0 * breath) as u8;
     d.draw_rectangle(door_x + dw - 3, door_y, 3, dh, Color::new(120, 104, 74, gl));
     d.draw_rectangle(door_x, horizon - 2, dw, 2, Color::new(90, 78, 56, gl / 2));
@@ -124,52 +154,56 @@ fn draw_backdrop(d: &mut RaylibDrawHandle<'_>, sw: i32, sh: i32, t: f32, reduce_
     for k in 0..3 {
         let w = sw / (5 + 4 * k);
         let y = (sh as f32 * (0.06 + 0.05 * k as f32)) as i32;
-        let flick = if reduce_flicker || k != 2 { 1.0 } else { 0.55 + 0.45 * (t * 7.0).sin() };
+        let flick = if reduce_flicker || k != 2 {
+            1.0
+        } else {
+            0.55 + 0.45 * (t * 7.0).sin()
+        };
         let a = (16.0 * flick + 8.0) as u8;
         d.draw_rectangle((sw - w) / 2, y, w, 4, Color::new(200, 190, 160, a));
     }
     // 위아래 가장자리를 어둡게 눌러 화면 가장자리를 가린다.
-    d.draw_rectangle_gradient_v(0, 0, sw, sh / 5, Color::new(0, 0, 0, 110), Color::new(0, 0, 0, 0));
-    d.draw_rectangle_gradient_v(0, sh - sh / 4, sw, sh / 4, Color::new(0, 0, 0, 0), Color::new(0, 0, 0, 150));
+    d.draw_rectangle_gradient_v(
+        0,
+        0,
+        sw,
+        sh / 5,
+        Color::new(0, 0, 0, 110),
+        Color::new(0, 0, 0, 0),
+    );
+    d.draw_rectangle_gradient_v(
+        0,
+        sh - sh / 4,
+        sw,
+        sh / 4,
+        Color::new(0, 0, 0, 0),
+        Color::new(0, 0, 0, 150),
+    );
 }
 
-// 제목과 줄을 그린다. 연출 시각은 메뉴에서도 흐른다(main의 ui_time).
-pub fn draw(
-    d: &mut RaylibDrawHandle<'_>,
-    sw: i32,
-    sh: i32,
-    texts: &Texts,
-    font: &UiFont,
-    cursor: usize,
-    has_save: bool,
-    time: f32,
-    fade_in: f32,
-) {
-    draw_with(d, sw, sh, texts, font, cursor, has_save, time, fade_in, false, false);
+pub fn load(rl: &mut RaylibHandle, thread: &RaylibThread) -> Option<Shader> {
+    let shader = rl.load_shader(thread, None, Some("assets/shaders/title_cup.fs"));
+    (shader.get_shader_location("uTime") >= 0 && shader.get_shader_location("uResolution") >= 0)
+        .then_some(shader)
 }
 
-// 설정 값을 받는 그리기. main이 쓴다. reduce_motion은 배경 움직임을, reduce_flicker는 등 깜빡임을 멈춘다.
-pub fn draw_with(
-    d: &mut RaylibDrawHandle<'_>,
-    sw: i32,
-    sh: i32,
-    texts: &Texts,
-    font: &UiFont,
-    cursor: usize,
-    has_save: bool,
-    time: f32,
-    fade_in: f32,
-    reduce_motion: bool,
-    reduce_flicker: bool,
-) {
-    draw_intro(d, sw, sh, texts, font, cursor, has_save, time, if fade_in >= 1.0 { f32::MAX } else { 0.0 }, reduce_motion, reduce_flicker);
+fn slots_enabled(has_save: bool) -> bool {
+    has_save || (1..crate::ux_slots::SLOT_COUNT).any(crate::ux_slots::slot_exists)
 }
 
-/// [v14] 타이틀 등장 연출을 포함한 그리기. age는 메뉴에 들어온 뒤 흐른 초다(main이 센다, 아주 크면 다 보인다).
-/// 부제는 위에 작게, 제목 「물 반 컵」은 큰 세리프로 가운데에 놓는다. 제목은 0.8초 페이드인하며 아주 약하게 떤다.
-/// 메뉴 줄은 0.5초 뒤부터 0.15초 간격으로 차례로 나타난다. reduce_motion이 켜지면 떨림 없이 모두 즉시 보인다.
+fn title_row(sw: i32, sh: i32, i: usize) -> Rectangle {
+    let height = (sh as f32 * 0.065).clamp(25., 58.);
+    Rectangle::new(
+        sw as f32 * 0.082,
+        sh as f32 * 0.396 + i as f32 * height,
+        sw as f32 * 0.34,
+        height,
+    )
+}
+
 pub fn draw_intro(
     d: &mut RaylibDrawHandle<'_>,
+    shader: Option<&mut Shader>,
     sw: i32,
     sh: i32,
     texts: &Texts,
@@ -181,54 +215,111 @@ pub fn draw_intro(
     reduce_motion: bool,
     reduce_flicker: bool,
 ) {
-    draw_backdrop(d, sw, sh, time, reduce_motion, reduce_flicker);
-    let fade = if reduce_motion { 1.0 } else { (age / TITLE_FADE_S).clamp(0.0, 1.0) };
-    let jitter = if reduce_motion || fade >= 1.0 { 0 } else { ((age * 37.0).sin() * 1.2 * (1.0 - fade)) as i32 };
-    let a = (255.0 * fade) as u8;
-    let fs = row_font(sh);
-    let kicker = i18n::t(texts, "title.kicker");
-    let name = i18n::t(texts, "title.name");
-    let kicker_size = (fs * 2 / 3).max(12);
-    let kicker_y = sh * 16 / 100;
-    let mut tsize = fs * 2;
-    while ui_theme::serif_width(font, &name, tsize) > sw * 8 / 10 && tsize > 12 {
-        tsize -= 2;
+    if let Some(shader) = shader {
+        let res = shader.get_shader_location("uResolution");
+        let now = shader.get_shader_location("uTime");
+        shader.set_shader_value(res, Vector2::new(sw as f32, sh as f32));
+        shader.set_shader_value(
+            now,
+            if reduce_motion || reduce_flicker {
+                0.
+            } else {
+                time
+            },
+        );
+        let mut layer = d.begin_shader_mode(shader);
+        layer.draw_rectangle(0, 0, sw, sh, Color::WHITE);
+    } else {
+        draw_backdrop(d, sw, sh, time, reduce_motion, reduce_flicker);
     }
-    let title_y = kicker_y + kicker_size + 6;
-    let tag_size = (fs * 4 / 5).max(12);
-    ui_theme::draw_centered(d, font, &kicker, sw, kicker_y, kicker_size, ui_theme::bone(a / 2 + 30));
-    ui_theme::draw_title_dx(d, font, &name, sw, jitter, title_y, tsize, a);
-    let tag = i18n::t(texts, "title.tagline");
-    ui_theme::draw_centered(d, font, &tag, sw, title_y + tsize + 10, tag_size, ui_theme::bone(a / 2 + 60));
-    for i in 0..TITLE_ROWS {
-        let appear = if reduce_motion { 0.0 } else { TITLE_ROW_DELAY_S + i as f32 * TITLE_ROW_STEP_S };
-        if age < appear {
-            continue;
+    let a = if reduce_motion {
+        255
+    } else {
+        (255. * (age / 0.8).clamp(0.0, 1.0)) as u8
+    };
+    let x = (sw as f32 * 0.10) as i32;
+    let title = i18n::t(texts, "title.name");
+    let mut fs = (sh / 8).clamp(32, 134);
+    let y = sh * 15 / 100;
+    let sea = Color::new(143, 191, 182, a);
+    let bone = Color::new(232, 234, 221, a);
+    let face = font.logo.as_ref().or(font.serif.as_ref());
+    if let Some(f) = face {
+        let spacing = if title.is_ascii() {
+            1.0
+        } else {
+            fs as f32 * 0.04
+        };
+        while fs > 14 && f.measure_text(&title, fs as f32, spacing).x > sw as f32 * 0.365 {
+            fs -= 1;
         }
-        let label = i18n::t(texts, TITLE_KEYS[i]);
-        let enabled = (i != T_CONTINUE && i != T_SLOTS) || has_save;
-        draw_row(d, row_rect(sw, sh, i), &label, cursor == i, enabled, font, fs);
+        d.draw_text_ex(
+            f,
+            &title,
+            Vector2::new(x as f32, (y + sh / 16 - fs / 2) as f32),
+            fs as f32,
+            spacing,
+            bone,
+        );
+    } else {
+        crate::text::draw_serif(d, font, &title, x, y, fs, bone);
     }
-    // 아래 안내는 짧은 모노스페이스 한 줄. 그레인은 얇게, 비네트는 가운데를 살리는 세기로.
+    let small = (sh / 43).clamp(11, 24);
+    let tagline = i18n::t(texts, "title.tagline");
+    let mut sub = (sh / 36).clamp(11, 30);
+    while sub > 10 && ui_theme::serif_width(font, &tagline, sub) > sw * 39 / 100 {
+        sub -= 1;
+    }
+    crate::text::draw_serif(d, font, &tagline, x + 1, sh * 30 / 100, sub, sea);
+    let size = (sh / 27).clamp(14, 36);
+    for (i, key) in TITLE_KEYS.iter().enumerate() {
+        let show = if reduce_motion {
+            1.
+        } else {
+            ((age - 0.14 - i as f32 * 0.06) / 0.34).clamp(0., 1.)
+        };
+        let active = match i {
+            T_CONTINUE => has_save,
+            T_SLOTS => slots_enabled(has_save),
+            _ => true,
+        };
+        let r = title_row(sw, sh, i);
+        let y = (r.y + (r.height - size as f32) * 0.5) as i32;
+        let alpha = (show * 255.) as u8;
+        let c = if !active {
+            Color::new(111, 121, 119, alpha)
+        } else if cursor == i {
+            Color::new(240, 242, 226, alpha)
+        } else {
+            Color::new(174, 190, 186, alpha)
+        };
+        if cursor == i && active {
+            d.draw_rectangle(
+                x - sw / 32,
+                y + size / 2,
+                sw / 48,
+                2,
+                Color::new(197, 90, 69, alpha),
+            );
+        }
+        crate::text::draw_serif(d, font, &i18n::t(texts, key), x, y, size, c);
+    }
     let hint = i18n::t(texts, "title.hint");
-    let hs = (fs * 3 / 4).max(14);
-    ui_theme::draw_hint(d, font, &hint, sw, sh, hs);
-    ui_theme::vignette(d, sw, sh, 0.45);
-    ui_theme::grain(d, sw, sh, time, 1.0);
+    crate::text::draw_mono(
+        d,
+        font,
+        &hint,
+        x,
+        sh * 90 / 100,
+        small,
+        Color::new(139, 155, 150, a),
+    );
 }
 
-/// [v14] 제목 블록(부제, 제목, 부제 아래 줄)이 끝나는 세로 위치. 메뉴 첫 줄이 그 아래에 있어야 한다.
-pub fn title_block_bottom(sh: i32) -> i32 {
-    let fs = row_font(sh);
-    let kicker = (fs * 2 / 3).max(12);
-    let tsize = fs * 2;
-    let tag = (fs * 4 / 5).max(12);
-    sh * 16 / 100 + kicker + 6 + tsize + 10 + tag
+#[cfg(test)]
+fn title_block_bottom(sh: i32) -> i32 {
+    sh * 30 / 100 + (sh / 36).clamp(11, 30)
 }
-
-const TITLE_FADE_S: f32 = 0.8;
-const TITLE_ROW_DELAY_S: f32 = 0.5;
-const TITLE_ROW_STEP_S: f32 = 0.15;
 
 #[cfg(test)]
 mod layout_tests {
@@ -239,12 +330,21 @@ mod layout_tests {
     fn title_rows_fit_window_at_all_sizes() {
         for (sw, sh) in [(640, 360), (1280, 720), (1920, 1080)] {
             for i in 0..TITLE_ROWS {
-                let r = row_rect(sw, sh, i);
-                assert!(r.x >= 0.0 && r.x + r.width <= sw as f32, "x out of window {sw}x{sh} row {i}");
-                assert!(r.y >= 0.0 && r.y + r.height <= sh as f32, "y out of window {sw}x{sh} row {i}");
+                let r = title_row(sw, sh, i);
+                assert!(
+                    r.x >= 0.0 && r.x + r.width <= sw as f32,
+                    "x out of window {sw}x{sh} row {i}"
+                );
+                assert!(
+                    r.y >= 0.0 && r.y + r.height <= sh as f32,
+                    "y out of window {sw}x{sh} row {i}"
+                );
             }
-            let last = row_rect(sw, sh, TITLE_ROWS - 1);
-            assert!(last.y + last.height < (sh - 30) as f32, "hint overlaps rows at {sw}x{sh}");
+            let last = title_row(sw, sh, TITLE_ROWS - 1);
+            assert!(
+                last.y + last.height < (sh - 30) as f32,
+                "hint overlaps rows at {sw}x{sh}"
+            );
         }
     }
 
@@ -252,7 +352,10 @@ mod layout_tests {
     #[test]
     fn title_block_ends_above_first_row() {
         for sh in [360, 720, 1080] {
-            assert!(title_block_bottom(sh) <= row_rect(1280, sh, 0).y as i32, "title overlaps menu at sh={sh}");
+            assert!(
+                title_block_bottom(sh) <= title_row(1280, sh, 0).y as i32,
+                "title overlaps menu at sh={sh}"
+            );
         }
     }
 
@@ -261,8 +364,8 @@ mod layout_tests {
     fn title_rows_do_not_overlap_and_font_fits() {
         for sh in [360, 720, 1080] {
             let fs = row_font(sh);
-            let a = row_rect(1280, sh, 0);
-            let b = row_rect(1280, sh, 1);
+            let a = title_row(1280, sh, 0);
+            let b = title_row(1280, sh, 1);
             assert!(b.y >= a.y + a.height, "rows overlap at sh={sh}");
             assert!(a.height >= fs as f32, "row shorter than font at sh={sh}");
         }

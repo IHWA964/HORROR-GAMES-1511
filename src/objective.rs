@@ -3,7 +3,6 @@
 // 문구 키는 concat!로 나눠 적는다(키 검사는 한 덩이 문자열만 본다). 키 본문은 data/lang/*_v12_first_add.txt에 있다.
 use crate::checklist;
 use crate::checklist::Checklist;
-use crate::map::{door_index_at, Map};
 use crate::progress::Progress;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -20,12 +19,6 @@ pub enum Step {
 // 지금 목표인 집의 번호(0~3 = 1~4호, 4 = 네 집을 모두 인증한 뒤).
 pub fn current_house(verified: &[bool]) -> usize {
     verified.iter().take(4).position(|v| !*v).unwrap_or(4)
-}
-
-// 이 집의 복도 문이 열려 있는가. 복도 문은 x = 4 + 8h, y = 7 칸이다.
-pub fn hall_door_open(map: &Map, house0: usize) -> bool {
-    let x = 4 + 8 * house0;
-    door_index_at(map, x, 7).map_or(false, |i| map.doors[i].target)
 }
 
 // 다음 할 일. 문이 닫혀 있고 아무것도 안 했으면 의뢰 확인, 손을 댔으면 문 열기.
@@ -52,7 +45,8 @@ pub fn next_step(verified: &[bool], checks: &[Checklist], hall_open: bool) -> St
     }
 }
 
-pub fn key(step: Step) -> &'static str {
+#[cfg(test)]
+fn key(step: Step) -> &'static str {
     match step {
         Step::Confirm => concat!("hud.obj.", "confirm"),
         Step::Door => concat!("hud.obj.", "door"),
@@ -62,11 +56,6 @@ pub fn key(step: Step) -> &'static str {
         Step::Photo => concat!("hud.obj.", "photo"),
         Step::Done => concat!("hud.obj.", "done"),
     }
-}
-
-// HUD 한 줄에 그릴 목표 키.
-pub fn hint(p: &Progress, hall_open: bool) -> &'static str {
-    key(next_step(&p.verified, &p.checks, hall_open))
 }
 
 // 잠긴 문 설명 키. 앞 집을 다 인증하지 않았으면 앞 집 안내, 네 집을 끝냈으면 정산 안내.

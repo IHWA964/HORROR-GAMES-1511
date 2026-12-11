@@ -10,12 +10,12 @@ pub const SHADER_PATH: &str = "assets/shaders/postfx.fs";
 
 // 효과 세기. 여기서 한 곳만 바꾸면 된다.
 const VIGNETTE: f32 = 0.45;
-const GRAIN: f32 = 0.05;
-const DESAT: f32 = 0.25;
+const GRAIN: f32 = 0.024;
+const DESAT: f32 = 0.17;
 const FOG: f32 = 0.35;
 const WOBBLE: f32 = 0.6;
 pub const CHROMA: f32 = 0.9; // 색수차 세기(텍셀 단위, 가장자리에서만)
-pub const DARK_BLEED: f32 = 0.8; // 어두운 곳 색 번짐
+pub const DARK_BLEED: f32 = 0.53; // 어두운 곳 색 번짐
 pub const DREAD_MAX: f32 = 1.0; // 공포 순간 채도 감소 최대
 // v11 셰이더 실험 기본값. 과하지 않게 두었다. 0이면 그 효과가 꺼진다.
 pub const BLOOM: f32 = 0.15;
@@ -39,6 +39,8 @@ pub struct PostFx {
     pub target: RenderTexture2D,
     pub shader: Shader,
     pub glass: Option<Shader>,
+    pub title: Option<Shader>,
+    pub finder: Option<crate::film::Finder>,
     pub loc_time: i32,
     pub loc_res: i32,
     pub loc_vignette: i32,
@@ -117,6 +119,8 @@ pub fn new(
         target,
         shader,
         glass: crate::glass::load(rl, thread),
+        finder: None,
+        title: crate::ux_title::load(rl, thread),
         loc_time,
         loc_res,
         loc_vignette,

@@ -109,9 +109,14 @@ fn enter_fifth(rl: &RaylibHandle, s: &mut GameState) {
 fn fourth_window_to_fifth_ending_and_resume() {
     let (mut rl, thread) = raylib::init().size(1280, 720).hidden().build();
     // 셰이더 링크에 실패해 기본 셰이더로 대체된 경우에도 테스트가 실패해야 한다.
+    assert!(crate::ux_title::load(&mut rl, &thread).is_some());
     let glass = crate::glass::load(&mut rl, &thread).expect("glass shader");
     assert!(glass.get_shader_location("uEffect") >= 0);
-    let light = rl.load_shader(&thread, Some(crate::lit::VS_PATH), Some(crate::lit::FS_PATH));
+    let light = rl.load_shader(
+        &thread,
+        Some(crate::lit::VS_PATH),
+        Some(crate::lit::FS_PATH),
+    );
     for uniform in ["uClip", "uOverflow", "uDoorAperture[0]"] {
         assert!(light.get_shader_location(uniform) >= 0, "{uniform}");
     }
@@ -150,4 +155,59 @@ fn fourth_window_to_fifth_ending_and_resume() {
         enter_fifth(&rl, state);
         assert_eq!(state.progress.loops, 1);
     }
+}
+
+#[test]
+#[ignore = "Requires a GL context. Run with --test-threads=1."]
+fn game_update_route_prints_survive_a_slot_round_trip() {
+    use raylib::prelude::*;
+    let (mut rl, thread) = raylib::init().size(640, 360).hidden().build();
+    let mut fx = crate::postfx::new(&mut rl, &thread, true, 640, 360).unwrap();
+    let mut s = on_day(1);
+    s.player = Player::new(9., 6.);
+    s.player.pitch = -1.;
+    s.phone.open = true;
+    phone::open_app(&mut s, crate::phone_rules::App::Camera);
+    s.progress.checks[0][..3].fill(true);
+    let pos = Vector3::new(9., player::EYE_H, 6.);
+    let up = Vector3::new(0., 1., 0.);
+    let cam = Camera3D::perspective(pos, Vector3::new(9., 0.09, 5.), up, 65.);
+    fx.finder = Some(crate::film::frame(&rl, cam, &s, fx.tw, fx.th));
+    // Asymmetric swatch checks orientation without relying on GPU-dependent lighting.
+    {
+        let mut d = rl.begin_drawing(&thread);
+        let mut t = d.begin_texture_mode(&thread, &mut fx.target);
+        t.clear_background(Color::BLACK);
+        t.draw_rectangle(0, 0, 640, 180, Color::WHITE);
+    }
+    for _ in 0..10 {
+        phone::take_shot(&mut s);
+        crate::film::collect(&mut s, &fx);
+    }
+    let body = save::to_text(&s);
+    let mut loaded = on_day(2);
+    save::apply(&mut loaded, &save::parse(&body).unwrap()).unwrap();
+    let roll = &loaded.phone.roll;
+    assert_eq!(loaded.phone.shots.len(), 10);
+    assert!(roll.photo(&mut rl, &thread, 1, 1, false, false).is_none());
+    assert!(roll.has_echo(2) && roll.has_echo(9));
+    let before = roll
+        .photo(&mut rl, &thread, 9, 1, true, false)
+        .unwrap()
+        .load_image()
+        .unwrap();
+    let after = roll
+        .photo(&mut rl, &thread, 9, 1, false, false)
+        .unwrap()
+        .load_image()
+        .unwrap();
+    assert!(before.get_color(5, 5).g > 200 && before.get_color(5, 100).g < 10);
+    assert!(
+        before
+            .get_image_data()
+            .iter()
+            .zip(after.get_image_data().iter())
+            .any(|(a, b)| a.g != b.g)
+    );
+    assert_eq!(s.phone.roll.serialize(), roll.serialize());
 }

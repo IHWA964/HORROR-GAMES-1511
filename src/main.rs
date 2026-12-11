@@ -1,3 +1,9 @@
+mod housework;
+mod film;
+mod album;
+mod bedding;
+mod entryway;
+mod keepsakes;
 mod audio;
 mod autoshot; // [autoshot] 자동 촬영 모드(v11). 인자가 있을 때만 쓴다
 mod camera_shake;
@@ -338,6 +344,7 @@ fn main() {
                     let yaw0 = s.player.yaw;
                     s.clock_s = time; // v9: 연출 시각은 main의 time과 같은 값
                     game::update(s, &rl, dt);
+                    film::collect(s, &fx);
                     let moved = ((s.player.x - p0.0).powi(2) + (s.player.z - p0.1).powi(2)).sqrt();
                     camera_shake::advance(&mut walk_phase, &mut walk_amount, moved, dt);
                     // 영화 연출: 걸음, 숨, 시선 보조, 문과 폰 연출 값을 매 프레임 갱신한다
@@ -422,7 +429,7 @@ fn main() {
             None => d.clear_background(Color::BLACK),
         }
         match screen {
-            Screen::Menu => ux_title::draw_intro(&mut d, sw, sh, &texts, &font, cursor, has_save, ui_time, menu_age, cfg.reduce_motion, cfg.reduce_flicker),
+            Screen::Menu => ux_title::draw_intro(&mut d, fx.title.as_mut(), sw, sh, &texts, &font, cursor, has_save, ui_time, menu_age, cfg.reduce_motion, cfg.reduce_flicker),
             Screen::Playing => {}
             Screen::Paused => ux_pause::draw(&mut d, sw, sh, &texts, &font, cursor),
             Screen::Settings => {
