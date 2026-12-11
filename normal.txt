@@ -1,0 +1,76 @@
+PLAY --last-only reloaded post5.txt loops=1 at 1011.40m
+PLAY second act start loops=1 clock=1011.40m
+PLAY walk House to (37, 9) clock 1011.40 -> 1013.22m (1.82s)
+PLAY capture last-01-stairs at 1013.22m House Office None cell=Some((37, 9))
+PLAY walk House to (39, 10) clock 1013.22 -> 1015.94m (2.73s)
+PLAY exit House at (39, 10) prompt=Some("call.lobby")
+PLAY checkpoint Lobby Office t=1016.74m pos=(77.00,17.00)
+PLAY capture last-02-lobby at 1017.74m Lobby Office None cell=Some((38, 8))
+PLAY E from House tile (39, 10) to Lobby, clock 1013.22 -> 1017.74m
+PLAY walk Lobby to (3, 7) clock 1017.74 -> 1050.46m (32.72s)
+PLAY capture last-03-office-door at 1050.46m Lobby Office None cell=Some((3, 7))
+PLAY walk Lobby to (4, 3) clock 1050.46 -> 1055.71m (5.24s)
+PLAY capture last-04-recorder at 1056.11m Lobby Office None cell=Some((4, 3))
+PLAY E Lobby at (4, 3) facing (4, 2), step=Office modal=Deck t=1056.31m
+PLAY capture last-05-deck at 1056.31m Lobby Office Deck cell=Some((4, 3))
+PLAY capture last-06-wrong-order at 1057.71m Lobby Office Deck cell=Some((4, 3))
+PLAY capture last-07-tape-1 at 1059.80m Lobby Office Deck cell=Some((4, 3))
+PLAY capture last-07-tape-2 at 1062.10m Lobby Office Deck cell=Some((4, 3))
+PLAY capture last-07-tape-3 at 1064.40m Lobby Office Deck cell=Some((4, 3))
+PLAY capture last-08-wrong-call at 1065.40m Lobby Office Deck cell=Some((4, 3))
+PLAY capture last-09-dial at 1066.00m Lobby Office Deck cell=Some((4, 3))
+PLAY checkpoint Lobby Reel t=1066.10m pos=(9.00,7.00)
+PLAY capture last-10-connected at 1066.20m Lobby Reel None cell=Some((4, 3))
+PLAY tape 1,2,3 denied; 2,3,1 -> 123 denied -> 302 accepted, clock=1066.20m
+PLAY walk Lobby to (36, 5) clock 1066.20 -> 1100.74m (34.53s)
+PLAY exit Lobby at (36, 5) prompt=Some("call.down")
+PLAY checkpoint Basement Reel t=1101.54m pos=(5.00,13.00)
+PLAY capture last-11-basement at 1102.54m Basement Reel None cell=Some((2, 6))
+PLAY E from Lobby tile (36, 5) to Basement, clock 1066.20 -> 1102.54m
+PLAY walk Basement to (12, 3) clock 1102.54 -> 1116.87m (14.33s)
+PLAY capture last-12-reel at 1117.27m Basement Reel None cell=Some((12, 3))
+PLAY checkpoint Basement Valves t=1117.37m pos=(25.00,7.00)
+PLAY E Basement at (12, 3) facing (12, 2), step=Valves modal=None t=1117.47m
+PLAY capture last-13-reel-heard at 1117.97m Basement Valves None cell=Some((12, 3))
+PLAY walk Basement to (30, 3) clock 1117.97 -> 1138.66m (20.69s)
+PLAY capture last-14-valves at 1139.06m Basement Valves None cell=Some((30, 3))
+PLAY E Basement at (30, 3) facing (30, 2), step=Valves modal=Panel t=1139.26m
+PLAY capture last-15-panel at 1139.26m Basement Valves Panel cell=Some((30, 3))
+PLAY capture last-16-panel-locked at 1139.46m Basement Valves Panel cell=Some((30, 3))
+PLAY capture last-17-panel-balanced at 1141.76m Basement Valves Panel cell=Some((30, 3))
+PLAY checkpoint Basement Escape t=1141.86m pos=(61.00,7.00)
+PLAY valves premature Enter denied; 1/4/2 verified, chase starts clock=1141.96m
+PLAY moving from the control panel without a capture
+PLAY walk Basement to (1, 6) clock 1141.96 -> 1197.44m (55.48s)
+PLAY exit Basement at (1, 6) prompt=Some("call.lobby")
+PLAY checkpoint Lobby Tower t=1198.24m pos=(73.00,13.00)
+PLAY capture last-22-lobby-return at 1199.24m Lobby Tower None cell=Some((36, 6))
+PLAY E from Basement tile (1, 6) to Lobby, clock 1141.96 -> 1199.24m
+PLAY escape retry passed, clock=1199.24m
+PLAY walk Lobby to (39, 10) clock 1199.24 -> 1205.60m (6.36s)
+PLAY exit Lobby at (39, 10) prompt=Some("call.up")
+PLAY checkpoint Rooftop Tower t=1206.40m pos=(59.00,11.00)
+PLAY capture last-22a-roof at 1207.40m Rooftop Tower None cell=Some((29, 5))
+PLAY E from Lobby tile (39, 10) to Rooftop, clock 1199.24 -> 1207.40m
+PLAY walk Rooftop to (6, 5) clock 1207.40 -> 1228.30m (20.90s)
+PLAY capture last-22b-tower at 1228.30m Rooftop Tower None cell=Some((6, 5))
+PLAY walk Rooftop to (4, 4) clock 1228.30 -> 1231.03m (2.73s)
+PLAY capture last-22c-transmitter at 1231.03m Rooftop Tower None cell=Some((4, 4))
+PLAY capture last-23-warn-choice at 1231.43m Rooftop Tower Choice cell=Some((4, 4))
+PLAY capture last-24-warn-hold at 1232.23m Rooftop Tower Choice cell=Some((4, 4))
+PLAY checkpoint Rooftop Warned t=1232.73m pos=(9.00,9.00)
+PLAY capture last-25-warn-ending at 1235.88m Rooftop Warned Ending cell=Some((4, 4))
+PLAY capture last-26-warn-result at 1238.78m Rooftop Warned Ending cell=Some((4, 4))
+PLAY checkpoint House Warned t=1239.58m pos=(73.00,17.00)
+PLAY capture last-27-warn-corridor at 1240.58m House Warned None cell=Some((36, 8))
+PLAY branch warn held Enter 1.35s + waited 6s + Enter, corridor and save reload Warned, clock 1231.03 -> 1240.58m
+PLAY restored pre-choice save at 1231.03m
+PLAY capture last-23-erase-choice at 1231.43m Rooftop Tower Choice cell=Some((4, 4))
+PLAY capture last-24-erase-hold at 1232.23m Rooftop Tower Choice cell=Some((4, 4))
+PLAY checkpoint Rooftop Erased t=1232.73m pos=(9.00,9.00)
+PLAY capture last-25-erase-ending at 1235.88m Rooftop Erased Ending cell=Some((4, 4))
+PLAY capture last-26-erase-result at 1238.78m Rooftop Erased Ending cell=Some((4, 4))
+PLAY checkpoint House Erased t=1239.58m pos=(73.00,17.00)
+PLAY capture last-27-erase-corridor at 1240.58m House Erased None cell=Some((36, 8))
+PLAY branch erase held Enter 1.35s + waited 6s + Enter, corridor and save reload Erased, clock 1231.03 -> 1240.58m
+PLAY BOTH ENDINGS VERIFIED clock start=1011.40 fork=1231.03 Warned=1240.58 Erased=1240.58, actual sim total=238.73s
