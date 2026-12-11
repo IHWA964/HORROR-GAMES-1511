@@ -1,19 +1,21 @@
-# Coin Laundry V9 validation
+# Coin Laundry V9 static validation
 
-## Recorded source review
+## Directly observed V8 source
 
-- The preserved `laundry_v8.glb` loaded in the iMeshh browser viewer: 87 meshes, 11,402 triangles, 17,505 vertices, 32 materials, dimensions 12.0 × 3.60 × 9.10 m, with no remaining load error.
-- In the inspected angles the red extinguisher-shaped object was separate from the dryer row and against the left wall/corner. The viewed floor area had no obvious complete blockage. This static orbit view does not establish walkability or player collision.
+- Inspected the public `laundry_v8.glb` in iMeshh's browser viewer. It loaded without a remaining load error; the viewer reported 87 meshes, 11,402 triangles, 17,505 vertices, 32 materials, 0 animations, and dimensions 12.0 × 3.60 × 9.10 m.
+- In the angles viewed, the fire-extinguisher-shaped red object was separate from the dryer row and appeared against the left wall/corner. The floor remained partly open around tables/benches and a cart; no obvious complete blockage was visible. A static orbit view cannot establish walkability. The scene read as consistently stylized/flat, without an obvious severe lighting or missing-material fault.
 
-## V9 static checks from the preserved candidate bundle
+## V9 static checks run
 
-- Source `laundry_v8.glb`: 708,124 bytes, SHA-256 `6538a5940ae800620b39fa2adcf08bc98156a24551f9e9b49c50dab617e6361a`.
-- Candidate `laundry_v9_pbr_surface_detail.glb`: 865,736 bytes, SHA-256 `0530e0a1819917391b9c83e334cd3ccd90b68541f9716269be1d5508b2640ae1`.
-- GLB v2 chunk lengths checked; 87 meshes, 87 nodes, node transforms, accessors, mesh vertex/index attributes, and source BIN geometry bytes were preserved. All primitives retain TEXCOORD_0.
-- The 32 source materials remain; two detail materials were added. Only the laundry floor and exposed rear/side plaster walls are rebound. Four embedded 256×256 PNGs decode and the textures reference the embedded images. No external images are required.
+- Input `laundry_v8.glb`: `708,124` bytes, SHA-256 `6538a5940ae800620b39fa2adcf08bc98156a24551f9e9b49c50dab617e6361a`; matches the V8 value recorded in the merged PR #59.
+- Output `laundry_v9_pbr_surface_detail.glb`: `865,736` bytes, SHA-256 `0530e0a1819917391b9c83e334cd3ccd90b68541f9716269be1d5508b2640ae1`; glTF binary version 2; JSON and BIN chunk lengths checked.
+- Meshes: 87 preserved; nodes: 87 and node transforms unchanged; accessors and mesh vertex/index attributes unchanged. All 87 source mesh primitives retain TEXCOORD_0.
+- Materials: 32 source materials preserved; two new materials added. Only `laundry_floor` and `laundry_back_wall`, `laundry_left_rear_wall`, `laundry_right_rear_wall` are rebound to the new floor/plaster detail materials.
+- Four 256 × 256 PNG images are embedded in the GLB buffer, decoded and verified. New textures reference the embedded images. Source BIN geometry bytes are an unchanged prefix of the new BIN.
+- No browser test of V9 has run yet. The public raw-URL viewer check depends on Muse importing the candidate GLB to `ai/pally-laundry-v9-12`; until then the new surface appearance is not directly visually verified.
 
-## Not yet verified
+## Run, build, and limits
 
-- The candidate V9 GLB is not present in this branch yet, so direct V9 browser appearance review has not run.
-- No executable laundry gameplay demo or build command was available in the reviewed package. Player movement, capsule collision, route clearance, in-game lighting, shader compatibility, sustained performance, and real-device GPU behavior remain untested. This is a static material variant, not a completed or playable map.
-- After the GLB is imported, open `laundry_v9_pbr_surface_detail.glb` in a compatible GLB viewer and append direct visual observations here. No engine build was run; there is no build log.
+- Open the GLB in a compatible GLB viewer. After it is committed to the requested branch, its public raw URL can be opened in the iMeshh viewer.
+- No executable laundromat gameplay demo or build command is present in the reviewed package, so no game build was run.
+- Not tested: in-game shader/render compatibility, player route, movement, interactions, capsule collision or snagging, dynamic lighting, long-session or real-GPU performance. This is a static material-detail variant, not a completed/playable map.
