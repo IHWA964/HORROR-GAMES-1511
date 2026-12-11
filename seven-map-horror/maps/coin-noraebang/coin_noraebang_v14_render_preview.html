@@ -21,6 +21,9 @@ button:hover,button:focus-visible{border-color:#d58a77;background:#263235;outlin
 #status{flex:1 1 250px;margin:0;color:#b9d8d0;font-size:12px;line-height:1.45}
 #status[data-state="error"]{color:#ff9e91}
 .hint{flex-basis:100%;margin:0;color:#9daeb2;font-size:12px}
+#asset-audit{flex-basis:100%;max-height:30vh;overflow:auto;color:#c5d4d6;font-size:12px}
+#asset-audit summary{cursor:pointer;color:#d7a38f}
+#asset-audit-output{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0;font:11px/1.45 ui-monospace,SFMono-Regular,Consolas,monospace}
 @media(max-width:560px){header{padding:12px}footer{padding:9px;gap:6px}button{font-size:12px;padding:6px 9px}}
 </style>
 </head>
@@ -37,12 +40,44 @@ button:hover,button:focus-visible{border-color:#d58a77;background:#263235;outlin
     <button type="button" data-orbit="90deg 68deg auto">측면 보기</button>
     <p id="status" role="status" aria-live="polite" data-state="loading">렌더러와 GLB를 불러오는 중…</p>
     <p class="hint">마우스 드래그: 회전 · 휠: 확대/축소 · 원본 GLB와 게임 플레이 코드는 수정하지 않았습니다.</p>
+    <details id="asset-audit"><summary>재질 배정 및 외부 텍스처 점검</summary><pre id="asset-audit-output">GLB 구조 점검 대기 중…</pre></details>
   </footer>
 </main>
 <script>
 (()=>{
   const viewer=document.getElementById('scene');
   const status=document.getElementById('status');
+  const auditOutput=document.getElementById('asset-audit-output');
+  async function inspectGlb(){
+    const response=await fetch(viewer.getAttribute('src'));
+    if(!response.ok)throw new Error(`GLB HTTP ${response.status}`);
+    const buffer=await response.arrayBuffer(),view=new DataView(buffer);
+    if(view.getUint32(0,true)!==0x46546c67)throw new Error('GLB magic mismatch');
+    const version=view.getUint32(4,true),declared=view.getUint32(8,true);
+    let offset=12;const jsonBytes=view.getUint32(offset,true),jsonType=view.getUint32(offset+4,true);offset+=8;
+    if(jsonType!==0x4e4f534a)throw new Error('GLB JSON chunk missing');
+    const doc=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,offset,jsonBytes)));offset+=jsonBytes;
+    const binBytes=view.getUint32(offset,true),binType=view.getUint32(offset+4,true);
+    const useCount=new Map(),rows=[];
+    for(const mesh of doc.meshes||[])for(const primitive of mesh.primitives||[]){
+      const material=Number.isInteger(primitive.material)?doc.materials?.[primitive.material]:null;
+      const name=material?.name||'(no material)';useCount.set(name,(useCount.get(name)||0)+1);
+      rows.push(`${mesh.name||'(unnamed mesh)'} → ${name}`);
+    }
+    const textureFiles=[];
+    for(const image of doc.images||[])if(image.uri)textureFiles.push(image.uri);
+    const checks=await Promise.all(textureFiles.map(async uri=>{
+      try{const r=await fetch(new URL(uri,viewer.src));return `${r.ok?'HTTP '+r.status:'HTTP '+r.status} ${uri}`}catch(error){return `FETCH ERROR ${uri}: ${error.message}`}
+    }));
+    auditOutput.textContent=[
+      `GLB v${version}; declared bytes ${declared}; received bytes ${buffer.byteLength}; BIN chunk ${binType===0x004e4942?binBytes:'type mismatch'}`,
+      `Meshes ${doc.meshes?.length||0}; primitives ${rows.length}; materials ${doc.materials?.length||0}; punctual lights ${doc.extensions?.KHR_lights_punctual?.lights?.length||0}`,
+      'Primitive material assignment counts:',...Array.from(useCount,([name,count])=>`  ${name}: ${count}`),
+      'Material entries with no primitive assignment:',...(doc.materials||[]).filter(m=>!useCount.has(m.name||'(no material)')).map(m=>`  ${m.name||'(unnamed material)'}`),
+      'Mesh assignments:',...rows,
+      'External image fetch checks:',...(checks.length?checks:['  no external image URIs'])
+    ].join('\n');
+  }
   viewer.addEventListener('load',()=>{
     const d=viewer.getDimensions();
     const dims=d&&[d.x,d.y,d.z].every(Number.isFinite)?`${d.x.toFixed(2)} × ${d.y.toFixed(2)} × ${d.z.toFixed(2)} m`:'크기 정보 없음';
@@ -57,12 +92,10 @@ button:hover,button:focus-visible{border-color:#d58a77;background:#263235;outlin
     viewer.cameraOrbit=button.dataset.orbit;
     viewer.jumpCameraToGoal();
   }));
-  if(!customElements.get('model-viewer')){
-    customElements.whenDefined('model-viewer').then(()=>{}).catch(()=>{
-      status.dataset.state='error';status.textContent='렌더러 모듈을 불러오지 못했습니다. 네트워크 접근을 확인하세요.';
-    });
-    setTimeout(()=>{if(!customElements.get('model-viewer')){status.dataset.state='error';status.textContent='렌더러 모듈을 불러오지 못했습니다. 네트워크 접근을 확인하세요.'}},8000);
-  }
+  inspectGlb().catch(error=>{auditOutput.textContent=`GLB 구조 점검 실패: ${error.message}`});
+  if(!customElements.get('model-viewer'))setTimeout(()=>{
+    if(!customElements.get('model-viewer')){status.dataset.state='error';status.textContent='렌더러 모듈을 불러오지 못했습니다. 네트워크 접근을 확인하세요.'}
+  },8000);
 })();
 </script>
 </body>
