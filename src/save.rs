@@ -44,6 +44,8 @@ pub struct Data {
     pub wiped: Vec<(usize, usize)>, // 닦은 얼룩 자리
     pub director_fired: String,     // 연출 발동 기록 "0101..."
     pub director_flags: u32,
+    pub call: crate::last_call::Step,
+    pub evidence: String,
     pub map_key: String, // 세이브한 맵 이름(없으면 house)        // 연출 비트
     pub setpiece_fired: String,     // v10: 세트피스 발동 기록 "0101..."(없으면 빈 글)
     pub state_props: String,        // v10: 이상 현상 A 상태(집마다)
@@ -124,6 +126,8 @@ pub fn to_text(s: &GameState) -> String {
         format!("version={VERSION}"),
         format!("day={}", p.day),
         format!("map={}", s.map_id.key()),
+        format!("last_call={}", s.call.step.id()),
+        format!("evidence={}", s.call.negatives.serialize()),
         format!("verified={}", bools(&p.verified)),
         format!("visited={}", bools(&p.visited)),
         format!("hair_picked={}", ints(&p.hair_picked)),
@@ -215,6 +219,8 @@ pub fn parse(text: &str) -> Result<Data, String> {
         wiped: parse_coords(get(&m, "wiped")?)?,
         director_fired: get(&m, "director_fired")?.to_string(),
         director_flags: num(&m, "director_flags")?,
+        evidence: m.get("evidence").cloned().unwrap_or_default(),
+        call: crate::last_call::Step::parse(m.get("last_call").map(String::as_str)),
         map_key: m.get("map").cloned().unwrap_or_else(|| "house".to_string()),
         setpiece_fired: m.get("setpiece_fired").cloned().unwrap_or_default(), // v10: 옛 세이브는 빈 글
         state_props: m.get("state_props").cloned().unwrap_or_default(),
@@ -268,6 +274,11 @@ pub fn apply(s: &mut GameState, d: &Data) -> Result<(), String> {
     s.player.z = d.pz;
     s.player.yaw = d.yaw;
     s.player.pitch = d.pitch;
+    crate::last_call::restore(s, d.call);
+    if d.loops > 0 {
+        s.call.negatives = crate::film::Roll::restore(&d.evidence, 3);
+        s.call.evidence = s.call.negatives.evidence_mask();
+    }
     s.scare.used = d.scare_used;
     s.scare.shots_seen = d.shots.len();
     // 저장 위치가 집 안이면 그 집을 마지막 집으로 본다(나올 때 2호 번쩍임이 빠지지 않게)

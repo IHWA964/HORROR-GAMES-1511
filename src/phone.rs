@@ -272,6 +272,7 @@ pub fn camera_open(s: &GameState) -> bool {
 
 // 미리보기에서도 셔터와 같은 거리, 방향, 가림과 체크리스트 판정을 쓴다.
 pub fn aim_hint(s: &GameState) -> &'static str {
+    if s.map_id != crate::world::MapId::House { return crate::echo::hint(s); }
     let Some(house) = house_at_pos(s.player.x, s.player.z) else {
         return "phone.status.need_water";
     };
@@ -304,6 +305,10 @@ fn shot_check(s: &GameState, house: usize) -> Result<(), ShotError> {
 pub fn take_shot(s: &mut GameState) {
     // 연속 촬영 시 지난 사진의 결과가 새 사진의 결과를 가리지 않게 한다.
     s.phone.status = Feed::new();
+    if s.map_id != crate::world::MapId::House {
+        crate::echo::shutter(s);
+        return;
+    }
     let Some(house) = house_at_pos(s.player.x, s.player.z) else {
         s.phone.status.push("phone.status.need_water", messages::TOAST_SECS);
         return;

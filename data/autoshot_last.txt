@@ -1,0 +1,10 @@
+# 물 반 컵 2막 고정 구도. 입력 검증은 cargo test game_update_route -- --ignored --test-threads=1
+stairs|play|house|37.5|9.5|116.6|-12|5|1|6|
+lobby|play|lobby|38.5|8.5|-90|0|5|1|6|
+cleaner|play|lobby|25.5|8.5|-90|-2.3|5|1|6|phone=camera
+office|play|lobby|4.5|3.5|0|-4|5|1|6|
+line|play|basement|12.5|3.5|0|-4|5|1|6|call=reel
+valves|play|basement|30.5|3.5|0|-4|5|1|6|call=valves
+basement|play|basement|29.5|5.5|-91|-1|5|1|6|call=escape
+roof|play|rooftop|20.5|5.5|-90|-2.3|5|1|6|call=tower
+tower|play|rooftop|6.5|5.5|-45|0|5|1|6|call=tower

@@ -65,6 +65,7 @@ pub fn on_interact(s: &mut GameState) -> bool {
         crate::inspect::toggle(&mut s.inspect_win, None);
         return true;
     }
+    if crate::last_call::interact(s) { return true; }
     if let Some(i) = doors::door_in_front(&s.map, &s.player) {
         if !doors::unlocked(&s.map, &s.progress, i) || (s.map_id == crate::world::MapId::House && doors::day_locked(&s.map, &s.day_data, i)) {
             s.toast.push(crate::objective::lock_key(&s.progress), TOAST_SECS);

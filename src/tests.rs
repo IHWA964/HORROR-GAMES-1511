@@ -74,6 +74,7 @@ fn state_with(map: Map) -> GameState {
         audio: None,
         progress: Progress::new(),
         hair_base: [0; HOUSE_COUNT],
+        call: Default::default(),
         phone: Phone::new(),
         client_msgs: Feed::new(),
         toast: Feed::new(),
@@ -2395,4 +2396,39 @@ fn looking_down_prioritises_trash_and_wiping_over_notes() {
     s.player = Player::new(9., 10.3);
     s.player.pitch = -0.8;
     assert_eq!(crate::ui_hud::prompt_key(&s), Some("job.hold"));
+}
+
+#[test]
+fn last_call_legacy_slot_escapes_new_cabinets_without_false_evidence() {
+    use crate::world::{self, MapId};
+    let mut s = test_state();
+    s.progress.loops = 1;
+    let old = world::spawn_at(4, 1);
+    crate::wire_world::swap_map(&mut s, MapId::Lobby, old);
+    let legacy = save::to_text(&s).replace("last_call=office", "").replace("evidence=", "evidence=0:0:broken");
+    let mut loaded = test_state();
+    save::apply(&mut loaded, &save::parse(&legacy).unwrap()).unwrap();
+    assert_eq!(loaded.world.cur, MapId::Lobby);
+    assert_eq!(loaded.call.step, crate::last_call::Step::Office);
+    assert_eq!(loaded.call.evidence, 0);
+    assert!(!player::blocked(&loaded.map, loaded.player.x, loaded.player.z));
+}
+
+#[test]
+fn last_call_knocks_count_motion_only_in_the_danger_window() {
+    use crate::{last_call as call, world};
+    let mut s = test_state();
+    s.progress.loops = 1;
+    crate::wire_world::swap_map(&mut s, world::MapId::Basement, world::spawn_at(15, 6));
+    s.call.step = call::Step::Escape;
+    for _ in 0..66 {
+        let moving = s.call.chase < call::WARN;
+        call::tick(&mut s, 0.1, if moving { 0.2 } else { 0. });
+        assert_eq!(s.call.caught, 0.);
+    }
+    s.call.chase = call::HUSH;
+    for _ in 0..7 { call::tick(&mut s, 0.1, 0.2); }
+    assert!(s.call.caught > 0.);
+    assert_eq!((s.player.x, s.player.z), world::spawn_at(29, 5));
+    assert_eq!(s.call.step, call::Step::Escape);
 }

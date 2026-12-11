@@ -61,6 +61,7 @@ pub enum Act {
     Seq(String),
     Spill(f32),
     Dread(f32),
+    Call(crate::last_call::Step),
 }
 
 // 촬영 장면 하나
@@ -202,6 +203,10 @@ pub fn parse_acts(text: &str) -> Result<Vec<Act>, String> {
                 return Err(format!("시퀀스 이름이 잘못됨: {}", n));
             }
             Act::Seq(n.to_string())
+        } else if let Some(v) = tok.strip_prefix("call=") {
+            let step = crate::last_call::Step::parse(Some(v));
+            if step.id() != v { return Err(format!("알 수 없는 통화 단계 {v}")); }
+            Act::Call(step)
         } else if let Some(v) = tok.strip_prefix("spill=") {
             Act::Spill(num(v, "spill")?.max(0.0))
         } else if let Some(v) = tok.strip_prefix("dread=") {
@@ -346,6 +351,7 @@ fn apply_acts(s: &mut GameState, acts: &[Act]) {
             Act::Seq(n) => game::start_sequence(s, seq_for(n.as_str())),
             Act::Spill(t) => s.spill_t = *t,
             Act::Dread(v) => s.dread = *v,
+            Act::Call(step) => s.call.step = *step,
         }
     }
 }

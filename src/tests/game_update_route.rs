@@ -211,3 +211,163 @@ fn game_update_route_prints_survive_a_slot_round_trip() {
     );
     assert_eq!(s.phone.roll.serialize(), roll.serialize());
 }
+
+#[test]
+#[ignore = "Requires a GL context. Run with --test-threads=1."]
+fn last_call_checkpoints_and_both_rooftop_choices() {
+    use crate::last_call::{Modal, Step};
+    use crate::world::{self, MapId};
+    use KeyboardKey::*;
+
+    let (rl, _thread) = raylib::init().size(640, 360).hidden().build();
+    let fresh = || {
+        let mut s = on_day(5);
+        s.links = world::parse_links(include_str!("../../data/world/links.txt")).unwrap();
+        s.unlock = world::parse_unlock(include_str!("../../data/world/unlock.txt")).unwrap();
+        s
+    };
+    // 매 단계가 끝날 때마다 실제 슬롯 형식으로 왕복하고, 이어하기 상태로 다음 과제를 푼다.
+    let resume = |s: &GameState, expected: Step| {
+        assert_eq!(s.call.step, expected);
+        let mut loaded = fresh();
+        save::apply(&mut loaded, &save::parse(&save::to_text(s)).unwrap()).unwrap();
+        assert_eq!(loaded.call.step, expected);
+        assert_eq!(loaded.progress.loops, 1);
+        assert_eq!(loaded.map_id, s.map_id);
+        loaded
+    };
+    let stand = |s: &mut GameState, id, x, z| {
+        let at = world::spawn_at(x, z);
+        if s.map_id != id {
+            crate::wire_world::swap_map(s, id, at);
+        }
+        assert_eq!(s.map_id, id);
+        pose(s, at.0, at.1, 0.);
+    };
+    let tap = |s: &mut GameState, k| hold(&rl, s, Key(k), 1);
+    let open = |s: &mut GameState, mode: Modal| {
+        tap(s, KEY_E);
+        assert_eq!(s.call.mode, mode);
+        let at = (s.player.x, s.player.z);
+        for k in [KEY_W, KEY_A, KEY_S, KEY_D] {
+            tap(s, k);
+            assert_eq!((s.player.x, s.player.z), at, "장비 조작 중 이동 {k:?}");
+        }
+        tap(s, KEY_BACKSPACE);
+        assert_eq!(s.call.mode, Modal::None);
+        tap(s, KEY_E);
+        assert_eq!(s.call.mode, mode);
+    };
+
+    let mut s = fresh();
+    s.progress.verified[..4].fill(true);
+    s.progress.visited.fill(true);
+    s.progress.loops = 1;
+    s.progress.paid = true;
+    assert_eq!(s.call.step, Step::Office);
+    stand(&mut s, MapId::Lobby, 4, 2);
+    open(&mut s, Modal::Deck);
+    for k in [
+        KEY_TWO, KEY_SPACE, KEY_THREE, KEY_SPACE, KEY_ONE, KEY_SPACE, KEY_THREE, KEY_ZERO, KEY_TWO,
+        KEY_ENTER,
+    ] {
+        tap(&mut s, k);
+    }
+    s = resume(&s, Step::Reel);
+    stand(&mut s, MapId::Basement, 12, 2);
+    tap(&mut s, KEY_E);
+    s = resume(&s, Step::Valves);
+    stand(&mut s, MapId::Basement, 30, 2);
+    open(&mut s, Modal::Panel);
+    for k in [
+        KEY_UP, KEY_RIGHT, KEY_UP, KEY_UP, KEY_UP, KEY_UP, KEY_RIGHT, KEY_UP, KEY_UP, KEY_ENTER,
+    ] {
+        tap(&mut s, k);
+    }
+    s = resume(&s, Step::Escape);
+    stand(&mut s, MapId::Basement, 1, 6);
+    tap(&mut s, KEY_E);
+    frames(&rl, &mut s, 16);
+    assert_eq!(s.map_id, MapId::Lobby);
+    for (side, outcome) in [(KEY_LEFT, Step::Warned), (KEY_RIGHT, Step::Erased)] {
+        let mut branch = resume(&s, Step::Tower);
+        stand(&mut branch, MapId::Rooftop, 4, 4);
+        open(&mut branch, Modal::Choice);
+        tap(&mut branch, side);
+        hold(&rl, &mut branch, Key(KEY_ENTER), 8);
+        assert_eq!(
+            branch.call.mode,
+            Modal::Choice,
+            "짧은 입력으로 확정되면 안 된다"
+        );
+        hold(&rl, &mut branch, Key(KEY_ENTER), 15);
+        assert_eq!(branch.call.mode, Modal::Ending);
+        resume(&branch, outcome);
+    }
+}
+
+#[test]
+#[ignore = "Requires a GL context. Run with --test-threads=1."]
+fn last_call_needs_three_real_exposures_and_supports_rewind() {
+    use crate::last_call::{Modal, Step};
+    use crate::world::{self, MapId::*};
+    use KeyboardKey::*;
+    use raylib::prelude::*;
+
+    let (mut rl, thread) = raylib::init().size(640, 360).hidden().build();
+    let mut fx = crate::postfx::new(&mut rl, &thread, true, 640, 360).unwrap();
+    let mut s = on_day(5);
+    s.progress.verified[..4].fill(true);
+    s.progress.loops = 1;
+    s.call.step = Step::Tower;
+    for (id, x, y, yaw, mask) in [
+        (Lobby, 25, 8, -FRAC_PI_2, 1),
+        (Basement, 16, 6, FRAC_PI_2, 3),
+        (Rooftop, 20, 5, -FRAC_PI_2, 7),
+    ] {
+        let loc = world::spawn_at(x, y);
+        crate::wire_world::swap_map(&mut s, id, loc);
+        pose(&mut s, loc.0, loc.1, 0.);
+        hold(&rl, &mut s, Key(KEY_TAB), 1);
+        hold(&rl, &mut s, Key(KEY_EIGHT), 1);
+        assert!(phone::camera_open(&s));
+        let eye = Vector3::new(loc.0, player::EYE_H, loc.1);
+        let cam = Camera3D::perspective(
+            eye,
+            Vector3::new(loc.0 + yaw.sin(), player::EYE_H, loc.1),
+            Vector3::new(0., 1., 0.),
+            65.,
+        );
+        // 방금 방향을 바꾸었다면 실제로 찍힌 프레임이 아직 빈 화면일 수 있다.
+        fx.finder = Some(crate::film::frame(&rl, cam, &s, fx.tw, fx.th));
+        s.player.yaw = yaw;
+        phone::take_shot(&mut s);
+        crate::film::collect(&mut s, &fx);
+        assert_ne!(s.call.evidence, mask);
+        fx.finder = Some(crate::film::frame(&rl, cam, &s, fx.tw, fx.th));
+        phone::take_shot(&mut s);
+        crate::film::collect(&mut s, &fx);
+        assert_eq!(s.call.evidence, mask);
+        assert!(s.phone.shots.is_empty());
+        assert_eq!(s.progress.loops, 1);
+        let mut loaded = on_day(5);
+        save::apply(&mut loaded, &save::parse(&save::to_text(&s)).unwrap()).unwrap();
+        assert_eq!(loaded.call.evidence, mask);
+        assert_eq!(
+            loaded.call.negatives.serialize(),
+            s.call.negatives.serialize()
+        );
+        s = loaded;
+    }
+    pose(&mut s, 9., 9., 0.);
+    hold(&rl, &mut s, Key(KEY_E), 1);
+    hold(&rl, &mut s, Key(KEY_ENTER), 14);
+    assert_eq!(s.call.step, Step::Confessed);
+    frames(&rl, &mut s, 48);
+    hold(&rl, &mut s, Key(KEY_R), 1);
+    assert_eq!((s.call.step, s.call.mode), (Step::Tower, Modal::Choice));
+    hold(&rl, &mut s, Key(KEY_SPACE), 1);
+    hold(&rl, &mut s, Key(KEY_ENTER), 14);
+    assert_eq!(s.call.step, Step::Warned);
+    assert_eq!(s.call.evidence, 7);
+}

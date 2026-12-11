@@ -78,7 +78,12 @@ pub fn swap_map(s: &mut GameState, to: MapId, spawn: (f32, f32)) {
             s.house_stash = Some(old); // 집 맵은 보관한다
         }
     }
+    if s.map_id == MapId::Basement && to == MapId::Lobby && s.call.step == crate::last_call::Step::Escape {
+        s.call.step = crate::last_call::Step::Tower;
+        s.toast.push("call.signal", 5.0);
+    }
     s.map_id = to;
+    s.world.cur = to;
     s.player.x = spawn.0;
     s.player.z = spawn.1;
     s.inspect_targets = inspect_for(to);
