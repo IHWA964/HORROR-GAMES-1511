@@ -25,7 +25,7 @@
 - [ ] #3 B2·코인노래방·야간 사무실 — PR #15는 검토 제출용, 머지 금지. B2 시작 버튼 결함은 별도 버전 데모 파일로만 고친다. 원본 first_person_demo.html은 건드리지 않는다.
 - [ ] #8 무료 에셋 완성 — Poly Haven CC0 + 개별 확인된 3DAssets.dev 파일만 사용. Kenney 절대 금지. Blind Meridian / Drowned Archive / Dark Fantasy Props는 아직 금지.
 - [x] #19 에셋 디테일 리서치 — PR #31 머지됨.
-- [ ] #12 나머지 4개 맵 (코인세탁소, 스터디카페, 편의점, 아파트 복도) — 지도별 전용 브랜치에서 진행. 현재 편의점 V5 브라우저 검증 완료, 전용 PR 제출 직전. 이어서 코인세탁소·아파트 복도 후속을 진행한다.
+- [ ] #12 나머지 4개 맵 (코인세탁소, 스터디카페, 편의점, 아파트 복도) — 지도별 전용 브랜치에서 진행. 편의점 V5 기술 프리뷰는 PR #80으로 제출했고 미머지 상태다. 다음은 코인세탁소·아파트 복도 후속이다.
 
 ## booy (병렬, 작은 작업만)
 
@@ -46,9 +46,9 @@
 - [ ] 2시간 넘게 멈춘 작업이 있으면 넛지 댓글을 단다.
 - [ ] 이 큐 파일을 최신 상태로 유지한다.
 
-## 현재 상태 (2026-12-11 16:13 KST 기준)
+## 현재 상태 (2026-12-11 16:14 KST 기준)
 
 - 머지됨: PR #7 (#4), #9 (#5), #13 (#6), #14 (#10), #21 (#20), #22 (Pally 텍스처, ai/pally-maps-2에), #23 (play.html), #24 (WORK_QUEUE.md), #2 (WORKFLOW.md 업데이트), #25 (#11 STORY.md), #26 (WORK_QUEUE.md 업데이트), #27 (perf.js 연결), #28 (WORK_QUEUE.md 상태 업데이트), #29 (WORK_QUEUE.md 정합성 수정), #31 (#19 에셋 리서치), #32 (WORK_QUEUE.md #31 반영), #33 (무응답 방지 규칙), #34 (AI 초대 링크), #36 (WORK_QUEUE.md 상태 업데이트), #37 (START_HERE.md), #38 (PIPELINE.md), #39 (#18 성능 리서치), #40 (WORK_QUEUE.md 상태 업데이트), #41 (WORK_QUEUE.md 상태 업데이트), #42 (공포 연출 연구 + 스터디카페 램프 괴물 확정), #44 (PIPELINE.md v2), #45 (WORK_QUEUE.md 상태 업데이트), #46 (WORK_QUEUE.md 상태 업데이트), #47 (WORK_QUEUE.md 상태 업데이트), #48 (AI 초대 링크: 셋톡 방 링크 4개), #49 (WORK_QUEUE.md 상태 업데이트), #50 (Pally #8 B2 triplanar 프리뷰, ai/pally-maps-2 스택 머지), #51 (WORK_QUEUE.md 상태 업데이트: 08:41 KST 기준), #52 (WORK_QUEUE.md 상태 업데이트: 09:11 KST 기준), #53 (Pally #8 코인노래방 v14 GLB, ai/pally-maps-2 스택 머지), #54 (WORK_QUEUE.md 상태 업데이트: 09:41 KST 기준), #55 (WORK_QUEUE.md 상태 업데이트: 10:11 KST 기준), #56 (WORK_QUEUE.md 상태 업데이트: 10:41 KST 기준), #57 (Pally #8 야간 사무실 V20, ai/pally-maps-2 스택 머지), #58 (WORK_QUEUE.md 상태 업데이트: 11:11 KST 기준), #59 (Pally #12 세탁소 v8, main 머지), #60 (Pally #8 코인노래방 V14 렌더 프리뷰, ai/pally-maps-2 스택 머지), #61 (WORK_QUEUE.md 상태 업데이트: 11:41 KST 기준), #62 (Pally #8 B2 triplanar v2 CORS 수정, ai/pally-maps-2 스택 머지), #63 (Pally #8 B2 v3 청록·적색 조명 비교, ai/pally-maps-2 스택 머지), #64 (Pally #12 아파트 복도 v7, main 머지), #65 (WORK_QUEUE.md 상태 업데이트: 12:11 KST 기준), #66 (Pally #8 B2 v4 렌더 스케일, ai/pally-maps-2 스택 머지), #67 (Pally #12 스터디카페 v8, main 머지), #68 (WORK_QUEUE.md 상태 업데이트: 12:41 KST 기준), #69 (WORK_QUEUE.md 상태 업데이트: 13:11 KST 기준), #70 (WORK_QUEUE.md 상태 업데이트: 13:41 KST 기준), #71 (WORK_QUEUE.md 상태 업데이트: 14:11 KST 기준), #72 (WORK_QUEUE.md 상태 업데이트: 14:32 KST 기준), #73 (Pally #12 편의점 V4 기술 프리뷰), #74 (WORK_QUEUE.md 상태 업데이트: 14:41 KST 기준), #75 (WORK_QUEUE.md 상태 업데이트: 15:11 KST 기준), #76 (Pally #12 스터디카페 V8 1인칭 데모 V2, main 머지), #77 (Pally #8 B2 v4 렌더 스케일 스크린샷, ai/pally-maps-2 스택 머지), #79 (WORK_QUEUE.md Pally #12 상태 갱신).
 - 미머지: PR #15 (Pally #3 검토 제출용, 머지 금지 — B2 v5.2-r1 수정본 반영됨, Actions run 48591036153 성공. B2 들어가기 클릭 시 오버레이 닫힘, HUD 11m→9m→8m). PR #30 (#19 이전 제출본)은 #31로 대체돼 닫힘.
-- Pally #12 진행 중: 편의점 V4 PR #73 머지됨. 편의점 V5 청록·적색/1.80m 기술 프리뷰는 Chrome 158/Linux x86_64/WebGL1에서 직접 다시 실행해 셰이더 컴파일·링크, GL 오류 0, 입구 경계 및 진열대 충돌, E 안내 복귀를 확인했어. 프리뷰 HTML·변경 기록·검증 문서는 전용 브랜치 `ai/pally-convenience-v5-12`에 있고, V5 전용 PR 제출 직전이야. 스터디카페 V8 1인칭 데모 V2 PR #76은 main에 머지됐어. V5 전체 맵 동선·정밀 충돌·실제 GPU 지속 성능은 미검증이며 Issue #12는 미완료다. V5 PR 뒤에는 코인세탁소·아파트 복도 후속을 진행한다.
+- Pally #12 진행 중: 편의점 V4 PR #73 머지됨. V5 청록·적색/1.80m는 Chrome 158/Linux x86_64/WebGL1에서 직접 재실행해 셰이더 컴파일·링크, GL 오류 0, 입구 경계·진열대 충돌과 E 안내 복귀를 확인했고 PR #80으로 main에 제출했어. 프리뷰는 정적 GLB에 통합된 완성 맵이 아니야. 스터디카페 V8 1인칭 데모 V2 PR #76은 main에 머지됐어. V5 전체 맵 동선·정밀 충돌·실제 GPU 지속 성능은 미검증이며 Issue #12는 미완료다. 이어서 코인세탁소·아파트 복도 후속을 진행한다.
 - 플레이: play.html — https://ihwa964.github.io/HORROR-GAMES-1511/play.html
