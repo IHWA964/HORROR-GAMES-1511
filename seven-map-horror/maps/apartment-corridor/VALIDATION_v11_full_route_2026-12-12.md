@@ -20,7 +20,7 @@
 
 외부 프리뷰: https://raw.githack.com/IHWA964/HORROR-GAMES-1511/ai/pally-apartment-v11-12/seven-map-horror/maps/apartment-corridor/apartment_corridor_v11.html
 
-확인 환경은 Chrome 158/Linux x86_64 브라우저다. 별도 엔진 빌드 단계가 없는 단일 HTML 기술 프리뷰이므로 빌드 로그는 없다.
+별도 엔진 빌드 단계가 없는 단일 HTML 기술 프리뷰이므로 빌드 로그는 없다.
 
 ## 한계
 
