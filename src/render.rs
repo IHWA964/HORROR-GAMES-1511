@@ -266,7 +266,7 @@ pub fn draw_scene(
             let cy = door.cy as i32;
             let cxf = door.cx as f32 * CELL + CELL * 0.5;
             let czf = door.cy as f32 * CELL + CELL * 0.5;
-            let w = (CELL * (1.0 - door.open)).max(0.05);
+            let w = doors::panel_width(door.open);
             let (f, tm) = cell_light(s, p, door.cx, door.cy, cxf, czf, flicker, time, h2, &water);
             // 문 틈 어둠: 조금만 열린 문 칸을 어둡게 한다(visual_fx::door_gap_dark)
             let f = f * (1.0 - vf::door_gap_dark(door.open));
@@ -295,7 +295,7 @@ pub fn draw_scene(
 
         // 장식 층: 바닥 장판, 벽 아랫부분, 문틀, 소품 디테일(맵 칸 위에 얹는다)
         if s.map_id == crate::world::MapId::House {
-            decor::draw(&mut d3, s, time, flicker); // 집 장식은 집 맵에서만
+            decor::draw(&mut d3, s, time, flicker, tex);
         }
 
         // 물건: 신문지 + 컵 + 물, 머리카락(남은 올 수는 진행 상태에서 읽는다)
@@ -305,62 +305,12 @@ pub fn draw_scene(
             let (f, tm) = cell_light(s, p, pr.cx, pr.cy, wx, wz, flicker, time, h2, &water);
             match pr.kind {
                 PropKind::Water => {
-                    match tex {
-                        // [TEXTURE] 신문지 위의 컵: 신문지 모델
-                        Some(a) => d3.draw_model_ex(
-                            &a.paper,
-                            Vector3::new(wx, 0.01, wz),
-                            up,
-                            0.0,
-                            Vector3::new(0.5, 0.01, 0.5),
-                            tinted(Color::WHITE, f, tm),
-                        ),
-                        None => d3.draw_cube(
-                            Vector3::new(wx, 0.01, wz),
-                            0.5,
-                            0.01,
-                            0.5,
-                            tinted(Color::new(200, 200, 190, 255), f, tm),
-                        ),
-                    }
-                    let cup = tinted(Color::new(230, 230, 240, 255), f, tm);
-                    d3.draw_cube(Vector3::new(wx, 0.016, wz), 0.14, 0.012, 0.14, cup);
-                    // 옆면 사이의 빈 공간에 수면을 표시한다.
-                    for sign in [-1.0, 1.0] {
-                        d3.draw_cube(Vector3::new(wx + sign * 0.064, 0.066, wz), 0.012, 0.10, 0.14, cup);
-                        d3.draw_cube(Vector3::new(wx, 0.066, wz + sign * 0.064), 0.116, 0.10, 0.012, cup);
-                    }
-                    let h = 0.09 * crate::game::water_amount(s, pr.house(), pr.amount);
-                    d3.draw_cube(
-                        Vector3::new(wx, 0.02 + h * 0.5, wz),
-                        0.112,
-                        h.max(0.01),
-                        0.112,
-                        tinted(Color::new(120, 170, 220, 255), f, tm),
+                    let amount = crate::game::water_amount(s, pr.house(), pr.amount);
+                    let spill = if s.cur_house == pr.house() { vf::water_bleed(s.spill_t) } else { 0.0 };
+                    crate::render_cup::draw(
+                        &mut d3, tex.map(|a| &a.paper), Vector3::new(wx, 0.0, wz),
+                        amount, spill, pr.house() == 5, |c| tinted(c, f, tm),
                     );
-    if s.spill_t > 0.0 && s.cur_house == pr.house() {
-                        // 쏟은 자리 번짐: 반경이 시간에 따라 넓어진다(water_bleed, 칸 비율 x 칸 크기의 절반)
-                        let rad = vf::water_bleed(s.spill_t) * CELL * 0.5;
-                        if rad > 0.01 {
-                            d3.draw_cube(
-                                Vector3::new(wx, 0.007, wz),
-                                rad * 2.0,
-                                0.004,
-                                rad * 2.0,
-                                tinted(Color::new(120, 170, 220, 255), f, tm),
-                            );
-                        }
-                    }
-                    if pr.house() == 5 {
-                        // 다섯 번째 집: 물이 넘쳐 신문지 밖으로 흐른다
-                        d3.draw_cube(
-                            Vector3::new(wx + 0.25, 0.012, wz + 0.1),
-                            0.7,
-                            0.008,
-                            0.45,
-                            tinted(Color::new(120, 170, 220, 255), f, tm),
-                        );
-                    }
                 }
                 PropKind::Hair => {
                     let n = progress::hair_count(&s.progress, pr.house(), s.hair_base[pr.house() - 1]);
@@ -497,17 +447,18 @@ fn cell_light(
     h2: f32,
     water: &[(usize, usize)],
 ) -> (f32, [f32; 3]) {
-    let base = light::cell_factor_acc(p, cx, cy, wx, wz, s.flashlight_on, flicker, time, h2, s.access.reduce_flicker);
+    let pixel_light = crate::lit::active();
+    let base = light::cell_factor_acc(p, cx, cy, wx, wz, s.flashlight_on && !pixel_light, flicker, time, h2, s.access.reduce_flicker);
     let f = base * crate::game::light_scale(s) * light::extra_mul(cx, cy, time, s.progress.loops > 0, water);
     // v13: 셰이더 조명이 켜지면 면 곱하기를 절반으로 약하게 한다(밝기는 셰이더가 더한다)
-    let f = if crate::lit::active() { 0.5 + 0.5 * f } else { f };
+    let f = if pixel_light { 0.8 + 0.2 * f } else { f };
     (f, light::tint_mul_for(cx, cy))
 }
 
 // 밝기 배수 f와 색온도 배수 tm을 함께 곱한다(RGB 채널마다 따로).
 fn tinted(c: Color, f: f32, tm: [f32; 3]) -> Color {
     let s = |v: u8, k: f32| (v as f32 * f * k).clamp(0.0, 255.0) as u8;
-    crate::look::grade(Color::new(s(c.r, tm[0]), s(c.g, tm[1]), s(c.b, tm[2]), 255))
+    crate::look::grade(Color::new(s(c.r, tm[0]), s(c.g, tm[1]), s(c.b, tm[2]), c.a))
 }
 
 // 시야 가장자리 그림자: 화면 좌우 가장자리를 어둡게 덮는다. 맥박처럼 천천히 세졌다 약해진다.

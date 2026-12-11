@@ -164,6 +164,12 @@ fn pick_model(list: &[Vec<Model>], cx: usize, cy: usize, salt: u32, age: usize) 
 }
 
 impl Photo {
+    pub fn bind_lit(&self, shader: &Shader) {
+        for model in self.wall.iter().chain(&self.floor).chain(&self.hall).flatten() {
+            crate::lit::bind_model(model, shader);
+        }
+    }
+
     pub fn wall_at(&self, cx: usize, cy: usize, age: usize) -> Option<&Model> {
         pick_model(&self.wall, cx, cy, 7, age)
     }

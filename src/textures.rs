@@ -31,6 +31,7 @@ pub struct Assets {
     pub door: Model,    // 나무 문
     pub ceiling: Model, // 천장
     pub paper: Model,   // 신문지(물 컵 밑)
+    pub upholstery: Option<Model>,
     pub mold: Model,    // 곰팡이 알파(decor.rs가 쓸 때 알파 혼합을 켜야 한다)
     pub photo: Option<photo_tex::Photo>, // v13_assets: 사진 텍스처(없으면 절차적)
     keep: Vec<Texture2D>, // 모델이 가리키는 텍스처의 주인. 이 벡터가 살아 있어야 그릴 수 있다.
@@ -56,9 +57,11 @@ impl Assets {
         let door = put_on_cube(rl, thread, tex_extra::to_image(&tex_extra::door_grain()), f, &mut keep)?;
         let ceiling = put_on_cube(rl, thread, tex_extra::to_image(&tex_extra::ceiling_leak()), f, &mut keep)?;
         let paper = put_on_cube(rl, thread, img_newspaper(HUE_NONE), f, &mut keep)?;
+        let upholstery = Image::load_image("assets/textures/Fabric045_color.png").ok()
+            .and_then(|img| put_on_cube(rl, thread, img, f, &mut keep).ok());
         let mold = put_on_cube(rl, thread, img_mold(), f, &mut keep)?;
         let photo = photo_tex::load(rl, thread);
-        Ok(Assets { wall_v, floor_v, hall_v, door, ceiling, paper, mold, keep, photo })
+        Ok(Assets { wall_v, floor_v, hall_v, door, ceiling, paper, upholstery, mold, keep, photo })
     }
 
     // v11_tex: 칸 좌표 해시로 변주를 고른다(같은 칸은 늘 같다).
@@ -88,6 +91,12 @@ impl Assets {
         }
         for m in [&self.door, &self.ceiling, &self.paper, &self.mold] {
             crate::lit::bind_model(m, sh);
+        }
+        if let Some(upholstery) = &self.upholstery {
+            crate::lit::bind_model(upholstery, sh);
+        }
+        if let Some(photo) = &self.photo {
+            photo.bind_lit(sh);
         }
     }
     // 텍스처 개수(진단용). 일곱 장이어야 한다.
@@ -334,12 +343,32 @@ fn img_newspaper(hue: Hue) -> Image {
     let mut img = new_img();
     for y in 0..SIZE {
         for x in 0..SIZE {
-            let n = (fbm(x, y, 71) - 0.5) * 10.0;
-            let fold = if x == SIZE / 2 { 0.93 } else { 1.0 };
-            let in_line = y % 4 == 1 || y % 4 == 2;
-            let ink = in_line && x >= 3 && x < SIZE - 3 && hash(x / 3, y / 4, 72) > 0.42;
-            let rgb = if ink { [58.0, 55.0, 50.0] } else { [222.0 + n, 214.0 + n, 190.0 + n] };
-            put(&mut img, x, y, [rgb[0] * fold, rgb[1] * fold, rgb[2] * fold], 255.0, hue);
+            let fiber = (fbm(x, y, 71) - 0.5) * 10.0 + (hash(x, y, 73) - 0.5) * 7.0;
+            let fold = smooth_step(3.0, 0.0, (x - 73).abs() as f32) * 13.0;
+            let edge = 9.0 * smooth_step(3.0, 0.0, edge_dist(x, y));
+            let column = (x - 7).div_euclid(39);
+            let pos = (x - 7).rem_euclid(39);
+            let inside = (7..121).contains(&x);
+            let masthead = (9..18).contains(&y) && (9..83).contains(&x)
+                && x % 7 < 5 && (y % 5 < 2 || x % 7 == 0);
+            let rule = inside && y == 23;
+            let headline = inside && (29..34).contains(&y) && pos < 34
+                && (y % 4 < 2 || pos % 6 < 2);
+            let photo = (9..44).contains(&x) && (42..69).contains(&y);
+            let line_end = 35 - (hash(column, y / 4, 76) * 13.0) as i32;
+            let body = inside && (40..120).contains(&y) && pos < line_end && y % 4 < 2
+                && hash((pos + y % 4) / 2, y / 4, 72) > 0.25;
+            let ink = if masthead || rule || headline {
+                104.0
+            } else if photo {
+                50.0 + 45.0 * noise(x, y, 9, 77) + 15.0 * ((x + y) % 2) as f32
+            } else if body {
+                69.0
+            } else {
+                0.0
+            };
+            let v = fiber - fold - edge - ink;
+            put(&mut img, x, y, [196.0 + v, 190.0 + v, 176.0 + v], 255.0, hue);
         }
     }
     img

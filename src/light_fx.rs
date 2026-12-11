@@ -1,6 +1,4 @@
-// v11_light: 빛 웅덩이, 접지 그림자, 벽 모서리 어둠 띠, 문틈 빛, 손전등 원뿔.
-// 셰이더 없이 raylib 기본 3D 그리기(반투명 얇은 원반과 큐브)만 쓴다.
-// render.rs 의 3D 블록 끝에서 한 번 호출한다. 큐브를 다 그린 뒤라서 반투명이 마지막에 놓인다.
+// 픽셀 조명 셰이더가 없을 때 사용하는 바닥의 빛 웅덩이와 벽 모서리 음영.
 // 거리 컬링: 플레이어 주변 cull 미터 안의 칸과 물건만 그린다. 값은 data/lighting/fx.txt.
 use std::sync::OnceLock;
 
@@ -9,7 +7,6 @@ use raylib::prelude::*;
 use crate::game::GameState;
 use crate::light;
 use crate::map::{house_at, is_solid_char, Map, CELL, WALL_H};
-use crate::player::forward;
 
 pub const DATA_PATH: &str = "data/lighting/fx.txt";
 
@@ -22,8 +19,6 @@ pub struct Fx {
     pub pool_r: f32,
     pub max_pools: usize,
     pub band_alpha: u8,
-    pub shadow_alpha: u8,
-    pub cone_alpha: u8,
 }
 
 static FX: OnceLock<Fx> = OnceLock::new();
@@ -57,8 +52,6 @@ pub fn parse(text: &str) -> Fx {
         pool_r: get("pool_r", 1.6).clamp(0.5, 4.0),
         max_pools: get("max_pools", 40.0).clamp(0.0, 120.0) as usize,
         band_alpha: get("band_alpha", 70.0).clamp(0.0, 255.0) as u8,
-        shadow_alpha: get("shadow_alpha", 90.0).clamp(0.0, 255.0) as u8,
-        cone_alpha: get("cone_alpha", 40.0).clamp(0.0, 255.0) as u8,
     }
 }
 
@@ -132,26 +125,11 @@ fn wall_bands<D: RaylibDraw3D>(d: &mut D, m: &Map, cx: usize, cy: usize, f: &Fx)
     }
 }
 
-// 시선 쪽 손전등 원뿔: 앞쪽으로 점점 넓고 흐린 사각 판 네 장.
-fn flash_cone<D: RaylibDraw3D>(d: &mut D, s: &GameState, f: &Fx) {
-    let p = &s.player;
-    let (fx0, fz0) = forward(p.yaw);
-    for i in 1..=4 {
-        let dist = i as f32 * 1.6;
-        let size = 0.5 + 0.35 * i as f32;
-        let a = (f.cone_alpha as f32 / i as f32).clamp(0.0, 255.0) as u8;
-        d.draw_cube(
-            Vector3::new(p.x + fx0 * dist, 0.03, p.z + fz0 * dist),
-            size,
-            0.004,
-            size,
-            Color::new(230, 230, 200, a),
-        );
-    }
-}
-
 // 3D 블록 끝에서 호출한다. d는 begin_mode3D 안의 그리기 대상이다.
 pub fn draw<D: RaylibDraw3D>(d: &mut D, s: &GameState, time: f32) {
+    if crate::lit::active() {
+        return;
+    }
     let f = fx();
     let p = &s.player;
     let m = &s.map;
@@ -214,48 +192,5 @@ pub fn draw<D: RaylibDraw3D>(d: &mut D, s: &GameState, time: f32) {
                 }
             }
         }
-    }
-
-    // 물건 아래 접지 그림자(얇은 어두운 판)
-    for pr in &m.props {
-        let wx = pr.cx as f32 * CELL + CELL * 0.5;
-        let wz = pr.cy as f32 * CELL + CELL * 0.5;
-        let dx = wx - p.x;
-        let dz = wz - p.z;
-        if dx * dx + dz * dz > cull2 {
-            continue;
-        }
-        d.draw_cube(
-            Vector3::new(wx, 0.006, wz),
-            CELL * 0.7,
-            0.004,
-            CELL * 0.7,
-            Color::new(0, 0, 0, f.shadow_alpha),
-        );
-    }
-
-    // 문틈으로 새는 빛(조금 열린 문 칸에 가는 밝은 선)
-    for door in &m.doors {
-        if door.open <= 0.02 || door.open >= 0.98 {
-            continue;
-        }
-        let wx = door.cx as f32 * CELL + CELL * 0.5;
-        let wz = door.cy as f32 * CELL + CELL * 0.5;
-        let dx = wx - p.x;
-        let dz = wz - p.z;
-        if dx * dx + dz * dz > cull2 {
-            continue;
-        }
-        d.draw_cube(
-            Vector3::new(wx, 0.02, wz),
-            CELL * 0.9,
-            0.01,
-            0.05,
-            Color::new(255, 235, 190, 160),
-        );
-    }
-
-    if s.flashlight_on {
-        flash_cone(d, s, f);
     }
 }
