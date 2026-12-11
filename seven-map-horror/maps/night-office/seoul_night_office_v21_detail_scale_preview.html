@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>서울 야간 사무실 V21 렌더 선명도 프리뷰</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#071014;color:#e7edf0}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden}
+#scene{position:fixed;inset:0;width:100%;height:100%;border:0;background:#071014}
+#panel{position:fixed;z-index:2;top:10px;left:10px;right:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;border:1px solid #42606a;border-radius:8px;background:rgba(4,12,16,.94);box-shadow:0 4px 18px #0009}
+#panel strong{font-size:14px;letter-spacing:.02em}
+#status{flex-basis:100%;margin:0;color:#b7c9ce;font-size:12px;line-height:1.45}
+button{min-height:34px;padding:6px 10px;border:1px solid #58727a;border-radius:6px;background:#14252b;color:#f2f6f7;font:inherit;font-size:12px;cursor:pointer}
+button:hover,button:focus-visible{border-color:#96d6d9;background:#1d373d;outline:2px solid #80c9ce55}
+.tag{border:1px solid #40545b;border-radius:999px;padding:3px 8px;color:#b7c9ce;font-size:11px}
+</style>
+</head>
+<body>
+<iframe id="scene" title="야간 사무실 V20 재질 실험 장면" src="./seoul_night_office_v20_polyhaven_basecolor.html" allow="pointer-lock"></iframe>
+<div id="panel" role="group" aria-label="렌더 선명도 선택">
+  <strong>야간 사무실 V21 · 렌더 선명도 프리뷰</strong>
+  <span class="tag">V20 장면을 감싸는 조작 프리뷰 · 새 지오메트리 없음</span>
+  <button type="button" data-mode="auto">자동 모드로 초기화</button>
+  <button type="button" data-mode="0.58">선명 58%</button>
+  <button type="button" data-mode="0.72">세밀 72%</button>
+  <p id="status" aria-live="polite">장면이 열린 뒤 안쪽의 “시연 시작”을 누르고 선명도를 선택하세요. 자동 모드는 V20을 다시 불러옵니다.</p>
+</div>
+<script>
+(()=>{
+  const frame=document.getElementById('scene');
+  const status=document.getElementById('status');
+  function apply(mode){
+    if(mode==='auto'){
+      status.textContent='V20 자동 해상도로 다시 불러오는 중…';
+      frame.src=frame.src;
+      return;
+    }
+    const scale=Number(mode);
+    if(!frame.contentWindow||!frame.contentDocument){
+      status.textContent='장면이 아직 준비되지 않았어요. 잠시 뒤 다시 선택하세요.';
+      return;
+    }
+    const script=frame.contentDocument.createElement('script');
+    script.textContent=`try{if(typeof renderScale!=="number"||typeof onResize!=="function")throw new Error("V20 scale controls are not ready");renderScale=${scale};scaleCooldown=Infinity;onResize();parent.postMessage({kind:"v21-scale",scale:renderScale},"*")}catch(error){parent.postMessage({kind:"v21-scale-error",message:String(error&&error.message||error)},"*")}`;
+    frame.contentDocument.body.appendChild(script);
+  }
+  document.querySelectorAll('[data-mode]').forEach(button=>button.addEventListener('click',()=>apply(button.dataset.mode)));
+  window.addEventListener('message',event=>{
+    if(event.source!==frame.contentWindow||!event.data)return;
+    if(event.data.kind==='v21-scale'){
+      const canvas=frame.contentDocument.querySelector('canvas');
+      const size=canvas?`${canvas.width}×${canvas.height}`:'캔버스 크기 확인 불가';
+      status.textContent=`수동 ${Math.round(event.data.scale*100)}% 고정 · 캔버스 ${size}. 자동 모드로 돌아가려면 “자동 모드로 초기화”를 누르세요.`;
+    }else if(event.data.kind==='v21-scale-error'){
+      status.textContent=`선명도 설정을 적용하지 못했어요: ${event.data.message}. 자동 모드로 다시 불러오세요.`;
+    }
+  });
+  frame.addEventListener('load',()=>{if(status.textContent.startsWith('V20 자동'))status.textContent='V20 자동 해상도로 다시 불러왔어요. 안쪽에서 장면을 시작하세요.';});
+})();
+</script>
+</body>
+</html>
