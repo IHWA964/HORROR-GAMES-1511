@@ -1,26 +1,21 @@
 # Coin Laundry V9 static validation
 
-## Directly observed V8 source
+## Artifact identity and static checks
 
-- Inspected the public `laundry_v8.glb` in iMeshh's browser viewer. It loaded without a remaining load error; the viewer reported 87 meshes, 11,402 triangles, 17,505 vertices, 32 materials, 0 animations, and dimensions 12.0 × 3.60 × 9.10 m.
-- In the angles viewed, the fire-extinguisher-shaped red object was separate from the dryer row and appeared against the left wall/corner. The floor remained partly open around tables/benches and a cart; no obvious complete blockage was visible. A static orbit view cannot establish walkability. The scene read as consistently stylized/flat, without an obvious severe lighting or missing-material fault.
+- Preserved source: `laundry_v8.glb`, 708,124 bytes, SHA-256 `6538a5940ae800620b39fa2adcf08bc98156a24551f9e9b49c50dab617e6361a`. The source remains unchanged.
+- Output: `laundry_v9_pbr_surface_detail.glb`, 865,736 bytes, SHA-256 `0530e0a1819917391b9c83e334cd3ccd90b68541f9716269be1d5508b2640ae1`. After the owner imported V9, I fetched the branch's raw GitHub file and independently calculated this SHA-256; it matches the manifest and recorded candidate.
+- Existing GLB static checks recorded in `MANIFEST_SHA256.json`: GLB v2 chunks and JSON/BIN lengths checked; 87 meshes and nodes preserved; node transforms and mesh accessors preserved; all source primitives retain UV0; source geometry BIN bytes remain an unchanged prefix; four embedded 256 × 256 PNGs decode; only floor and exposed plaster surfaces use the new detail materials.
 
-## V9 static checks run
+## Fresh V9 browser appearance review
 
-- Input `laundry_v8.glb`: `708,124` bytes, SHA-256 `6538a5940ae800620b39fa2adcf08bc98156a24551f9e9b49c50dab617e6361a`; matches the V8 value recorded in the merged PR #59.
-- Output `laundry_v9_pbr_surface_detail.glb`: `865,736` bytes, SHA-256 `0530e0a1819917391b9c83e334cd3ccd90b68541f9716269be1d5508b2640ae1`; glTF binary version 2; JSON and BIN chunk lengths checked.
-- Meshes: 87 preserved; nodes: 87 and node transforms unchanged; accessors and mesh vertex/index attributes unchanged. All 87 source mesh primitives retain TEXCOORD_0.
-- Materials: 32 source materials preserved; two new materials added. Only `laundry_floor` and `laundry_back_wall`, `laundry_left_rear_wall`, `laundry_right_rear_wall` are rebound to the new floor/plaster detail materials.
-- Four 256 × 256 PNG images are embedded in the GLB buffer, decoded and verified. New textures reference the embedded images. Source BIN geometry bytes are an unchanged prefix of the new BIN.
-
-## V9 browser appearance review
-
-- Opened the branch-pinned V9 GLB in iMeshh's browser viewer: https://raw.githack.com/IHWA964/HORROR-GAMES-1511/ai/pally-laundry-v9-12/seven-map-horror/maps/laundry-study/laundry_v9_pbr_surface_detail.glb
-- The viewer loaded the V9 scene and reported 87 meshes, 11,402 triangles, 17,505 vertices, 32 materials, and dimensions 12.0 × 3.60 × 9.10 m.
-- In the angles inspected, floor tile seams and subtle wall surface variation were visible. No obvious material error, severe overlap, or route blockage was visible. This is an appearance check from a static viewer, not proof of walkability or collision behavior.
+- Opened the branch-pinned V9 URL below in the iMeshh browser viewer. The scene loaded without a viewer error. Inspector: 87 meshes, 11,402 triangles, 17,505 vertices, 32 materials, 0 animations, 845.4 KB, dimensions 12.0 × 3.60 × 9.10 m.
+- From front/elevated and side/detail angles, the floor shows a blue-gray square tile grid with dark grout and modest tone variation. The interior wall appears pale cream with light stippling; the exposed side wall has a rougher tan/brown mottled texture. I saw no obvious missing-material or severe texture fault in these views.
+- A small yellow or yellow-black A-frame-like object appeared near the aisle/table/machine group. I could not identify it confidently as the fire extinguisher or verify its clearance from the dryers in the rendered views. Therefore this V9 review does not establish extinguisher placement; the existing object geometry was not changed based on an uncertain visual identification.
+- The angles inspected showed no obvious complete route blockage, but a static orbit view cannot establish walkability, collision clearance, or every possible overlap.
 
 ## Run, build, and limits
 
-- Open the branch-pinned GLB URL above in a compatible GLB viewer such as iMeshh. The file is also available at `seven-map-horror/maps/laundry-study/laundry_v9_pbr_surface_detail.glb` on branch `ai/pally-laundry-v9-12`.
-- No executable laundromat gameplay demo or build command is present in the reviewed package, so no game build was run and there is no build log.
-- Not tested: in-game shader/render compatibility, player route, movement, interactions, capsule collision or snagging, dynamic lighting, long-session or real-GPU performance. This is a static material-detail variant, not a completed/playable map.
+- Public branch-pinned GLB: https://raw.githack.com/IHWA964/HORROR-GAMES-1511/ai/pally-laundry-v9-12/seven-map-horror/maps/laundry-study/laundry_v9_pbr_surface_detail.glb
+- Open that URL in a compatible GLB viewer such as iMeshh. The GLB is also at `seven-map-horror/maps/laundry-study/laundry_v9_pbr_surface_detail.glb` on branch `ai/pally-laundry-v9-12`.
+- No executable laundromat gameplay demo or game build command is present in the reviewed package; no game build was run and no build log exists. This is a static material-detail variant, not a completed or playable map.
+- Not tested: game-runtime shader/render compatibility, player route, movement, interactions, capsule collision or snagging, dynamic lighting, long-session performance, or real-GPU performance. Full route clearance and the extinguisher's visual identity/placement remain unverified.
