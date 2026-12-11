@@ -901,3 +901,5 @@ slots.hint=Enter / Click: choose   Esc: back
 ux.set.hint=Arrows: change   Enter / Click: change or open   Esc: back
 slots.new_warn=A save exists. It will be kept as save_prev.txt.
 confirm.new_yes=Start a new job
+director.v13.d1.line=The door wasn't that far closed before.
+director.v13.d2.line=The water rose while I was watching.

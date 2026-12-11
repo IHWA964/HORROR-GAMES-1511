@@ -323,19 +323,19 @@ pub fn draw_scene(
                             tinted(Color::new(200, 200, 190, 255), f, tm),
                         ),
                     }
-                    d3.draw_cube(
-                        Vector3::new(wx, 0.06, wz),
-                        0.12,
-                        0.1,
-                        0.12,
-                        tinted(Color::new(230, 230, 240, 255), f, tm),
-                    );
-                    let h = 0.08 * pr.amount.clamp(0.0, 1.0);
+                    let cup = tinted(Color::new(230, 230, 240, 255), f, tm);
+                    d3.draw_cube(Vector3::new(wx, 0.016, wz), 0.14, 0.012, 0.14, cup);
+                    // 옆면 사이의 빈 공간에 수면을 표시한다.
+                    for sign in [-1.0, 1.0] {
+                        d3.draw_cube(Vector3::new(wx + sign * 0.064, 0.066, wz), 0.012, 0.10, 0.14, cup);
+                        d3.draw_cube(Vector3::new(wx, 0.066, wz + sign * 0.064), 0.116, 0.10, 0.012, cup);
+                    }
+                    let h = 0.09 * crate::game::water_amount(s, pr.house(), pr.amount);
                     d3.draw_cube(
                         Vector3::new(wx, 0.02 + h * 0.5, wz),
-                        0.1,
+                        0.112,
                         h.max(0.01),
-                        0.1,
+                        0.112,
                         tinted(Color::new(120, 170, 220, 255), f, tm),
                     );
     if s.spill_t > 0.0 && s.cur_house == pr.house() {

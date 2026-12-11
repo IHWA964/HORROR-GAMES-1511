@@ -81,6 +81,7 @@ fn state_with(map: Map) -> GameState {
         clock_min: 540.0,
         scare: Scare::new(),
         water_sfx: [false; HOUSE_COUNT],
+        room_out: [false; 2],
         home,
         cur_house: 0,
         spill_t: 0.0,

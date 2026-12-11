@@ -1,0 +1,3 @@
+# FO 2: 기존 세트피스 뒤에 붙여 저장 파일의 발동 비트 순서를 유지한다.
+id=v13_d1_door_shut day=1 house=1 time=09:30-11:00 do=seq:sp_d1_door_shut
+id=v13_d2_water_watch day=2 house=2 time=10:00-11:30 do=seq:sp_d2_water_watch
