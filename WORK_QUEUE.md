@@ -35,7 +35,7 @@
 - [x] #20 바이럴 리서치 — PR #21 머지됨.
 - [x] #11 STORY.md 업로드 — PR #25 머지됨. Issue #11 종료.
 - [x] booy 다음 작업 1 (PR 올림, ai/booy-queue-status-1): WORK_QUEUE.md "현재 상태" 섹션 업데이트 — 머지된 PR #2, #24, #25 반영, 날짜를 오늘 기준으로.
-- [ ] booy 다음 작업 2: play.html 5개 링크 점검 (Issue #35) — booy 2시간 무응답으로 찰떡이에게 넘김. #16 뒤에 찰떡이가 함.
+- [ ] booy 다음 작업 2: play.html 5개 링크 점검 (Issue #35) — booy 2시간 무응답으로 찰떡이에게 넘김. 찰떡이 복귀 시 #35부터 (#17은 총괄 직접 수행).
  — 물 반 컵 빌드, 이동 테스트, 충돌 테스트, B2 데모, 야간 사무실 V19가 다 열리는지 확인하고, 안 되는 게 있으면 새 이슈로 보고.
 - [x] booy 다음 작업 3: perf.js 연결 — PR #27 머지됨. — PR #13 후속. `seven-map-horror/index.html`과 `test.html`에 `<script src="perf.js"></script>`를 `</body>` 앞에 추가. 파일 2개만 수정.
 
