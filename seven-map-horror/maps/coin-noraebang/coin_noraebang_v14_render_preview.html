@@ -64,10 +64,11 @@ button:hover,button:focus-visible{border-color:#d58a77;background:#263235;outlin
       const name=material?.name||'(no material)';useCount.set(name,(useCount.get(name)||0)+1);
       rows.push(`${mesh.name||'(unnamed mesh)'} → ${name}`);
     }
+    const glbUrl=new URL(viewer.getAttribute('src'),document.baseURI);
     const textureFiles=[];
     for(const image of doc.images||[])if(image.uri)textureFiles.push(image.uri);
     const checks=await Promise.all(textureFiles.map(async uri=>{
-      try{const r=await fetch(new URL(uri,viewer.src));return `${r.ok?'HTTP '+r.status:'HTTP '+r.status} ${uri}`}catch(error){return `FETCH ERROR ${uri}: ${error.message}`}
+      try{const r=await fetch(new URL(uri,glbUrl));return `HTTP ${r.status} ${uri}`}catch(error){return `FETCH ERROR ${uri}: ${error.message}`}
     }));
     auditOutput.textContent=[
       `GLB v${version}; declared bytes ${declared}; received bytes ${buffer.byteLength}; BIN chunk ${binType===0x004e4942?binBytes:'type mismatch'}`,
