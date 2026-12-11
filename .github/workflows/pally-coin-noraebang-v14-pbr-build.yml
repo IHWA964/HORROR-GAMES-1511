@@ -1,0 +1,41 @@
+name: Pally coin noraebang v14 UV PBR r1 build
+
+on:
+  push:
+    branches:
+      - ai/pally-assets-8
+    paths:
+      - .github/workflows/pally-coin-noraebang-v14-pbr-build.yml
+      - seven-map-horror/maps/coin-noraebang/build_v14_uv_pbr_r1.py
+      - seven-map-horror/maps/coin-noraebang/coin_noraebang_v14_uv_pbr_bundle.zip
+      - seven-map-horror/assets/polyhaven-cc0-pbr-1k/textures/wood_plank_wall_diff_1k.jpg
+      - seven-map-horror/assets/polyhaven-cc0-pbr-1k/textures/wood_plank_wall_nor_gl_1k.jpg
+      - seven-map-horror/assets/polyhaven-cc0-pbr-1k/textures/wood_plank_wall_arm_1k.jpg
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-static-glb:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout the feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: ai/pally-assets-8
+          persist-credentials: true
+      - name: Build and structurally validate the versioned GLB
+        run: python3 seven-map-horror/maps/coin-noraebang/build_v14_uv_pbr_r1.py
+      - name: Commit generated versioned asset and changelog to the feature branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- seven-map-horror/maps/coin-noraebang/coin_noraebang_v14_uv_pbr_r1.glb seven-map-horror/maps/coin-noraebang/CHANGELOG_v14_uv_pbr_r1.md
+          if git diff --cached --quiet; then
+            echo "No generated changes to commit."
+          else
+            git commit -m "build(coin-noraebang): generate v14 UV PBR r1"
+            git push origin HEAD:refs/heads/ai/pally-assets-8
+          fi
