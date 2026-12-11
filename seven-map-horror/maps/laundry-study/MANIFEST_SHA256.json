@@ -1,0 +1,37 @@
+{
+  "source_file": "laundry_v8.glb",
+  "source_sha256": "6538a5940ae800620b39fa2adcf08bc98156a24551f9e9b49c50dab617e6361a",
+  "output_file": "laundry_v9_pbr_surface_detail.glb",
+  "output_sha256": "0530e0a1819917391b9c83e334cd3ccd90b68541f9716269be1d5508b2640ae1",
+  "output_bytes": 865736,
+  "embedded_textures": [
+    {
+      "name": "laundry_v9_floor_basecolor.png",
+      "bytes": 64231,
+      "sha256": "e742dab088b5ca9d5af5d872d55155970b2b02c3871dbe457b886e2a02cb130d"
+    },
+    {
+      "name": "laundry_v9_floor_metallic_roughness.png",
+      "bytes": 30472,
+      "sha256": "1a5ab87beaecb5890ef2210c502d405e4c3e0423dd8c8d102bed817faeaf547f"
+    },
+    {
+      "name": "laundry_v9_plaster_basecolor.png",
+      "bytes": 39571,
+      "sha256": "445667b3dbd37da50242e26250aac2687c7f101942101bac6a1d3550e2e8056b"
+    },
+    {
+      "name": "laundry_v9_plaster_metallic_roughness.png",
+      "bytes": 22062,
+      "sha256": "38bb6599e81064e94515660953c48699cd2c5565d5d10e2c448ceed5a83eb5d6"
+    }
+  ],
+  "checks": {
+    "glb_v2_chunks": "passed",
+    "source_geometry_bin_prefix_unchanged": "passed",
+    "nodes_and_mesh_accessors_preserved": "passed",
+    "uv0_all_primitives": "passed",
+    "only_floor_and_exposed_plaster_rebound": "passed",
+    "embedded_png_decode": "passed"
+  }
+}
