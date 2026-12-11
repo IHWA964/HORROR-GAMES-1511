@@ -25,7 +25,7 @@ button:hover,button:focus-visible{border-color:#96d6d9;background:#1d373d;outlin
   <button type="button" data-mode="auto">자동 모드로 초기화</button>
   <button type="button" data-mode="0.58">선명 58%</button>
   <button type="button" data-mode="0.72">세밀 72%</button>
-  <p id="status" aria-live="polite">장면이 열린 뒤 안쪽의 “시연 시작”을 누르고 선명도를 선택하세요. 자동 모드는 V20을 다시 불러옵니다.</p>
+  <p id="status" aria-live="polite">선명도를 먼저 고른 뒤 안쪽의 “시연 시작”을 누르세요. 실행 후 포인터 잠금 중이면 Esc를 눌러 해제할 수 있어요.</p>
 </div>
 <script>
 (()=>{
@@ -43,7 +43,7 @@ button:hover,button:focus-visible{border-color:#96d6d9;background:#1d373d;outlin
       return;
     }
     const script=frame.contentDocument.createElement('script');
-    script.textContent=`try{if(typeof renderScale!=="number"||typeof onResize!=="function")throw new Error("V20 scale controls are not ready");renderScale=${scale};scaleCooldown=Infinity;onResize();parent.postMessage({kind:"v21-scale",scale:renderScale},"*")}catch(error){parent.postMessage({kind:"v21-scale-error",message:String(error&&error.message||error)},"*")}`;
+    script.textContent=`try{if(typeof renderScale!=="number"||typeof onResize!=="function")throw new Error("V20 scale controls are not ready");renderScale=${scale};scaleCooldown=Infinity;onResize();const pct=Math.round(renderScale*100);const info=document.getElementById("info");if(info){if(window.__v21InfoObserver)window.__v21InfoObserver.disconnect();const sync=()=>{const current=info.textContent||"";const next=current.replace(/[0-9]+% scale$/,pct+"% scale");if(next!==current)info.textContent=next};sync();window.__v21InfoObserver=new MutationObserver(sync);window.__v21InfoObserver.observe(info,{childList:true,characterData:true,subtree:true})}parent.postMessage({kind:"v21-scale",scale:renderScale},"*")}catch(error){parent.postMessage({kind:"v21-scale-error",message:String(error&&error.message||error)},"*")}`;
     frame.contentDocument.body.appendChild(script);
   }
   document.querySelectorAll('[data-mode]').forEach(button=>button.addEventListener('click',()=>apply(button.dataset.mode)));
