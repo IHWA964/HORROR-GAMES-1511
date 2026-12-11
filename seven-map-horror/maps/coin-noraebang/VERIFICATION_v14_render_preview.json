@@ -1,0 +1,89 @@
+{
+  "asset": "coin_noraebang_v14_uv_pbr_r1.glb",
+  "asset_bytes": 3336568,
+  "asset_sha256_from_merged_pr_53_changelog": "7458c2d64297c45e8345bde545804c114956ca22583f8e520217c9d14967e3d5",
+  "preview_html": "coin_noraebang_v14_render_preview.html",
+  "preview_html_tested_commit": "40efacceb63e3e581a6ae8df5c17c853f51d2243",
+  "preview_url": "https://raw.githack.com/IHWA964/HORROR-GAMES-1511/40efacceb63e3e581a6ae8df5c17c853f51d2243/seven-map-horror/maps/coin-noraebang/coin_noraebang_v14_render_preview.html",
+  "checked_on": "2026-12-11",
+  "browser_checks": {
+    "page_loaded": true,
+    "model_viewer_module": "3.5.0, HTTP 200",
+    "webgl_context": "WebGL2 available; model loaded and visible",
+    "glb_response": "HTTP 200",
+    "glb_version": "2.0",
+    "glb_bytes": 3336568,
+    "model_dimensions_m": [8.8, 3.5, 9.43],
+    "mesh_count": 22,
+    "primitive_count": 22,
+    "material_count": 23,
+    "punctual_light_count": 11,
+    "embedded_images": {
+      "count": 6,
+      "result": "image Blob responses observed; no individual image byte counts recorded in the final SHA-pinned pass"
+    },
+    "primitive_material_assignments": {
+      "terrazzo": 1,
+      "wall": 1,
+      "dark": 1,
+      "ceiling": 1,
+      "foam": 1,
+      "carpet": 1,
+      "vinyl": 1,
+      "steel": 1,
+      "black": 1,
+      "glass": 1,
+      "cyan": 1,
+      "magenta": 1,
+      "red": 1,
+      "warm": 1,
+      "screen": 1,
+      "glitch": 1,
+      "paper": 1,
+      "yellow": 1,
+      "wet": 1,
+      "can1": 1,
+      "can2": 1,
+      "can3": 1
+    },
+    "unused_materials": ["wood"],
+    "external_texture_probe": {
+      "request_type": "separate audit fetch, not evidence that the viewer used the textures",
+      "results": [
+        {"file": "wood_plank_wall_diff_1k.jpg", "http_status": 200, "bytes": 498698},
+        {"file": "wood_plank_wall_nor_gl_1k.jpg", "http_status": 200, "bytes": 683480},
+        {"file": "wood_plank_wall_arm_1k.jpg", "http_status": 200, "bytes": 436748}
+      ],
+      "render_use": "The wood material is unassigned to every primitive; these wood textures were not requested as render resources."
+    },
+    "camera_buttons": {
+      "overall": "35deg 68deg",
+      "low_angle": "0deg 82deg",
+      "side": "90deg 68deg",
+      "result": "All three changed camera orbit; drag orbit changed and overall view restored."
+    },
+    "visual_observations": [
+      "Low elongated rectangular exterior form.",
+      "Flat light-gray roof was brighter than the dark gray-brown patterned walls.",
+      "Front opening revealed a dark interior and pale floor with a small cyan-colored detail.",
+      "Dark teal/navy viewer background and centered framing with margin around the model."
+    ],
+    "javascript_or_page_errors": [],
+    "warnings": [
+      "Chromium reported a deprecated automatic software WebGL fallback warning.",
+      "GPU stall due to ReadPixels warnings appeared during render startup.",
+      "A favicon request failed separately; it did not prevent the model from loading."
+    ]
+  },
+  "build": {
+    "required": false,
+    "reason": "The added preview is static HTML/CSS/JS; it loads model-viewer 3.5.0 from Google CDN and the existing GLB. No build pipeline was added."
+  },
+  "not_tested": [
+    "Gameplay, first-person controls, interaction, movement, collision or snagging.",
+    "Long-duration performance or a production GPU benchmark.",
+    "Final map lighting and horror mood outside the neutral static viewer.",
+    "A corrective mesh assignment for the unused wood material; no intended target mesh was established from the current asset."
+  ],
+  "source_preservation": "The r1 GLB and source final-kit GLB were not modified."
+}
