@@ -17,12 +17,13 @@ try{
   const response=await fetch(sourceUrl.href,{cache:'no-store'});
   if(!response.ok)throw new Error('V3 소스 요청 실패: HTTP '+response.status);
   let html=await response.text();
-  const matcher=/function gapProbe\(name\)\{[\s\S]*?\n  function findSpawn/;
-  const patched=`function gapProbe(name){const parts=colliders.filter(c=>c.name.startsWith(name+'#'));if(parts.length<2)return null;const old=new THREE.Box3();parts.forEach(c=>old.union(new THREE.Box3(c.min,c.max)));let best=null,bestD=Infinity;const center=old.getCenter(new THREE.Vector3());for(let x=old.min.x-radius-.1;x<=old.max.x+radius+.1;x+=.05)for(let z=old.min.z-radius-.1;z<=old.max.z+radius+.1;z+=.05){const rx=Number(x.toFixed(3)),rz=Number(z.toFixed(3));if(!hitsBox(rx,rz,old)||overlaps(rx,rz))continue;const d=(rx-center.x)**2+(rz-center.z)**2;if(d<bestD){best={x:rx,z:rz,oldAggregateBlocked:true,allCurrentCollidersClear:true};bestD=d;}}return best;}
-  function findSpawn`;
-  const matches=html.match(matcher);
-  if(!matches||matches.length!==1)throw new Error('V3 gapProbe 함수가 정확히 하나 발견되지 않았습니다.');
-  html=html.replace(matcher,patched);
+  const startMarker='function gapProbe(name){';
+  const endMarker='function findSpawn(';
+  const startIndex=html.indexOf(startMarker);
+  const endIndex=startIndex<0?-1:html.indexOf(endMarker,startIndex);
+  if(startIndex<0||endIndex<0||html.indexOf(startMarker,startIndex+1)>=0||html.indexOf(endMarker,endIndex+1)>=0)throw new Error('V3 gapProbe/findSpawn 경계가 고유하게 확인되지 않았습니다.');
+  const patched=`function gapProbe(name){const parts=colliders.filter(c=>c.name.startsWith(name+'#'));if(parts.length<2)return null;const old=new THREE.Box3();parts.forEach(c=>old.union(new THREE.Box3(c.min,c.max)));let best=null,bestD=Infinity;const center=old.getCenter(new THREE.Vector3());for(let x=old.min.x-radius-.1;x<=old.max.x+radius+.1;x+=.05)for(let z=old.min.z-radius-.1;z<=old.max.z+radius+.1;z+=.05){const rx=Number(x.toFixed(3)),rz=Number(z.toFixed(3));if(!hitsBox(rx,rz,old)||overlaps(rx,rz))continue;const d=(rx-center.x)**2+(rz-center.z)**2;if(d<bestD){best={x:rx,z:rz,oldAggregateBlocked:true,allCurrentCollidersClear:true};bestD=d;}}return best;}`;
+  html=html.slice(0,startIndex)+patched+html.slice(endIndex);
   html=html.replace('<title>스터디카페 V8 1인칭 충돌 기술 데모 V3</title>','<title>스터디카페 V8 1인칭 충돌 기술 데모 V4</title>');
   html=html.replace('스터디카페 · V8 1인칭 기술 데모 V3','스터디카페 · V8 1인칭 기술 데모 V4');
   html=html.replace('기술 데모 · 분리 메시 AABB 보정 · 반경 기반 근사 충돌 · 완성 맵 아님','기술 데모 · V3 분리 AABB 유지 · 반올림 gap probe 재검사 · 완성 맵 아님');
