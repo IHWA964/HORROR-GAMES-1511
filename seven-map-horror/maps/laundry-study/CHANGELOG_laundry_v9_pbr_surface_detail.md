@@ -9,4 +9,6 @@
 
 ## Inspection
 
-Open `laundry_v9_pbr_surface_detail.glb` in a compatible GLB viewer. No game-engine build step exists for this static asset. V9 still needs direct browser appearance review after repository import; gameplay, movement, collision, lighting in a game runtime, and performance are not established by this texture pass.
+- Opened the branch-pinned V9 GLB in iMeshh. The viewer reported 87 meshes, 11,402 triangles, 17,505 vertices, 32 materials, and dimensions 12.0 × 3.60 × 9.10 m. Floor-tile seams and subtle wall surface variation were visible; no obvious material error, severe overlap, or route blockage was visible in the angles inspected.
+- Open `laundry_v9_pbr_surface_detail.glb` in a compatible GLB viewer. The public branch URL and viewing limits are recorded in `VALIDATION_laundry_v9_pbr_surface_detail.md`.
+- No game-engine build step exists for this static asset. Gameplay, movement, collision, game-runtime lighting, and performance are not established by this material pass.
