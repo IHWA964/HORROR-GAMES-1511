@@ -1,0 +1,14 @@
+# 물 반 컵 1~5호 재현 구도. 저장 파일 없이 실행한다.
+# cargo run --release -- --autoshot shots data/autoshot_glass.txt
+# 3호 거울은 6프레임과 45프레임에 같은 곳을 응시한다. 카메라는 청소 전이다.
+cup1|play|house|4.5|3|0|-56.31|1|0|18|
+cup2|play|house|12.5|3|0|-56.31|2|0|18|
+mirror3_flash|play|house|17.5|2.5|0|-4|3|0|6|
+mirror3_clear|play|house|17.5|2.5|0|-4|3|0|45|
+window3|play|house|18.5|2.5|0|-4|3|0|18|
+window4|play|house|31.5|2.5|0|-4|4|0|18|
+camera4|play|house|28.5|3|0|-56.31|4|0|36|phone=camera
+window5|play|house|39.5|2.5|0|-4|5|0|18|
+water5|play|house|36.5|3|0|-56.31|5|0|18|
+water5_side|play|house|37|2.725|-65.77|-53.83|5|0|18|
+water5_spread|play|house|36.5|3|0|-56.31|5|0|18|spill=20
