@@ -1,0 +1,59 @@
+{
+  "environment": {
+    "os": "linux",
+    "node": "v20.20.2",
+    "playwright": "1.49.0",
+    "chromium": "131.0.6778.33",
+    "viewport": "1280x720",
+    "deviceScaleFactor": 1,
+    "webgl": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "rendering": "SwiftShader software WebGL2",
+    "headSha": "db343ff8a665047a5a4573723670a923b85be9f5"
+  },
+  "checks": {
+    "pageReady": true,
+    "webgl2": true,
+    "shaderProgramReady": true,
+    "glError": 0,
+    "primitives": 32,
+    "drawCalls": 32,
+    "texturesLoaded": 6,
+    "initialScale": 0.75,
+    "fullBuffer": {
+      "width": 1280,
+      "height": 720
+    },
+    "halfBuffer": {
+      "width": 640,
+      "height": 360
+    },
+    "bufferDimensionsRespondToScale": true,
+    "balancedScale": 0.75,
+    "orbitDragChangedYaw": true,
+    "consoleAndPageErrors": [],
+    "httpErrors": []
+  },
+  "performance": {
+    "sampleDurationMs": 5000,
+    "at0_5x": {
+      "durationMs": 5028.600000000009,
+      "frames": 155,
+      "fps": 30.823688501769823,
+      "medianFrameMs": 33.30000000000018,
+      "p95FrameMs": 33.400000000000546
+    },
+    "at1_0x": {
+      "durationMs": 5018.000000000009,
+      "frames": 82,
+      "fps": 16.34117178158626,
+      "medianFrameMs": 66.60000000000036,
+      "p95FrameMs": 83.29999999999927
+    },
+    "halfVsFullFpsChangePercent": 88.62593768522102
+  },
+  "notes": [
+    "A lower drawing-buffer scale changes the tested buffer area while the CSS viewport remains fixed.",
+    "Frame timings are headless SwiftShader software-rendering data, not a hardware-GPU benchmark or a production performance guarantee.",
+    "Static preview only; no first-person movement, interaction, collision, snagging, or complete-map circulation was tested."
+  ]
+}
