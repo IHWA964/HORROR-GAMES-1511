@@ -626,10 +626,38 @@ fn v12_p0_fifth_house_floor_photo_ending_then_loop_once() {
     s.player.z = 0.0;
     assert!(progress::mark_verified(&mut s, 5) == Some(Event::LoopEnd));
     assert_eq!(s.progress.loops, 1, "인증 한 번에 루프 +1");
+    assert!(progress::mark_verified(&mut s, 5).is_none(), "엔딩 도중에는 다시 인증하지 않는다");
     assert!(s.seq.as_ref().is_some_and(|r| r.seq.name == "ending"), "엔딩 컷");
     progress::finish_loop(&mut s);
     assert!(s.seq.as_ref().is_some_and(|r| r.seq.name == "loop_fade"), "복귀 뒤 페이드 인");
     assert_eq!(s.progress.loops, 1);
+}
+
+#[test]
+fn fourth_house_window_is_reachable_after_bed_moves() {
+    let (map, _) = crate::days::build_day_map("data/maps/house.txt", 4).unwrap();
+    let p = crate::player::Player::new(63.0, 5.0);
+    assert!(!crate::player::blocked(&map, p.x, p.z));
+    assert_eq!(props::target(&map, &p), Some((31, 1, 'W')));
+    assert_eq!(map.cells[6][31], 'b');
+}
+
+#[test]
+fn save_during_ending_resumes_after_the_counted_loop() {
+    let mut s = test_state();
+    assert!(progress::mark_verified(&mut s, 5) == Some(Event::LoopEnd));
+    s.map.doors[4].open = 1.0;
+    let ending_save = save::parse(&save::to_text(&s)).unwrap();
+    for _ in 0..2 {
+        let mut resumed = test_state();
+        save::apply(&mut resumed, &ending_save).unwrap();
+        assert_eq!(resumed.progress.loops, 1);
+        assert_eq!((resumed.player.x, resumed.player.z), (73.0, 17.0));
+        assert_eq!(resumed.map.doors[4].open, 0.0);
+        assert_eq!(resumed.progress.checks[4], checklist::new());
+        assert!(resumed.seq.as_ref().is_some_and(|r| r.seq.name == "loop_fade"));
+        assert!(!progress::loop_pending(&resumed.progress));
+    }
 }
 
 #[test]

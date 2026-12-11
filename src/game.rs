@@ -164,7 +164,7 @@ pub fn update(s: &mut GameState, rl: &RaylibHandle, dt: f32) {
 
     // v9: 장면 시퀀스 재생과 건너뛰기. 잠금 단계면 아래 입력을 모두 막는다.
     run_sequence(s, rl, dt);
-    let locked = s.seq.as_ref().is_some_and(sequence::input_locked);
+    let locked = crate::progress::loop_pending(&s.progress) || s.seq.as_ref().is_some_and(sequence::input_locked);
     let locked = locked || crate::world::is_busy(&s.world); // 맵 전환 중에는 입력을 막는다
     if let Some((to, spawn)) = crate::world::step_fade(&mut s.world, dt) {
         crate::wire_world::swap_map(s, to, spawn); // 화면이 검게 된 순간 맵을 바꾼다
