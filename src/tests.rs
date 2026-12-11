@@ -1944,6 +1944,23 @@ mod setpiece_tests {
     }
 
     #[test]
+    fn fo2_gets_its_time_window_without_reordering_saved_events() {
+        let (events, errors) = setpiece::load_text(&format!(
+            "id=original day=2 house=2 time=10:00-12:00 do=state:water_nudge\n{}",
+            include_str!("../data/director/events_fo2.txt")
+        ));
+        assert!(errors.is_empty(), "{errors:?}");
+        let mut e = setpiece::new(events);
+        let during = ctx(2, 2, Some((12, 6)), 670.0, 0);
+        assert_eq!(setpiece::update(&mut e, &during, 0.1, false), Some(Fire::Seq(setpiece::WATER_WATCH.into())));
+        assert_eq!(setpiece::fired_to_string(&e), "001");
+        assert!(setpiece::fired_from_string(&mut e, "1"));
+        assert_eq!(setpiece::fired_to_string(&e), "100");
+        let after = ctx(2, 2, Some((12, 6)), 690.0, 0);
+        assert_eq!(setpiece::update(&mut e, &after, 30.0, false), None);
+    }
+
+    #[test]
     fn lag_returns_old_value() {
         let mut l: Lag<f32> = Lag::new(0.4);
         l.push(0.0, 1.0);

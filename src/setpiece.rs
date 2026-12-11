@@ -355,26 +355,19 @@ fn matches(ev: &Event, ctx: &Ctx, events: &[Event], fired: &[bool]) -> bool {
 }
 
 // 매 프레임 호출한다. busy는 세트피스 시퀀스가 도는 중인지(그때는 다른 연출을 내지 않는다).
-// 쉬는 시간이 끝났고 조건이 맞는 첫 이벤트 하나만 발동한다. 발동 기록은 바로 남긴다.
+// 쉬는 시간이 끝나면 조건에 맞는 연출 하나를 발동한다. 발동 기록은 원래 목록 순서로 남긴다.
 pub fn update(e: &mut Engine, ctx: &Ctx, dt: f32, busy: bool) -> Option<Fire> {
     e.cooldown = (e.cooldown - dt).max(0.0);
     if busy || e.cooldown > 0.0 {
         return None;
     }
-    let mut pick: Option<usize> = None;
-    for i in 0..e.events.len() {
-        if e.fired[i] {
-            continue;
-        }
-        if matches(&e.events[i], ctx, &e.events, &e.fired) {
-            pick = Some(i);
-            break;
-        }
-    }
-    let i = pick?;
+    // 같은 집의 긴 연출이 먼저 시작하면 FO 2의 짧은 발동 시간대를 통째로 놓친다.
+    let (i, event) = e.events.iter().enumerate()
+        .filter(|(i, ev)| !e.fired[*i] && matches(ev, ctx, &e.events, &e.fired))
+        .min_by_key(|(_, ev)| !matches!(&ev.fire, Fire::Seq(name) if name == DOOR_SHUT || name == WATER_WATCH))?;
     e.fired[i] = true;
     e.cooldown = COOLDOWN_SEC;
-    Some(e.events[i].fire.clone())
+    Some(event.fire.clone())
 }
 
 // 세이브: 발동 기록을 "0101..." 문자열로 바꾼다(director와 같은 방식).
