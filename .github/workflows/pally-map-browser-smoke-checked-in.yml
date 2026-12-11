@@ -1,0 +1,60 @@
+name: Pally map browser smoke (B2 start fix)
+on:
+  push:
+    branches: [ai/pally-maps-2]
+    paths:
+      - .github/workflows/pally-map-browser-smoke-checked-in.yml
+      - seven-map-horror/maps/b2-parking/first_person_demo.html
+      - seven-map-horror/maps/b2-parking/create_v5_2_r1.py
+      - seven-map-horror/maps/b2-parking/smoke_v5_2_r1.mjs
+      - seven-map-horror/maps/night-office/seoul_night_office_v19_render_recovery.html
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ai/pally-maps-2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify original B2 and office source files
+        run: |
+          echo '759f11f88d1f36d0c246b51b6894d5e4ee477e285cb461ab31716fee999bc66a  seven-map-horror/maps/b2-parking/first_person_demo.html' | sha256sum -c
+          echo '631ce6946ce6a6ddc9b5024ff45809bb22af46b9d0d9c6caba91446bf294f83c  seven-map-horror/maps/night-office/seoul_night_office_v19_render_recovery.html' | sha256sum -c
+      - name: Generate versioned B2 r1 without modifying source
+        run: |
+          python seven-map-horror/maps/b2-parking/create_v5_2_r1.py
+          echo 'f854c941a4c6aac41925d5dddb51e62878d54e52157f1b60d1a3a875aab74f2a  seven-map-horror/maps/b2-parking/first_person_demo_v5_2_r1.html' | sha256sum -c
+      - name: Install Playwright 1.49 and Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright@1.49.0
+          npx playwright install --with-deps chromium
+      - name: Run B2 start-button and map smoke tests plus V19 baseline
+        run: |
+          mkdir -p artifacts
+          cp seven-map-horror/maps/b2-parking/first_person_demo_v5_2_r1.html artifacts/
+          node seven-map-horror/maps/b2-parking/smoke_v5_2_r1.mjs
+      - name: Upload run report, screenshots, and generated revision
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pally-b2-v5-2-r1-${{ github.run_id }}
+          path: artifacts/
+          if-no-files-found: warn
+      - name: Commit tested B2 version and changelog to assigned branch
+        if: ${{ success() && github.ref == 'refs/heads/ai/pally-maps-2' }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add seven-map-horror/maps/b2-parking/first_person_demo_v5_2_r1.html seven-map-horror/maps/b2-parking/CHANGELOG_v5_2_r1.md
+          git diff --cached --quiet && { echo 'No generated files changed'; exit 0; }
+          git commit -m 'Fix B2 v5.2 start button in versioned demo'
+          git push origin HEAD:refs/heads/ai/pally-maps-2

@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>코인노래방 V14 정적 렌더 프리뷰</title>
+<script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,"Segoe UI","Noto Sans KR",sans-serif;background:#080d11;color:#e4e9eb}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#080d11}
+body{min-height:100svh;display:grid;grid-template-rows:auto minmax(0,1fr);background:radial-gradient(ellipse at 54% 52%,#183035 0,#0c171b 48%,#080d11 78%)}
+header{position:relative;z-index:1;padding:14px 18px 10px;background:#070c10e8;border-bottom:1px solid #31484d;box-shadow:0 8px 24px #0008}
+h1{font-size:clamp(16px,2.5vw,21px);margin:0 0 5px;letter-spacing:.02em}
+#notice{margin:0;color:#f0c477;font-size:13px;line-height:1.5}
+#layout{min-height:0;display:grid;grid-template-rows:minmax(260px,1fr) auto}
+model-viewer{display:block;width:100%;height:100%;min-height:260px;--poster-color:transparent;background:radial-gradient(ellipse at 50% 48%,#183238 0,#0b1418 66%,#070b0e 100%)}
+footer{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:11px 14px;background:#070c10ed;border-top:1px solid #31484d}
+button{min-height:38px;padding:7px 12px;border:1px solid #52686c;border-radius:6px;background:#142327;color:#edf4f4;font:inherit;font-size:13px;cursor:pointer}
+button:hover,button:focus-visible{border-color:#d58a77;background:#263235;outline:2px solid #d58a7755}
+#status{flex:1 1 250px;margin:0;color:#b9d8d0;font-size:12px;line-height:1.45}
+#status[data-state="error"]{color:#ff9e91}
+.hint{flex-basis:100%;margin:0;color:#9daeb2;font-size:12px}
+#asset-audit{flex-basis:100%;max-height:30vh;overflow:auto;color:#c5d4d6;font-size:12px}
+#asset-audit summary{cursor:pointer;color:#d7a38f}
+#asset-audit-output{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0;font:11px/1.45 ui-monospace,SFMono-Regular,Consolas,monospace}
+@media(max-width:560px){header{padding:12px}footer{padding:9px;gap:6px}button{font-size:12px;padding:6px 9px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>코인노래방 · V14 UV/PBR r1 렌더 프리뷰</h1>
+  <p id="notice">정적 GLB 시각 확인용입니다. 플레이 가능한 데모나 완성 맵이 아닙니다.</p>
+</header>
+<main id="layout">
+  <model-viewer id="scene" src="./coin_noraebang_v14_uv_pbr_r1.glb" alt="코인노래방 V14 정적 3D 장면" camera-controls interaction-prompt="none" shadow-intensity="0.8" exposure="0.9" environment-image="neutral" camera-orbit="35deg 68deg auto" loading="eager"></model-viewer>
+  <footer>
+    <button type="button" data-orbit="35deg 68deg auto">전체 보기</button>
+    <button type="button" data-orbit="0deg 82deg auto">낮은 각도</button>
+    <button type="button" data-orbit="90deg 68deg auto">측면 보기</button>
+    <p id="status" role="status" aria-live="polite" data-state="loading">렌더러와 GLB를 불러오는 중…</p>
+    <p class="hint">마우스 드래그: 회전 · 휠: 확대/축소 · 원본 GLB와 게임 플레이 코드는 수정하지 않았습니다.</p>
+    <details id="asset-audit"><summary>재질 배정 및 외부 텍스처 점검</summary><pre id="asset-audit-output">GLB 구조 점검 대기 중…</pre></details>
+  </footer>
+</main>
+<script>
+(()=>{
+  const viewer=document.getElementById('scene');
+  const status=document.getElementById('status');
+  const auditOutput=document.getElementById('asset-audit-output');
+  async function inspectGlb(){
+    const response=await fetch(viewer.getAttribute('src'));
+    if(!response.ok)throw new Error(`GLB HTTP ${response.status}`);
+    const buffer=await response.arrayBuffer(),view=new DataView(buffer);
+    if(view.getUint32(0,true)!==0x46546c67)throw new Error('GLB magic mismatch');
+    const version=view.getUint32(4,true),declared=view.getUint32(8,true);
+    let offset=12;const jsonBytes=view.getUint32(offset,true),jsonType=view.getUint32(offset+4,true);offset+=8;
+    if(jsonType!==0x4e4f534a)throw new Error('GLB JSON chunk missing');
+    const doc=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,offset,jsonBytes)));offset+=jsonBytes;
+    const binBytes=view.getUint32(offset,true),binType=view.getUint32(offset+4,true);
+    const useCount=new Map(),rows=[];
+    for(const mesh of doc.meshes||[])for(const primitive of mesh.primitives||[]){
+      const material=Number.isInteger(primitive.material)?doc.materials?.[primitive.material]:null;
+      const name=material?.name||'(no material)';useCount.set(name,(useCount.get(name)||0)+1);
+      rows.push(`${mesh.name||'(unnamed mesh)'} → ${name}`);
+    }
+    const glbUrl=new URL(viewer.getAttribute('src'),document.baseURI);
+    const textureFiles=[];
+    for(const image of doc.images||[])if(image.uri)textureFiles.push(image.uri);
+    const checks=await Promise.all(textureFiles.map(async uri=>{
+      try{const r=await fetch(new URL(uri,glbUrl));return `HTTP ${r.status} ${uri}`}catch(error){return `FETCH ERROR ${uri}: ${error.message}`}
+    }));
+    auditOutput.textContent=[
+      `GLB v${version}; declared bytes ${declared}; received bytes ${buffer.byteLength}; BIN chunk ${binType===0x004e4942?binBytes:'type mismatch'}`,
+      `Meshes ${doc.meshes?.length||0}; primitives ${rows.length}; materials ${doc.materials?.length||0}; punctual lights ${doc.extensions?.KHR_lights_punctual?.lights?.length||0}`,
+      'Primitive material assignment counts:',...Array.from(useCount,([name,count])=>`  ${name}: ${count}`),
+      'Material entries with no primitive assignment:',...(doc.materials||[]).filter(m=>!useCount.has(m.name||'(no material)')).map(m=>`  ${m.name||'(unnamed material)'}`),
+      'Mesh assignments:',...rows,
+      'External image fetch checks:',...(checks.length?checks:['  no external image URIs'])
+    ].join('\n');
+  }
+  viewer.addEventListener('load',()=>{
+    const d=viewer.getDimensions();
+    const dims=d&&[d.x,d.y,d.z].every(Number.isFinite)?`${d.x.toFixed(2)} × ${d.y.toFixed(2)} × ${d.z.toFixed(2)} m`:'크기 정보 없음';
+    status.dataset.state='ready';
+    status.textContent=`GLB 렌더링 완료 · 경계 크기 ${dims} · 모델 회전과 확대를 확인할 수 있습니다.`;
+  });
+  viewer.addEventListener('error',event=>{
+    status.dataset.state='error';
+    status.textContent=`렌더링 오류: ${event.detail?.type||'GLB 또는 텍스처 로드 실패'}`;
+  });
+  document.querySelectorAll('[data-orbit]').forEach(button=>button.addEventListener('click',()=>{
+    viewer.cameraOrbit=button.dataset.orbit;
+    viewer.jumpCameraToGoal();
+  }));
+  inspectGlb().catch(error=>{auditOutput.textContent=`GLB 구조 점검 실패: ${error.message}`});
+  if(!customElements.get('model-viewer'))setTimeout(()=>{
+    if(!customElements.get('model-viewer')){status.dataset.state='error';status.textContent='렌더러 모듈을 불러오지 못했습니다. 네트워크 접근을 확인하세요.'}
+  },8000);
+})();
+</script>
+</body>
+</html>

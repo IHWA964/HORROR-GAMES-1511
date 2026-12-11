@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "name": "B2 triplanar material preview v2 CORS verification",
+  "classification": "static GLB material preview; not a playable or complete map",
+  "tested_revision": "f42cb9484feeb973b71ba8834b0f4cb6b37ef9a4",
+  "tested_url": "https://raw.githack.com/IHWA964/HORROR-GAMES-1511/f42cb9484feeb973b71ba8834b0f4cb6b37ef9a4/seven-map-horror/maps/b2-parking/b2_triplanar_preview_v2_cors.html",
+  "method": "Managed browser read of the public commit-pinned preview; no source files changed during the test.",
+  "v1_failure_observed": "The v1 page failed at texImage2D with a SecurityError stating that the image element contains cross-origin data.",
+  "v2_change": "The wrapper fetches the unchanged v1 preview, verifies the expected texture-loader fragment, and sets img.crossOrigin='anonymous' before assigning the texture URL. It stops if the expected fragment is absent.",
+  "observed": {
+    "webgl": "WebGL 2.0",
+    "ready": true,
+    "primitive_count": 32,
+    "draw_calls": 32,
+    "textures_loaded": "6/6",
+    "source_html_and_texture_http_status": "all observed requests returned HTTP 200",
+    "javascript_error": null,
+    "webgl_error": 0,
+    "drag_orbit": {
+      "camera_yaw_before": 0.76,
+      "camera_yaw_after": 1.11,
+      "changed": true
+    },
+    "tile_density_slider": {
+      "before_tiles_per_meter": 1.0,
+      "after_tiles_per_meter": 1.9,
+      "displayed_after": "1.90 tiles/m"
+    },
+    "visual_observation": "The shown structure is dark gray and mostly planar with subtle tonal/faceted surface variation under subdued, fairly even preview lighting. A narrow projecting paved section and small muted yellow/aqua details are visible. This describes only the shown preview view."
+  },
+  "not_tested": [
+    "first-person gameplay or start flow",
+    "movement, interactions, collision, snagging, and complete path clearance",
+    "full-map sightline and final horror-lighting review",
+    "mobile behavior",
+    "GPU performance or FPS benchmark"
+  ],
+  "build": "No build step was required or run; this is an HTML/CSS/JavaScript preview wrapper."
+}

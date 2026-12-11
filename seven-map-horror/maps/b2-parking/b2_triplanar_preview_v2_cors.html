@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>B2 triplanar material preview v2</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#071014;color:#e6eeee;font:14px/1.45 system-ui,"Noto Sans KR",sans-serif}iframe{display:block;width:100%;height:100%;border:0}#status{position:fixed;z-index:2;left:16px;right:16px;bottom:16px;margin:auto;max-width:640px;padding:10px 14px;border:1px solid #567079;border-radius:8px;background:#071014ed;box-shadow:0 8px 24px #0009}#status[data-state=ready]{border-color:#74b49b}#status[data-state=error]{border-color:#e1776e;color:#ffc5bc}
+</style>
+</head>
+<body>
+<iframe id="preview" title="B2 triplanar static material preview"></iframe>
+<div id="status" role="status" aria-live="polite">원본 v1 프리뷰를 읽고 텍스처 CORS 수정본을 준비하는 중…</div>
+<script>
+(async()=>{
+ const panel=document.getElementById('status'),frame=document.getElementById('preview');
+ try{
+  const response=await fetch('./b2_triplanar_preview_v1.html');
+  if(!response.ok)throw Error('v1 preview HTTP '+response.status);
+  let html=await response.text();
+  const original="const img=new Image();img.src=texRoot+name;await img.decode();";
+  const patched="const img=new Image();img.crossOrigin='anonymous';img.src=texRoot+name;await img.decode();";
+  if(!html.includes(original))throw Error('Expected texture loader was not found; v1 source was not modified.');
+  html=html.replace(original,patched);
+  frame.srcdoc=html;
+  let ticks=0;
+  const poll=()=>{
+   try{
+    const state=frame.contentWindow&&frame.contentWindow.__B2_TEX_PREVIEW__;
+    if(state&&state.ready){panel.dataset.state='ready';panel.textContent='v2 CORS 수정 적용됨 · '+state.primitiveCount+' primitives · '+state.textureCount+'/6 textures · '+state.webglVersion;return;}
+    if(state&&state.error){panel.dataset.state='error';panel.textContent='원본 미리보기 오류: '+state.error;return;}
+   }catch(e){panel.dataset.state='error';panel.textContent='프리뷰 상태 확인 실패: '+String(e);return;}
+   if(++ticks<150)setTimeout(poll,200);else{panel.dataset.state='error';panel.textContent='30초 안에 프리뷰가 준비되지 않았습니다. iframe 안의 원본 상태 문구를 확인하세요.';}
+  };
+  setTimeout(poll,100);
+ }catch(e){panel.dataset.state='error';panel.textContent='v2 프리뷰 준비 실패: '+String(e&&e.stack||e);console.error(e);}
+})();
+</script>
+</body>
+</html>
