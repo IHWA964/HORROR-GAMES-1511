@@ -1,0 +1,65 @@
+{
+  "file": "seoul_night_office_v21_detail_scale_preview.html",
+  "status": "Runnable browser preview wrapper around V20; not a completed map or full game.",
+  "source": {
+    "file": "seoul_night_office_v20_polyhaven_basecolor.html",
+    "sha256": "6a065e707d498fea6398afa7f9be534d13f540e80e627a4685f97f3a3730ddb0",
+    "preserved": true
+  },
+  "runtime": {
+    "verified_on": "2026-12-11",
+    "route": "raw.githack public branch preview",
+    "viewport_css_px": [412, 915],
+    "device_pixel_ratio": 2.625,
+    "browser_version": "not reported by the browser result",
+    "operating_system": "not reported by the browser result",
+    "webgl": "WebGL2 scene rendered; software WebGL fallback warning observed"
+  },
+  "resolution_comparison": {
+    "automatic_floor": {
+      "scale_percent": 40,
+      "canvas_buffer_px": [164, 366],
+      "fps_observations": "13-18 across short stationary samples in separate runs",
+      "visual_observation": "coarser than the manual presets"
+    },
+    "manual_58_percent": {
+      "canvas_buffer_px": [238, 530],
+      "fps_samples": [13, 13, 13, 16, 14, 14],
+      "fps_mean": 13.8
+    },
+    "manual_72_percent": {
+      "canvas_buffer_px": [296, 658],
+      "fps_samples": [12, 13, 15, 15, 12, 12],
+      "fps_mean": 13.2
+    },
+    "visual_comparison": "58% and 72% looked less blocky around the desk, monitors, and ceiling than 40%; the difference between 58% and 72% was modest.",
+    "caveat": "Short software-WebGL observations only; not a production GPU or sustained performance benchmark."
+  },
+  "wrapper_tests": {
+    "manual_58_percent": "wrapper status, child HUD after scene start, and 238x530 buffer matched; child label persisted across two HUD updates",
+    "manual_72_percent": "wrapper status and child HUD showed 72%; buffer was 296x658; FPS HUD continued updating",
+    "automatic_reset": "reloaded the V20 frame and restored adaptive scaling; observed scale moved from 50% to 40%",
+    "movement": "W movement registered in the V20 iframe; an earlier V21 smoke recorded position x=0.80,z=4.85 to x=2.43,z=4.75 and collision attempts 0 to 12",
+    "hud_timing": "the child HUD scale label appears after the scene starts; the wrapper status and canvas size remain available before start",
+    "pointer_lock": "one interaction attempt was blocked while pointer lock was active and recovered by releasing it with Escape",
+    "javascript_and_webgl": "no JavaScript exception or WebGL error was reported on the updated-wrapper retest"
+  },
+  "warnings": [
+    "Automatic fallback to software WebGL was deprecated in the browser runtime.",
+    "GPU stall due to ReadPixels was reported during the V20 preview run."
+  ],
+  "run_instructions": {
+    "build": "No build step; static HTML wrapper.",
+    "server_from_repository_root": "python3 -m http.server 8000",
+    "page_path": "seven-map-horror/maps/night-office/seoul_night_office_v21_detail_scale_preview.html",
+    "same_origin_required": true,
+    "controls": "Choose auto, 58%, or 72%; start the embedded V20 scene. Use Escape to release pointer lock before using the wrapper controls if needed. Automatic mode reloads V20."
+  },
+  "limitations": [
+    "V21 adds no new GLB, geometry, or props; it only adds a detail-scale selector around V20.",
+    "The wrapper relies on same-origin access to the sibling V20 file and is not tested under file://.",
+    "Browser version, operating system, actual GPU performance, and sustained frame timing are unknown.",
+    "No exhaustive narrow-passage, prop-collision, snagging, or complete interaction-flow test was performed.",
+    "The V20 renderer remains base-color-only and this preview is not a finished map."
+  ]
+}
