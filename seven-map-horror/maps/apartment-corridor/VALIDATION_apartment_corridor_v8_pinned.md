@@ -2,7 +2,7 @@
 
 ## 실행
 
-- 공개 URL: `https://raw.githack.com/IHWA964/HORROR-GAMES-1511/ai/pally-apartment-v8-12/seven-map-horror/maps/apartment-corridor/apartment_corridor_v8_pinned.html`
+- 공개 URL: `https://raw.githack.com/IHWA964/HORROR-GAMES-1511/ai/pally-apartment-v8-12-clean/seven-map-horror/maps/apartment-corridor/apartment_corridor_v8_pinned.html`
 - 로컬: 저장소 루트에서 `python3 -m http.server 4173` 실행 후 `http://127.0.0.1:4173/seven-map-horror/maps/apartment-corridor/apartment_corridor_v8_pinned.html` 열기. 고정 v6 소스 fetch에 인터넷이 필요하다.
 - 별도 빌드 명령·엔진 단계는 없다. V8은 기존 v6 WebGL 시연을 불러오는 기술 프리뷰 loader이며 완성 게임 맵이나 GLB 통합본이 아니다.
 
