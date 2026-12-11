@@ -46,8 +46,8 @@
 - [ ] 2시간 넘게 멈춘 작업이 있으면 넛지 댓글을 단다.
 - [ ] 이 큐 파일을 최신 상태로 유지한다.
 
-## 현재 상태 (2026-12-11 09:41 KST 기준)
+## 현재 상태 (2026-12-11 10:11 KST 기준)
 
-- 머지됨: PR #7 (#4), #9 (#5), #13 (#6), #14 (#10), #21 (#20), #22 (Pally 텍스처, ai/pally-maps-2에), #23 (play.html), #24 (WORK_QUEUE.md), #2 (WORKFLOW.md 업데이트), #25 (#11 STORY.md), #26 (WORK_QUEUE.md 업데이트), #27 (perf.js 연결), #28 (WORK_QUEUE.md 상태 업데이트), #29 (WORK_QUEUE.md 정합성 수정), #31 (#19 에셋 리서치), #32 (WORK_QUEUE.md #31 반영), #33 (무응답 방지 규칙), #34 (AI 초대 링크), #36 (WORK_QUEUE.md 상태 업데이트), #37 (START_HERE.md), #38 (PIPELINE.md), #39 (#18 성능 리서치), #40 (WORK_QUEUE.md 상태 업데이트), #41 (WORK_QUEUE.md 상태 업데이트), #42 (공포 연출 연구 + 스터디카페 램프 괴물 확정), #44 (PIPELINE.md v2), #45 (WORK_QUEUE.md 상태 업데이트), #46 (WORK_QUEUE.md 상태 업데이트), #47 (WORK_QUEUE.md 상태 업데이트), #48 (AI 초대 링크: 셋톡 방 링크 4개), #49 (WORK_QUEUE.md 상태 업데이트), #50 (Pally #8 B2 triplanar 프리뷰, ai/pally-maps-2 스택 머지), #51 (WORK_QUEUE.md 상태 업데이트: 08:41 KST 기준), #52 (WORK_QUEUE.md 상태 업데이트: 09:11 KST 기준).
+- 머지됨: PR #7 (#4), #9 (#5), #13 (#6), #14 (#10), #21 (#20), #22 (Pally 텍스처, ai/pally-maps-2에), #23 (play.html), #24 (WORK_QUEUE.md), #2 (WORKFLOW.md 업데이트), #25 (#11 STORY.md), #26 (WORK_QUEUE.md 업데이트), #27 (perf.js 연결), #28 (WORK_QUEUE.md 상태 업데이트), #29 (WORK_QUEUE.md 정합성 수정), #31 (#19 에셋 리서치), #32 (WORK_QUEUE.md #31 반영), #33 (무응답 방지 규칙), #34 (AI 초대 링크), #36 (WORK_QUEUE.md 상태 업데이트), #37 (START_HERE.md), #38 (PIPELINE.md), #39 (#18 성능 리서치), #40 (WORK_QUEUE.md 상태 업데이트), #41 (WORK_QUEUE.md 상태 업데이트), #42 (공포 연출 연구 + 스터디카페 램프 괴물 확정), #44 (PIPELINE.md v2), #45 (WORK_QUEUE.md 상태 업데이트), #46 (WORK_QUEUE.md 상태 업데이트), #47 (WORK_QUEUE.md 상태 업데이트), #48 (AI 초대 링크: 셋톡 방 링크 4개), #49 (WORK_QUEUE.md 상태 업데이트), #50 (Pally #8 B2 triplanar 프리뷰, ai/pally-maps-2 스택 머지), #51 (WORK_QUEUE.md 상태 업데이트: 08:41 KST 기준), #52 (WORK_QUEUE.md 상태 업데이트: 09:11 KST 기준), #53 (Pally #8 코인노래방 v14 GLB, ai/pally-maps-2 스택 머지), #54 (WORK_QUEUE.md 상태 업데이트: 09:41 KST 기준).
 - 미머지: PR #15 (Pally #3 검토 제출용, 머지 금지 — B2 v5.2-r1 수정본 반영됨, Actions run 48591036153 성공. B2 들어가기 클릭 시 오버레이 닫힘, HUD 11m→9m→8m). PR #30 (#19 이전 제출본)은 #31로 대체돼 닫힘.
 - 플레이: play.html — https://ihwa964.github.io/HORROR-GAMES-1511/play.html
