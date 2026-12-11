@@ -87,6 +87,9 @@ act.mirror.checked=The mirror is clean.
 action.door.blocked=The door won't close. Something is in the way.
 hud.interact.window=[E] Check window latch
 hud.interact.mirror=[E] Check mirror
+phone.camera.ready=Ready to shoot
+phone.camera.recent=Recent shots
+phone.camera.unit=Unit {n}
 hud.interact.check=[E] Check
 hud.interact.wipe=[Hold click] Wipe
 

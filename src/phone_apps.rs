@@ -29,25 +29,41 @@ const SOFT_COL: Color = Color::new(230, 230, 240, 255);
 type Lines = Vec<(String, Color)>;
 
 // 폰 그리기 진입점. 폰이 닫혀 있으면 아무것도 그리지 않는다.
-pub fn draw(d: &mut RaylibDrawHandle<'_>, s: &GameState, texts: &Texts, font: &UiFont) {
+pub fn draw(d: &mut RaylibDrawHandle<'_>, s: &GameState, texts: &Texts, font: &UiFont, scene: &RenderTexture2D) {
     if !s.phone.open {
         return;
     }
-    let (x0, y0) = phone::frame_origin(s.screen_w, s.screen_h);
-    phone_skin::draw_frame(d, s.screen_w, s.screen_h, x0, y0, PHONE_W, PHONE_H);
-    phone_skin::draw_status(d, font, x0, y0, PHONE_W, s.phone.battery);
+    let (x0, y0, w, h) = phone::panel_rect(s.screen_w, s.screen_h, s.phone.app);
+    phone_skin::draw_backdrop(d, s.screen_w, s.screen_h, s.phone.app);
+    phone_skin::draw_frame(d, x0, y0, w, h);
+    if h == PHONE_H {
+        phone_skin::draw_status(d, font, x0, y0, w, s.phone.battery);
+    }
     match s.phone.app {
         None => draw_list(d, s, texts, font, x0, y0),
         Some(app) => {
-            draw_back(d, texts, font, x0, y0);
-            draw_app(d, s, app, texts, font, x0, y0);
+            draw_back(d, texts, font, x0, y0, h);
+            if app == App::Camera {
+                if h == PHONE_H {
+                    draw_camera(d, s, texts, font, x0, y0, scene);
+                }
+                draw_shutter(d, texts, font, x0, y0 + h - 44);
+            } else {
+                draw_app(d, s, app, texts, font, x0, y0);
+            }
         }
     }
     // 상태 문구(셔터 문구 등). 목록에서도 보인다.
-    if let Some(k) = s.phone.status.current() {
-        text::draw(d, font, &i18n::t(texts, k), x0 + PAD, y0 + PHONE_H - 84, 15, HEAD_COL);
+    let hint = || phone::camera_open(s).then(|| phone::aim_hint(s));
+    if let Some(k) = s.phone.status.current().or_else(hint) {
+        let msg = i18n::t(texts, k);
+        for (i, line) in phone_wrap::wrap(font, &msg, BODY, w - PAD * 2).iter().enumerate() {
+            text::draw(d, font, line, x0 + PAD, y0 + h - 84 + i as i32 * 18, BODY, HEAD_COL);
+        }
     }
-    phone_skin::draw_overlays(d, x0, y0, PHONE_W, PHONE_H, s.phone.battery, s.clock_s - s.phone.app_s, s.cin.reduce_motion, s.access.reduce_flicker, s.clock_s);
+    // Tab의 켜짐 연출은 유지하되, 카메라로 넘어갈 때 셔터 안내까지 다시 가리지 않는다.
+    let skip_power_on = s.cin.reduce_motion || phone::camera_open(s);
+    phone_skin::draw_overlays(d, x0, y0, w, h, s.phone.battery, s.clock_s - s.phone.app_s, skip_power_on, s.access.reduce_flicker, s.clock_s);
 }
 
 // 배터리 칸(오른쪽 위). 낮으면 경고 문구를 왼쪽에 쓴다.
@@ -85,10 +101,20 @@ fn draw_list(d: &mut RaylibDrawHandle<'_>, s: &GameState, texts: &Texts, font: &
 }
 
 // 뒤로 칸(앱 안에서만)
-fn draw_back(d: &mut RaylibDrawHandle<'_>, texts: &Texts, font: &UiFont, x0: i32, y0: i32) {
-    let (rx, ry, rw, rh) = phone::back_rect(x0, y0);
+fn draw_back(d: &mut RaylibDrawHandle<'_>, texts: &Texts, font: &UiFont, x0: i32, y0: i32, h: i32) {
+    let (rx, ry, rw, rh) = phone::back_rect(x0, y0, h);
     d.draw_rectangle_lines(rx, ry, rw, rh, Color::new(220, 220, 220, 160));
     text::draw(d, font, &i18n::t(texts, "phone.app.back"), rx + 8, ry + 6, 18, Color::WHITE);
+}
+
+// 뒤로 칸 옆에 고정한다. 마우스의 왼쪽 버튼만 채워서 셔터 입력을 나타낸다.
+fn draw_shutter(d: &mut RaylibDrawHandle<'_>, texts: &Texts, font: &UiFont, x0: i32, y: i32) {
+    let x = x0 + 114;
+    d.draw_rectangle_lines(x, y, PHONE_W - 126, 32, phone_skin::INK);
+    d.draw_rectangle_lines(x + 12, y + 6, 14, 20, phone_skin::INK);
+    d.draw_rectangle(x + 12, y + 6, 7, 9, phone_skin::INK);
+    d.draw_rectangle(x + 19, y + 14, 7, 1, phone_skin::INK);
+    text::draw(d, font, &i18n::t(texts, "chk.photo"), x + 36, y + 8, BODY, HEAD_COL);
 }
 
 // 앱 안 그림. 글 줄을 모두 만든 뒤 스크롤만큼 올려서, 보이는 범위 안 줄만 그린다.
@@ -105,7 +131,7 @@ fn draw_app(d: &mut RaylibDrawHandle<'_>, s: &GameState, app: App, texts: &Texts
         App::Album => album_lines(s, texts, day, font, wrap_w, &mut lines),
         App::Checklist => checklist_lines(s, texts, font, wrap_w, &mut lines),
         App::Log => log_lines(s, texts, &mut lines),
-        App::Camera => camera_lines(s, texts, font, wrap_w, &mut lines),
+        App::Camera => return, // 라이브 프리뷰는 별도로 그린다.
     }
     let top = y0 + TOP;
     let bottom = y0 + PHONE_H - BOTTOM;
@@ -257,12 +283,46 @@ fn log_lines(s: &GameState, texts: &Texts, out: &mut Lines) {
 }
 
 // 인증샷 앱: 찍은 목록과 안내. 셔터는 마우스 왼쪽 클릭(phone.rs).
-fn camera_lines(s: &GameState, texts: &Texts, font: &UiFont, w: i32, out: &mut Lines) {
-    push_head(out, texts, "phone.button.photo");
-    for sh in s.phone.shots.iter().rev() {
-        out.push((format!("#{}  {}", sh.house, sh.clock), Color::WHITE));
+fn draw_camera(d: &mut RaylibDrawHandle<'_>, s: &GameState, texts: &Texts, font: &UiFont,
+               x0: i32, y0: i32, scene: &RenderTexture2D) {
+    let x = x0 + PAD;
+    let w = PHONE_W - PAD * 2;
+    let unit = |n: usize| i18n::t(texts, "phone.camera.unit").replace("{n}", &n.to_string());
+    text::draw(d, font, &i18n::t(texts, "phone.button.photo"), x, y0 + 42, 20, HEAD_COL);
+    let house = crate::map::house_at_pos(s.player.x, s.player.z);
+    if let Some(n) = house {
+        text::draw(d, font, &unit(n), x+w-76, y0+45, BODY, HEAD_COL);
     }
-    push_text(out, font, texts, "app.album.hint", w, DIM_COL);
+    // 같은 프레임의 중앙부를 확대한다. 추가 3D 패스나 GPU에서 CPU로의 복사가 없다.
+    let (tw, th) = (scene.texture.width as f32, scene.texture.height as f32);
+    let crop = th * 0.29;
+    let src = Rectangle::new((tw-crop)*0.5, th*0.5-crop*0.30, crop, -crop*0.60);
+    let dst = Rectangle::new(x as f32, (y0+78) as f32, w as f32, 188.);
+    if s.world.fade == 0. && s.seq.as_ref().is_none_or(|r| crate::sequence::dark_level(r) == 0.) {
+        d.draw_texture_pro(scene, src, dst, Vector2::zero(), 0., Color::new(222,255,222,255));
+    }
+    d.draw_rectangle_lines(x, y0+78, w, 188, phone_skin::INK_DIM);
+    if let Some(n) = house {
+        for i in [checklist::TRASH, checklist::FLOOR, checklist::WINDOW] {
+            let y = y0 + 286 + 24*i as i32;
+            let done = s.progress.checks[n-1][i];
+            d.draw_rectangle_lines(x, y+2, 12, 12, phone_skin::INK);
+            if done {
+                d.draw_rectangle(x+3,y+5,6,6,phone_skin::INK);
+            }
+            text::draw(d, font, &i18n::t(texts, checklist::KEYS[i]), x+23, y, BODY,
+                       if done { phone_skin::INK_DIM } else { HEAD_COL });
+        }
+    }
+    d.draw_line(x, y0+371, x+w, y0+371, phone_skin::INK_DIM);
+    text::draw(d, font, &i18n::t(texts, "phone.camera.recent"), x, y0+388, BODY, HEAD_COL);
+    let count = s.phone.shots.len();
+    let skip = ((s.phone.scroll / phone::SHOT_ROW_H as f32) as usize).min(count.saturating_sub(phone::SHOT_ROWS));
+    for (i,shot) in s.phone.shots.iter().rev().skip(skip).take(phone::SHOT_ROWS).enumerate() {
+        let y = y0+418+i as i32*phone::SHOT_ROW_H;
+        text::draw(d, font, &unit(shot.house), x, y, BODY, SOFT_COL);
+        text::draw(d, font, &shot.clock, x+w-57, y, BODY, SOFT_COL);
+    }
 }
 
 // 체크리스트: 지금 집의 여덟 항목([x] 완료, [ ] 남음)

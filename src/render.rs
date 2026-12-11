@@ -44,7 +44,7 @@ pub fn draw(
     if s.world.fade > 0.0 {
         d.draw_rectangle(0, 0, s.screen_w, s.screen_h, Color::new(0, 0, 0, (s.world.fade * 255.0) as u8));
     }
-    crate::phone_apps::draw(d, s, texts, font);
+    crate::phone_apps::draw(d, s, texts, font, &fx.target);
 }
 
 // 3D 장면 그리기: 렌더 텍스처에 그린다.

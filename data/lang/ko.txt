@@ -87,6 +87,9 @@ act.mirror.checked=거울이 깨끗하다.
 action.door.blocked=문이 닫히지 않는다. 무언가 끼어 있다.
 hud.interact.window=[E] 창문 잠금 확인
 hud.interact.mirror=[E] 거울 확인
+phone.camera.ready=촬영 가능
+phone.camera.recent=최근 촬영
+phone.camera.unit={n}호
 hud.interact.check=[E] 확인
 hud.interact.wipe=[마우스 누르기] 닦기
 
