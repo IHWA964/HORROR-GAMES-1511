@@ -88,6 +88,11 @@ pub fn width_serif(t: &UiFont, s: &str, size: i32) -> i32 {
     }
 }
 
+// 한글과 숫자의 폭이 다른 모노 글꼴에서도 우측 알림을 화면 안에 맞춘다.
+pub fn width_mono(t: &UiFont, s: &str, size: i32) -> i32 {
+    crate::phone_wrap::measure(t, s, size).ceil() as i32
+}
+
 /// [v14] 모노스페이스 글자(목표 줄, 키 안내, 값). 없으면 기본 글꼴로 그린다. 2D 블록 안에서만 쓴다.
 pub fn draw_mono(d: &mut RaylibDrawHandle<'_>, t: &UiFont, s: &str, x: i32, y: i32, size: i32, color: Color) {
     match t.mono.as_ref().or(t.font.as_ref()) {

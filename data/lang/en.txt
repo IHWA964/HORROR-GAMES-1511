@@ -85,6 +85,8 @@ act.bed.checked=The bed is made.
 act.shoes.checked=The shoes are in place.
 act.mirror.checked=The mirror is clean.
 action.door.blocked=The door won't close. Something is in the way.
+hud.interact.window=[E] Check window latch
+hud.interact.mirror=[E] Check mirror
 hud.interact.check=[E] Check
 hud.interact.wipe=[Hold click] Wipe
 

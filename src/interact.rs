@@ -34,6 +34,22 @@ pub fn nearest_prop(s: &GameState) -> Option<usize> {
     best.map(|(_, i)| i)
 }
 
+// 작은 방에서는 발밑의 메모도 조사 범위에 든다. 미완료인 유리면을 먼저 확인하고
+// 같은 위치에서 다시 누르면 메모도 읽을 수 있다. 안내와 입력이 이 판정을 공유한다.
+pub fn pending_glass(s: &GameState) -> bool {
+    if s.map_id != crate::world::MapId::House {
+        return false;
+    }
+    let Some((x, y, c)) = props::target(&s.map, &s.player) else { return false };
+    let Some(house) = crate::map::house_at(x, y) else { return false };
+    let check = match c {
+        'W' => crate::checklist::WINDOW,
+        'm' => crate::checklist::MIRROR,
+        _ => return false,
+    };
+    !s.progress.checks[house - 1][check]
+}
+
 // E: 앞에 문이 있으면 문, 다음으로 앞의 소품, 마지막으로 가까운 머리카락을 집는다.
 // 돌려주는 값: E가 문, 소품, 머리카락에 쓰였으면 true(같은 프레임의 클릭을 막는다).
 pub fn on_interact(s: &mut GameState) -> bool {
@@ -66,7 +82,10 @@ pub fn on_interact(s: &mut GameState) -> bool {
         }
         return true;
     }
-    // 우선순위: 문(위) > 조사물 > 소품 > 머리카락. 조사물은 문 다음, 소품 앞이다
+    if pending_glass(s) {
+        return props::on_interact(s);
+    }
+    // 나머지 우선순위는 조사물 > 소품 > 머리카락이다.
     if let Some(i) = crate::inspect::aimed(&s.inspect_targets, s.progress.day as u32, s.progress.loops, s.player.x / CELL, s.player.z / CELL, s.player.yaw) {
         let key = s.inspect_targets[i].key.clone();
         crate::inspect::toggle(&mut s.inspect_win, Some(key.as_str()));
