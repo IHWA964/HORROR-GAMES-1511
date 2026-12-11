@@ -1,0 +1,118 @@
+name: Pally B2 render-scale preview smoke
+on:
+  push:
+    branches: [ai/pally-b2-render-scale-8]
+    paths:
+      - .github/workflows/pally-b2-render-scale-smoke.yml
+      - seven-map-horror/maps/b2-parking/b2_triplanar_preview_v4_render_scale.html
+      - seven-map-horror/maps/b2-parking/b2_triplanar_preview_v1.html
+      - seven-map-horror/maps/b2-parking/first_person_demo.html
+      - seven-map-horror/assets/polyhaven-cc0-pbr-1k/textures/**
+  pull_request:
+    branches: [ai/pally-maps-2]
+    paths:
+      - .github/workflows/pally-b2-render-scale-smoke.yml
+      - seven-map-horror/maps/b2-parking/b2_triplanar_preview_v4_render_scale.html
+      - seven-map-horror/maps/b2-parking/b2_triplanar_preview_v1.html
+      - seven-map-horror/maps/b2-parking/first_person_demo.html
+      - seven-map-horror/assets/polyhaven-cc0-pbr-1k/textures/**
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-save --no-package-lock playwright@1.49.0
+      - run: npx playwright install --with-deps chromium
+      - name: Run the render-scale preview and compare frame timing
+        run: |
+          mkdir -p artifacts
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import http from 'node:http';
+          import path from 'node:path';
+          import { chromium } from 'playwright';
+          const root=process.cwd();
+          const server=http.createServer((req,res)=>{
+            const pathname=decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname);
+            const file=path.resolve(root,'.'+pathname);
+            if(!file.startsWith(root+path.sep)){res.writeHead(403).end();return;}
+            const type=file.endsWith('.html')?'text/html':file.endsWith('.jpg')?'image/jpeg':'application/octet-stream';
+            res.setHeader('Content-Type',type);
+            fs.createReadStream(file).on('error',()=>{if(!res.headersSent)res.writeHead(404);res.end();}).pipe(res);
+          });
+          await new Promise(resolve=>server.listen(4173,'127.0.0.1',resolve));
+          const browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-webgl','--no-sandbox','--disable-dev-shm-usage']});
+          const page=await browser.newPage({viewport:{width:1280,height:720},deviceScaleFactor:1});
+          const errors=[],badResponses=[];
+          page.on('console',m=>{if(m.type()==='error')errors.push('console: '+m.text());});
+          page.on('pageerror',e=>errors.push('page: '+String(e)));
+          page.on('response',r=>{if(r.status()>=400)badResponses.push(r.status()+' '+r.url());});
+          const url='http://127.0.0.1:4173/seven-map-horror/maps/b2-parking/b2_triplanar_preview_v4_render_scale.html';
+          const childFrame=()=>page.frames().find(f=>f.parentFrame()===page.mainFrame());
+          const childState=()=>page.evaluate(()=>document.querySelector('#preview')?.contentWindow?.__B2_TEX_PREVIEW__||null);
+          async function setScale(value){
+            await page.locator('#scale').evaluate((el,v)=>{el.value=String(v);el.dispatchEvent(new Event('input',{bubbles:true}));},value);
+            await page.waitForFunction(v=>{const s=document.querySelector('#preview')?.contentWindow?.__B2_TEX_PREVIEW__;return !!s&&Math.abs(s.renderScale-v)<0.001;},value,{timeout:10000});
+            await page.waitForTimeout(300);
+            return childState();
+          }
+          async function sampleFrames(){
+            const frame=childFrame();assert.ok(frame,'the static renderer iframe exists');
+            const result=await frame.evaluate(()=>new Promise(resolve=>{const t0=performance.now(),stamps=[];function tick(t){stamps.push(t);if(t-t0<5000)requestAnimationFrame(tick);else resolve({durationMs:t-t0,stamps});}requestAnimationFrame(tick);}));
+            const intervals=result.stamps.slice(1).map((t,i)=>t-result.stamps[i]).sort((a,b)=>a-b);
+            const percentile=p=>intervals[Math.min(intervals.length-1,Math.floor((intervals.length-1)*p))];
+            return {durationMs:result.durationMs,frames:intervals.length,fps:intervals.length/(result.durationMs/1000),medianFrameMs:percentile(.5),p95FrameMs:percentile(.95)};
+          }
+          try{
+            await page.goto(url,{waitUntil:'load'});
+            await page.waitForFunction(()=>document.querySelector('#status')?.dataset.state==='ready',{timeout:45000});
+            await page.waitForTimeout(500);
+            const initial=await childState();
+            assert.ok(initial.webglVersion.includes('WebGL 2.0'),initial.webglVersion);
+            assert.equal(initial.primitiveCount,32);
+            assert.equal(initial.drawCalls,32);
+            assert.equal(initial.textureCount,6);
+            assert.equal(initial.glError,0);
+            assert.equal(initial.error,null);
+            assert.equal(initial.renderScale,0.75);
+            const half=await setScale(0.5);
+            assert.equal(half.renderScale,0.5);
+            await page.screenshot({path:'artifacts/b2-render-scale-0-5x.png'});
+            const halfTiming=await sampleFrames();
+            const full=await setScale(1);
+            assert.equal(full.renderScale,1);
+            assert.equal(full.bufferWidth,Math.floor(half.bufferWidth*2));
+            assert.equal(full.bufferHeight,Math.floor(half.bufferHeight*2));
+            await page.screenshot({path:'artifacts/b2-render-scale-1-0x.png'});
+            const fullTiming=await sampleFrames();
+            const canvas=page.frameLocator('#preview').locator('#view');
+            const box=await canvas.boundingBox();assert.ok(box,'preview canvas exists');
+            const yawBefore=(await childState()).cameraYaw;
+            await page.mouse.move(box.x+box.width*0.68,box.y+box.height*0.72);await page.mouse.down();
+            await page.mouse.move(box.x+box.width*0.76,box.y+box.height*0.77,{steps:4});await page.mouse.up();await page.waitForTimeout(100);
+            const yawAfter=(await childState()).cameraYaw;
+            assert.notEqual(yawAfter,yawBefore,'drag should orbit the static preview');
+            const balanced=await setScale(0.75);
+            assert.equal(balanced.bufferWidth,Math.floor(full.bufferWidth*0.75));
+            const ratio=(halfTiming.fps/fullTiming.fps-1)*100;
+            const report={environment:{os:process.platform,node:process.version,playwright:'1.49.0',chromium:browser.version(),viewport:'1280x720',deviceScaleFactor:1,webgl:initial.webglVersion,rendering:'SwiftShader software WebGL2',headSha:process.env.GITHUB_SHA||null},checks:{pageReady:true,webgl2:true,shaderProgramReady:initial.ready,glError:initial.glError,primitives:initial.primitiveCount,drawCalls:initial.drawCalls,texturesLoaded:initial.textureCount,initialScale:initial.renderScale,fullBuffer:{width:full.bufferWidth,height:full.bufferHeight},halfBuffer:{width:half.bufferWidth,height:half.bufferHeight},bufferDimensionsRespondToScale:true,balancedScale:balanced.renderScale,orbitDragChangedYaw:yawAfter!==yawBefore,consoleAndPageErrors:errors,httpErrors:badResponses},performance:{sampleDurationMs:5000,at0_5x:halfTiming,at1_0x:fullTiming,halfVsFullFpsChangePercent:ratio},notes:['A lower drawing-buffer scale changes the tested buffer area while the CSS viewport remains fixed.','Frame timings are headless SwiftShader software-rendering data, not a hardware-GPU benchmark or a production performance guarantee.','Static preview only; no first-person movement, interaction, collision, snagging, or complete-map circulation was tested.']};
+            assert.equal(errors.length,0,errors.join('\n'));
+            assert.equal(badResponses.length,0,badResponses.join('\n'));
+            await fs.promises.writeFile('artifacts/browser-results.json',JSON.stringify(report,null,2));
+            console.log(JSON.stringify(report));
+          }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pally-b2-render-scale-${{ github.run_id }}
+          path: artifacts/
+          if-no-files-found: warn
