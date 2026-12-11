@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>B2 triplanar dual-color lighting study v3</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#071014;color:#e4eded;font:14px/1.45 system-ui,"Noto Sans KR",sans-serif}iframe{display:block;width:100%;height:100%;border:0}#controls{position:fixed;z-index:3;right:14px;top:14px;width:min(350px,calc(100vw - 28px));max-height:calc(100vh - 28px);overflow:auto;padding:14px 16px;border:1px solid #567079;border-radius:9px;background:#071014ed;box-shadow:0 8px 30px #0009}h1{font-size:16px;margin:0 0 6px}p{margin:6px 0;color:#c0d0d2}.notice{color:#f0c878;font-weight:600}label{display:grid;grid-template-columns:1fr auto;gap:2px 9px;margin-top:10px;color:#d4e1e1}input[type=range]{grid-column:1/3;width:100%;accent-color:#5cc5c3}output{font-variant-numeric:tabular-nums;color:#9fe6df}button{min-height:36px;margin:5px 5px 2px 0;padding:6px 10px;border:1px solid #557074;border-radius:6px;background:#142327;color:#eaf4f4;font:inherit;cursor:pointer}button:focus-visible,input:focus-visible{outline:2px solid #e17869;outline-offset:2px}#status{padding-top:7px;border-top:1px solid #294148;color:#a4e2d5}#status[data-state=error]{color:#ffaaa0;white-space:pre-wrap}@media(max-width:600px){#controls{right:8px;top:auto;bottom:8px;width:min(350px,calc(100vw - 16px));max-height:48vh;padding:10px 12px}h1{font-size:14px}label{margin-top:6px}}
+</style>
+</head>
+<body>
+<iframe id="preview" title="B2 triplanar static lighting study"></iframe>
+<section id="controls" aria-label="조명 비교 설정">
+<h1>B2 청록·적색 조명 비교 v3</h1>
+<p class="notice">정적 재질 테스트 장면입니다. 플레이 가능한 데모나 완성 맵이 아닙니다.</p>
+<p>보존된 v1 렌더러에 비교용 색 조명과 안개 조절을 덧붙입니다. 원본 GLB와 데모 파일은 바꾸지 않습니다.</p>
+<div><button type="button" id="baseline">v1 기준 조명</button><button type="button" id="dual">청록 + 적색</button><button type="button" id="visibility">형태 확인</button></div>
+<label for="ambient">간접광 <output id="ambientValue">0.38</output><input id="ambient" type="range" min="0.15" max="0.70" step="0.01" value="0.38"></label>
+<label for="teal">청록 키라이트 <output id="tealValue">0.72</output><input id="teal" type="range" min="0.00" max="1.20" step="0.01" value="0.72"></label>
+<label for="red">적색 보조광 <output id="redValue">0.32</output><input id="red" type="range" min="0.00" max="0.90" step="0.01" value="0.32"></label>
+<label for="fog">안개 혼합 <output id="fogValue">0.58</output><input id="fog" type="range" min="0.00" max="0.85" step="0.01" value="0.58"></label>
+<p id="status" role="status" aria-live="polite" data-state="loading">보존된 v1 프리뷰와 6개 CC0 텍스처를 불러오는 중…</p>
+</section>
+<script>
+(()=>{
+ const frame=document.getElementById('preview'),status=document.getElementById('status');
+ const fields=['ambient','teal','red','fog'];
+ const oldState="const state=window.__B2_TEX_PREVIEW__={ready:false,error:null,webglVersion:null,primitiveCount:0,textureCount:0,drawCalls:0,glError:null,cameraYaw:0,tilesPerMeter:1};";
+ const patches=[
+  [oldState,"const state=window.__B2_TEX_PREVIEW__={ready:false,error:null,webglVersion:null,primitiveCount:0,textureCount:0,drawCalls:0,glError:null,cameraYaw:0,tilesPerMeter:1,lighting:{ambient:0.38,teal:0.72,red:0.32,fog:0.58}};addEventListener('message',event=>{const d=event.data;if(!d||d.type!=='b2-light-study')return;const clamp=(v,max)=>Math.max(0,Math.min(max,Number(v)||0));state.lighting={ambient:clamp(d.ambient,0.70),teal:clamp(d.teal,1.20),red:clamp(d.red,0.90),fog:clamp(d.fog,0.85)};});","lighting state"],
+  ["uniform float uBaseRough;uniform int uUseNormal;","uniform float uBaseRough;uniform int uUseNormal;uniform float uAmbientStrength;uniform float uTealStrength;uniform float uRedStrength;uniform float uFogStrength;","shader controls"],
+  ["vec3 L=normalize(vec3(-0.34,0.86,0.37));float ndl=max(dot(N,L),0.0);float ambient=0.38;","vec3 L=normalize(vec3(-0.34,0.86,0.37));vec3 redL=normalize(vec3(0.75,0.18,-0.64));float ndl=max(dot(N,L),0.0);float redN=max(dot(N,redL),0.0);float ambient=uAmbientStrength;","two-color light directions"],
+  ["vec3 color=albedo*(ambient+0.72*ndl)+vec3(spec)+uEmissive;float fog=smoothstep(26.0,58.0,length(uCamera-vPos));color=mix(color,vec3(0.035,0.052,0.065),fog*0.58);","vec3 teal=vec3(0.10,0.55,0.58);vec3 red=vec3(0.72,0.075,0.055);vec3 color=albedo*ambient+albedo*teal*(uTealStrength*ndl)+albedo*red*(uRedStrength*redN)+teal*spec+uEmissive;float fog=smoothstep(26.0,58.0,length(uCamera-vPos));color=mix(color,vec3(0.035,0.052,0.065),fog*uFogStrength);","dual-color shader"],
+  ["useNormal:gl.getUniformLocation(program,'uUseNormal')};","useNormal:gl.getUniformLocation(program,'uUseNormal'),ambient:gl.getUniformLocation(program,'uAmbientStrength'),teal:gl.getUniformLocation(program,'uTealStrength'),red:gl.getUniformLocation(program,'uRedStrength'),fog:gl.getUniformLocation(program,'uFogStrength')};","uniform locations"],
+  ["gl.uniform1i(loc.useNormal,normalBox.checked?1:0);for(const d of draws){","gl.uniform1i(loc.useNormal,normalBox.checked?1:0);gl.uniform1f(loc.ambient,state.lighting.ambient);gl.uniform1f(loc.teal,state.lighting.teal);gl.uniform1f(loc.red,state.lighting.red);gl.uniform1f(loc.fog,state.lighting.fog);for(const d of draws){","per-frame lighting values"]
+ ];
+ function replaceOnce(source,before,after,label){const count=source.split(before).length-1;if(count!==1)throw Error(label+': expected one source match, found '+count);return source.replace(before,after)}
+ async function start(){
+  try{
+   const response=await fetch('./b2_triplanar_preview_v1.html');
+   if(!response.ok)throw Error('v1 preview HTTP '+response.status);
+   let html=await response.text();
+   html=replaceOnce(html,"const img=new Image();img.src=texRoot+name;await img.decode();","const img=new Image();img.crossOrigin='anonymous';img.src=texRoot+name;await img.decode();",'CORS loader');
+   for(const [before,after,label] of patches)html=replaceOnce(html,before,after,label);
+   frame.srcdoc=html;
+   update();
+   let ticks=0;const poll=()=>{
+    try{
+     const state=frame.contentWindow&&frame.contentWindow.__B2_TEX_PREVIEW__;
+     if(state&&state.error){status.dataset.state='error';status.textContent='프리뷰 오류: '+state.error;return}
+     if(state&&state.ready){status.dataset.state='ready';status.textContent=state.primitiveCount+' primitives · '+state.drawCalls+' draw calls · '+state.textureCount+'/6 textures · '+state.webglVersion+' · WebGL error '+state.glError;update();return}
+    }catch(error){status.dataset.state='error';status.textContent='프리뷰 상태 확인 실패: '+String(error);return}
+    if(++ticks<150)setTimeout(poll,200);else{status.dataset.state='error';status.textContent='30초 안에 렌더러가 준비되지 않았습니다. iframe 안의 상태 문구를 확인하세요.'}
+   };setTimeout(poll,100);
+  }catch(error){status.dataset.state='error';status.textContent='v3 프리뷰 준비 실패: '+String(error&&error.stack||error);console.error(error)}
+ }
+ function update(){
+  const values={};for(const name of fields){const input=document.getElementById(name),value=Number(input.value);values[name]=value;document.getElementById(name+'Value').value=value.toFixed(2)}
+  if(frame.contentWindow)frame.contentWindow.postMessage({type:'b2-light-study',...values},'*');
+ }
+ for(const name of fields)document.getElementById(name).addEventListener('input',update);
+ const presets={baseline:{ambient:0.38,teal:0.72,red:0,fog:0.58},dual:{ambient:0.38,teal:0.72,red:0.32,fog:0.58},visibility:{ambient:0.52,teal:0.90,red:0.20,fog:0.35}};
+ for(const [button,preset] of [['baseline',presets.baseline],['dual',presets.dual],['visibility',presets.visibility]])document.getElementById(button).addEventListener('click',()=>{for(const name of fields)document.getElementById(name).value=preset[name];update()});
+ start();
+})();
+</script>
+</body>
+</html>
