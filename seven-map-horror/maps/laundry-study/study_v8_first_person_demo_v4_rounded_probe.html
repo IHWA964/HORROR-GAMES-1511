@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>스터디카페 V8 1인칭 충돌 기술 데모 V4</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,"Segoe UI","Noto Sans KR",sans-serif;background:#070c10;color:#e6eeee}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#070c10}#status{position:fixed;inset:0;display:grid;place-items:center;padding:24px;color:#c8d4d4;text-align:center;font:14px/1.6 system-ui,sans-serif}#status[data-state="error"]{color:#ff9c91}
+</style>
+</head>
+<body>
+<div id="status">스터디카페 V3 소스를 불러와 V4 반올림 좌표 재검사를 적용하는 중…</div>
+<script type="module">
+const status=document.getElementById('status');
+try{
+  const sourceUrl=new URL('./study_v8_first_person_demo_v3_component_aabb.html',location.href);
+  const response=await fetch(sourceUrl.href,{cache:'no-store'});
+  if(!response.ok)throw new Error('V3 소스 요청 실패: HTTP '+response.status);
+  let html=await response.text();
+  const matcher=/function gapProbe\(name\)\{[\s\S]*?\n  function findSpawn/;
+  const patched=`function gapProbe(name){const parts=colliders.filter(c=>c.name.startsWith(name+'#'));if(parts.length<2)return null;const old=new THREE.Box3();parts.forEach(c=>old.union(new THREE.Box3(c.min,c.max)));let best=null,bestD=Infinity;const center=old.getCenter(new THREE.Vector3());for(let x=old.min.x-radius-.1;x<=old.max.x+radius+.1;x+=.05)for(let z=old.min.z-radius-.1;z<=old.max.z+radius+.1;z+=.05){const rx=Number(x.toFixed(3)),rz=Number(z.toFixed(3));if(!hitsBox(rx,rz,old)||overlaps(rx,rz))continue;const d=(rx-center.x)**2+(rz-center.z)**2;if(d<bestD){best={x:rx,z:rz,oldAggregateBlocked:true,allCurrentCollidersClear:true};bestD=d;}}return best;}
+  function findSpawn`;
+  const matches=html.match(matcher);
+  if(!matches||matches.length!==1)throw new Error('V3 gapProbe 함수가 정확히 하나 발견되지 않았습니다.');
+  html=html.replace(matcher,patched);
+  html=html.replace('<title>스터디카페 V8 1인칭 충돌 기술 데모 V3</title>','<title>스터디카페 V8 1인칭 충돌 기술 데모 V4</title>');
+  html=html.replace('스터디카페 · V8 1인칭 기술 데모 V3','스터디카페 · V8 1인칭 기술 데모 V4');
+  html=html.replace('기술 데모 · 분리 메시 AABB 보정 · 반경 기반 근사 충돌 · 완성 맵 아님','기술 데모 · V3 분리 AABB 유지 · 반올림 gap probe 재검사 · 완성 맵 아님');
+  html=html.replace('V2에서 빈 간격을 가로지르던 통합 AABB를 확인된 반복 소품 그룹의 연결 성분별 AABB로 나눴습니다. study_v8.glb 원본은 그대로입니다. 충돌은 플레이어 반경 기반 근사 검사입니다.','V3를 별도 V4 파일에서 실행하고 gap probe가 0.05m 격자 좌표를 3자리로 반올림한 뒤, 반환할 좌표 그대로 기존 AABB와 실제 충돌 검사에 다시 넣습니다. 충돌은 플레이어 반경 기반 근사 검사이며 study_v8.glb와 V3 원본은 그대로입니다.');
+  document.open();document.write(html);document.close();
+}catch(error){status.dataset.state='error';status.textContent='V4 시작 실패: '+String(error?.message||error);}
+</script>
+</body>
+</html>
