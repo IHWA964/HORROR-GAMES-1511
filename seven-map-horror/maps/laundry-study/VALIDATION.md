@@ -12,6 +12,7 @@
 - 소화기와 다른 메시 간 AABB 겹침: 0건
 - v8 GLB SHA-256: `6538a5940ae800620b39fa2adcf08bc98156a24551f9e9b49c50dab617e6361a`
 - 검토 ZIP SHA-256: `67320123c98abf8837749e0f46d7f6b98baa6ae0bc4e1f1edb62e4d9256da32a`
+- GitHub 저장소 GLB: 708,124 bytes, Git blob SHA `7c333694f7e930b098c37b4685f0a255f772ef45`. 원본 검토 ZIP 내부 `laundry_v8.glb`에서 계산한 SHA-256과 Git blob SHA가 저장소 파일 메타데이터와 일치한다.
 
 ## 실행 및 미검증 범위
 
@@ -22,4 +23,4 @@
 
 ## 저장소 반입 상태
 
-이 검증 기록은 세탁소 전용 브랜치에 추가되었다. `laundry_v8.glb` 바이너리는 검토 ZIP에 있으며 현재 브랜치에는 아직 없다. Muse가 ZIP에서 바이너리를 반입한 뒤 파일 목록과 체크섬을 다시 확인해야 한다.
+`laundry_v8.glb`와 이 검증 기록은 `ai/pally-laundry-v8`에 있다. GitHub의 파일 크기와 Git blob SHA를 별도 검토 ZIP에서 계산한 원본과 대조해 일치했다.
