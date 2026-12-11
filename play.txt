@@ -1,0 +1,118 @@
+Windows x64 | 1280x720 retro=1 | b5e457c7f1f8678d72bb8b5d65ab9365ed8deb34
+cargo build --release
+    Finished `release` profile [optimized] target(s) in 3.27s
+cargo test
+test result: ok. 339 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.59s
+cargo test game_update_route -- --ignored --test-threads=1
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 339 filtered out; finished in 0.48s
+horror_proto.exe --autoshot shots data/autoshot_glass.txt
+자동 촬영: 성공 11 / 전체 11
+
+
+Playthrough A | External raylib input replay, game::update dt <= 0.1s, fixed aim, shake suppressed for captures
+PLAY new opening complete at 574.6m
+PLAY entered house 1 at 583.6m
+PLAY revisited house 1 cup_full=true
+PLAY clean house=1 item=5,1,t ok=true
+PLAY window house=1 E passed=true
+PLAY clean house=1 item=7,1,W ok=true
+PLAY clean house=1 item=4,4,s ok=true
+PLAY clean house=1 item=2,5,t ok=true
+PLAY clean house=1 item=5,5,t ok=true
+PLAY clean house=1 item=2,6,s ok=true
+PLAY shot house=1 verify=[true, false, false, false, false] day=2 loops=0 clock=638.2 status=Some("phone.status.verified")
+PLAY entered house 2 at 674.0m
+PLAY house 2 native event=true clock=677.1
+PLAY house 2 water before=0.50 during=0.72 after=1.00
+PLAY window house=2 E passed=true
+PLAY clean house=2 item=15,1,W ok=true
+PLAY clean house=2 item=10,5,t ok=true
+PLAY clean house=2 item=13,5,t ok=true
+PLAY clean house=2 item=10,6,s ok=true
+PLAY shot house=2 verify=[true, true, false, false, false] day=3 loops=0 clock=730.4 status=Some("phone.status.verified")
+PLAY entered house 3 at 765.5m
+PLAY mirror trigger used=true active=true
+PLAY straight house=3 prompt=Some("hud.interact.mirror")
+PLAY window house=3 E passed=true
+PLAY clean house=3 item=18,1,W ok=true
+PLAY clean house=3 item=21,1,t ok=true
+PLAY clean house=3 item=20,4,s ok=true
+PLAY clean house=3 item=18,6,s ok=true
+PLAY shot house=3 verify=[true, true, true, false, false] day=4 loops=0 clock=810.3 status=Some("phone.status.verified")
+PLAY entered house 4 at 845.4m
+PLAY straight house=4 prompt=Some("hud.interact.window")
+PLAY clean house=4 item=29,1,t ok=true
+PLAY window house=4 E passed=true
+PLAY clean house=4 item=31,1,W ok=true
+PLAY clean house=4 item=28,4,s ok=true
+PLAY clean house=4 item=26,5,t ok=true
+PLAY clean house=4 item=29,5,t ok=true
+PLAY clean house=4 item=26,6,s ok=true
+PLAY shot house=4 verify=[true, true, true, true, false] day=5 loops=0 clock=893.9 status=Some("phone.status.verified")
+PLAY entered house 5 at 929.5m
+PLAY straight house=5 prompt=Some("hud.interact.window")
+PLAY clean house=5 item=37,1,t ok=true
+PLAY window house=5 E passed=true
+PLAY clean house=5 item=39,1,W ok=true
+PLAY clean house=5 item=36,4,s ok=true
+PLAY clean house=5 item=34,5,t ok=true
+PLAY clean house=5 item=37,5,t ok=true
+PLAY clean house=5 item=34,6,s ok=true
+PLAY shot house=5 verify=[true, true, true, true, false] day=5 loops=1 clock=980.8 status=Some("phone.status.verified")
+PLAY mid-ending save reload returned to corridor with loops=1
+PLAY full route passed: fifth door reopened, re-entry reached, loops=1
+Playthrough B | Same route with a check and a second E for notes
+PLAY new opening complete at 574.6m
+PLAY entered house 1 at 583.6m
+PLAY revisited house 1 cup_full=true
+PLAY clean house=1 item=5,1,t ok=true
+PLAY window house=1 E passed=true
+PLAY clean house=1 item=7,1,W ok=true
+PLAY clean house=1 item=4,4,s ok=true
+PLAY clean house=1 item=2,5,t ok=true
+PLAY clean house=1 item=5,5,t ok=true
+PLAY clean house=1 item=2,6,s ok=true
+PLAY shot house=1 verify=[true, false, false, false, false] day=2 loops=0 clock=638.2 status=Some("phone.status.verified")
+PLAY entered house 2 at 674.0m
+PLAY house 2 native event=true clock=677.1
+PLAY house 2 water before=0.50 during=0.72 after=1.00
+PLAY window house=2 E passed=true
+PLAY clean house=2 item=15,1,W ok=true
+PLAY clean house=2 item=10,5,t ok=true
+PLAY clean house=2 item=13,5,t ok=true
+PLAY clean house=2 item=10,6,s ok=true
+PLAY shot house=2 verify=[true, true, false, false, false] day=3 loops=0 clock=730.4 status=Some("phone.status.verified")
+PLAY entered house 3 at 765.5m
+PLAY mirror trigger used=true active=true
+PLAY straight house=3 prompt=Some("hud.interact.mirror")
+PLAY straight E day=3 first check passed, second note=Some("read.house3.item03")
+PLAY window house=3 E passed=true
+PLAY clean house=3 item=18,1,W ok=true
+PLAY clean house=3 item=21,1,t ok=true
+PLAY clean house=3 item=20,4,s ok=true
+PLAY clean house=3 item=18,6,s ok=true
+PLAY shot house=3 verify=[true, true, true, false, false] day=4 loops=0 clock=810.9 status=Some("phone.status.verified")
+PLAY entered house 4 at 846.0m
+PLAY straight house=4 prompt=Some("hud.interact.window")
+PLAY straight E day=4 first check passed, second note=Some("read.house4.item07")
+PLAY clean house=4 item=29,1,t ok=true
+PLAY window house=4 E passed=true
+PLAY clean house=4 item=31,1,W ok=true
+PLAY clean house=4 item=28,4,s ok=true
+PLAY clean house=4 item=26,5,t ok=true
+PLAY clean house=4 item=29,5,t ok=true
+PLAY clean house=4 item=26,6,s ok=true
+PLAY shot house=4 verify=[true, true, true, true, false] day=5 loops=0 clock=895.1 status=Some("phone.status.verified")
+PLAY entered house 5 at 930.7m
+PLAY straight house=5 prompt=Some("hud.interact.window")
+PLAY straight E day=5 first check passed, second note=Some("read.house5.item07")
+PLAY clean house=5 item=37,1,t ok=true
+PLAY window house=5 E passed=true
+PLAY clean house=5 item=39,1,W ok=true
+PLAY clean house=5 item=36,4,s ok=true
+PLAY clean house=5 item=34,5,t ok=true
+PLAY clean house=5 item=37,5,t ok=true
+PLAY clean house=5 item=34,6,s ok=true
+PLAY shot house=5 verify=[true, true, true, true, false] day=5 loops=1 clock=982.6 status=Some("phone.status.verified")
+PLAY mid-ending save reload returned to corridor with loops=1
+PLAY full route passed: fifth door reopened, re-entry reached, loops=1
