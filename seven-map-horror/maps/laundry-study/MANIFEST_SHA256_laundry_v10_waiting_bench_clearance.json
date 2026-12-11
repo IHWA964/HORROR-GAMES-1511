@@ -1,0 +1,26 @@
+{
+  "source_file": "laundry_v9_pbr_surface_detail.glb",
+  "source_bytes": 865736,
+  "source_sha256": "0530e0a1819917391b9c83e334cd3ccd90b68541f9716269be1d5508b2640ae1",
+  "output_file": "laundry_v10_waiting_bench_clearance.glb",
+  "output_bytes": 865796,
+  "output_sha256": "b4beb65b10cade274f2f7bf00add2596720d9efc14e3cfe180edd137392a4b5f",
+  "glb_bin_chunk_sha256": "aa4b4ea624080eb5dd94f485070397567971d2fab474f926f2db5219058cdbd3",
+  "changed_node_translations": {
+    "waiting_bench_seat": [
+      -0.5,
+      0.0,
+      0.0
+    ],
+    "waiting_bench_legs": [
+      -0.5,
+      0.0,
+      0.0
+    ]
+  },
+  "measured_static_clearances_m": {
+    "V9_seat_to_dryer_controls": 0.115,
+    "V10_seat_to_dryer_controls": 0.615,
+    "V10_seat_to_right_entry_jamb": 0.685
+  }
+}
