@@ -901,3 +901,5 @@ slots.hint=Enter/클릭: 고르기  Esc: 뒤로
 ux.set.hint=방향키: 값 바꾸기  Enter/클릭: 바꾸거나 열기  Esc: 뒤로
 slots.new_warn=저장이 있습니다. save_prev.txt로 옮겨 보관합니다.
 confirm.new_yes=새 의뢰 시작
+director.v13.d1.line=방금 전까진 문이 저렇게 닫혀 있지 않았다.
+director.v13.d2.line=보고 있는 동안 물이 차올랐다.

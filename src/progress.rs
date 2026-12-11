@@ -43,6 +43,11 @@ impl Progress {
     }
 }
 
+// 5호 인증은 루프에 이미 집계됐고, 복도에 복귀할 때 PHOTO를 지운다.
+pub fn loop_pending(p: &Progress) -> bool {
+    p.loops > 0 && !p.verified[HOUSE_COUNT - 1] && p.checks[HOUSE_COUNT - 1][checklist::PHOTO]
+}
+
 // 문 번호(0~4, 복도 문)가 열려 있는지. 0번은 1호, 1~3번은 앞 집 인증 후, 4번(복도 끝 문)은 정산 후.
 pub fn door_unlocked(p: &Progress, door: usize) -> bool {
     match door {
@@ -79,6 +84,9 @@ fn update_day(p: &mut Progress) {
 
 // 집 인증이 성공했을 때 호출. 일어난 사건이 있으면 돌려준다.
 pub fn mark_verified(s: &mut GameState, house: usize) -> Option<Event> {
+    if house == HOUSE_COUNT && loop_pending(&s.progress) {
+        return None;
+    }
     let first_pay = house == 4 && !s.progress.paid;
     if first_pay {
         s.progress.paid = true; // 날짜 계산 전에 정산을 기록한다
@@ -114,7 +122,7 @@ pub fn mark_verified(s: &mut GameState, house: usize) -> Option<Event> {
         s.progress.verified[house - 1] = false; // 다시 인증할 수 있게 비운다
         s.phone.open = false;
         crate::game::start_sequence(s, sequence::ending_cut()); // v12_p0: 엔딩 컷이 끝나면 finish_loop가 복도로 돌리고 루프를 잇는다
-        if s.seq.is_none() {
+        if !s.seq.as_ref().is_some_and(|r| r.seq.name == "ending" && !r.done) {
             finish_loop(s); // 컷을 읽지 못해도 루프가 멈추지 않게 한다
         }
         return Some(Event::LoopEnd);
@@ -165,6 +173,9 @@ fn start_loop_fade(s: &mut GameState) {
 
 // v12_p0: 엔딩 컷이 끝난 뒤(검은 화면) 5호를 처음으로 돌리고 복도로 보낸 다음 밝힌다.
 pub fn finish_loop(s: &mut GameState) {
+    if !loop_pending(&s.progress) {
+        return;
+    }
     props::reset_house(s, HOUSE_COUNT);
     reset_to_corridor(s);
     start_loop_fade(s);
@@ -177,7 +188,10 @@ fn reset_to_corridor(s: &mut GameState) {
     s.player.pitch = 0.0;
     if let Some(d) = s.map.doors.get_mut(HOUSE_COUNT - 1) {
         d.target = false;
+        d.open = 0.0;
     }
+    s.cur_house = 0;
+    s.scare.last_house = None;
     s.phone.open = false;
     crate::cinema::set_phone_raised(&mut s.cin, false); // v9: 폰을 닫았으니 연출도 내린다
 }

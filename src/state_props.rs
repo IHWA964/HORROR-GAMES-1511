@@ -68,6 +68,9 @@ pub fn shoe_cell(p: &Props, house: usize) -> (usize, usize) {
 
 // 물 높이 값에 집 추가분을 더해 0~1로 자른다.
 pub fn water_value(p: &Props, house: usize, base: f32) -> f32 {
+    if has(p, house, "cup_full") {
+        return 1.0;
+    }
     let add = slot(house).map(|i| p.water_add[i]).unwrap_or(0.0);
     (base + add).clamp(0.0, 1.0)
 }

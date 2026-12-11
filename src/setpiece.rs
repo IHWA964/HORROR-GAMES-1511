@@ -36,7 +36,9 @@ pub const CLOCK_BACK_MIN: f32 = 3.0;
 pub const DOOR_SYNC_WINDOWS: [(f32, f32); 3] = [(40.0, 43.0), (45.0, 48.0), (98.0, 101.0)];
 
 // 세트피스 시퀀스 이름(번호 0~7이 B1~B8). 파일 이름은 data/sequences/<이름>.txt
-pub const SEQ_NAMES: [&str; 8] = [
+pub const DOOR_SHUT: &str = "sp_d1_door_shut";
+pub const WATER_WATCH: &str = "sp_d2_water_watch";
+pub const SEQ_NAMES: [&str; 10] = [
     "sp_b1_flood",
     "sp_b2_hall_stretch",
     "sp_b3_doors_sync",
@@ -45,6 +47,8 @@ pub const SEQ_NAMES: [&str; 8] = [
     "sp_b6_ceiling_hair",
     "sp_b7_sofa_figure",
     "sp_b8_clock_back",
+    DOOR_SHUT,
+    WATER_WATCH,
 ];
 
 // 세트피스 전용 소리 이름. sequence.rs(sound=)와 game.rs(play_seq_sound)가 이 목록을 함께 쓴다.
@@ -62,17 +66,18 @@ pub const ECHO_SOUND: &str = "echo_step";
 pub const SP_GAZE_NAMES: [&str; 2] = ["ceiling", "mirror"];
 
 // 이상 현상 A(미세 변화) 이름
-pub const STATE_NAMES: [&str; 6] = [
+pub const STATE_NAMES: [&str; 7] = [
     "hair_move",
     "water_nudge",
     "cup_shift",
     "shoe_shift",
     "check_undo",
     "photo_mismatch",
+    "cup_full",
 ];
 
 // 세트피스 번호마다 쓰는 조명 패턴 이름(setpiece_patterns.txt 또는 patterns.txt에 있어야 한다)
-pub const PATTERN_BY_SP: [&str; 8] = [
+pub const PATTERN_BY_SP: [&str; 10] = [
     "tint_drown",
     "breath_long",
     "triple_dip",
@@ -80,6 +85,8 @@ pub const PATTERN_BY_SP: [&str; 8] = [
     "steady",
     "tube_weak",
     "tube_dying",
+    "steady",
+    "tube_weak",
     "steady",
 ];
 
@@ -348,26 +355,19 @@ fn matches(ev: &Event, ctx: &Ctx, events: &[Event], fired: &[bool]) -> bool {
 }
 
 // 매 프레임 호출한다. busy는 세트피스 시퀀스가 도는 중인지(그때는 다른 연출을 내지 않는다).
-// 쉬는 시간이 끝났고 조건이 맞는 첫 이벤트 하나만 발동한다. 발동 기록은 바로 남긴다.
+// 쉬는 시간이 끝나면 조건에 맞는 연출 하나를 발동한다. 발동 기록은 원래 목록 순서로 남긴다.
 pub fn update(e: &mut Engine, ctx: &Ctx, dt: f32, busy: bool) -> Option<Fire> {
     e.cooldown = (e.cooldown - dt).max(0.0);
     if busy || e.cooldown > 0.0 {
         return None;
     }
-    let mut pick: Option<usize> = None;
-    for i in 0..e.events.len() {
-        if e.fired[i] {
-            continue;
-        }
-        if matches(&e.events[i], ctx, &e.events, &e.fired) {
-            pick = Some(i);
-            break;
-        }
-    }
-    let i = pick?;
+    // 같은 집의 긴 연출이 먼저 시작하면 FO 2의 짧은 발동 시간대를 통째로 놓친다.
+    let (i, event) = e.events.iter().enumerate()
+        .filter(|(i, ev)| !e.fired[*i] && matches(ev, ctx, &e.events, &e.fired))
+        .min_by_key(|(_, ev)| !matches!(&ev.fire, Fire::Seq(name) if name == DOOR_SHUT || name == WATER_WATCH))?;
     e.fired[i] = true;
     e.cooldown = COOLDOWN_SEC;
-    Some(e.events[i].fire.clone())
+    Some(event.fire.clone())
 }
 
 // 세이브: 발동 기록을 "0101..." 문자열로 바꾼다(director와 같은 방식).
@@ -377,11 +377,14 @@ pub fn fired_to_string(e: &Engine) -> String {
 
 // 세이브: 문자열을 읽어 발동 기록을 되돌린다. 길이가 다르면 아무것도 바꾸지 않고 false.
 pub fn fired_from_string(e: &mut Engine, s: &str) -> bool {
-    if s.len() != e.fired.len() {
+    let old_fo2_save = s.len() + 2 == e.fired.len()
+        && e.events[s.len()].id == "v13_d1_door_shut"
+        && e.events[s.len() + 1].id == "v13_d2_water_watch";
+    if (s.len() != e.fired.len() && !old_fo2_save) || !s.bytes().all(|b| matches!(b, b'0' | b'1')) {
         return false;
     }
-    for (i, c) in s.chars().enumerate() {
-        e.fired[i] = c == '1';
+    for (i, fired) in e.fired.iter_mut().enumerate() {
+        *fired = s.as_bytes().get(i) == Some(&b'1');
     }
     true
 }
@@ -448,6 +451,8 @@ pub struct Live {
     pub house_lag: Lag<usize>, // B5 폰용 집 번호 지연
     pub echo: VecDeque<f32>,  // B2 발소리 메아리 대기열(발소리가 난 시각)
     pub falls: Vec<Fall>,     // B6 떨어지는 머리카락
+    pub door_shut: bool,      // D1 자동으로 닫히는 문만 반쯤 열린 상태로 유지
+    pub water_watch: f32,    // D2 컵을 본 누적 시간
 }
 
 pub fn live_new() -> Live {
@@ -460,6 +465,8 @@ pub fn live_new() -> Live {
         house_lag: Lag::new(PHONE_LAG_SECS),
         echo: VecDeque::new(),
         falls: Vec::new(),
+        door_shut: false,
+        water_watch: 0.0,
     }
 }
 
@@ -473,6 +480,8 @@ pub fn live_tick(l: &mut Live, active: Option<&str>, dt: f32, now: f32, yaw: f32
         l.spawn_t = 0.0;
         l.falls.clear();
         l.echo.clear();
+        l.door_shut = false;
+        l.water_watch = 0.0;
     }
     if l.active.is_some() {
         l.t += dt;
@@ -669,6 +678,8 @@ pub fn seq_text(name: &str) -> Option<&'static str> {
         "sp_b6_ceiling_hair" => Some(include_str!("../data/sequences/sp_b6_ceiling_hair.txt")),
         "sp_b7_sofa_figure" => Some(include_str!("../data/sequences/sp_b7_sofa_figure.txt")),
         "sp_b8_clock_back" => Some(include_str!("../data/sequences/sp_b8_clock_back.txt")),
+        DOOR_SHUT => Some(include_str!("../data/sequences/sp_d1_door_shut.txt")),
+        WATER_WATCH => Some(include_str!("../data/sequences/sp_d2_water_watch.txt")),
         _ => crate::cinema_seq::text(name),
     }
 }

@@ -43,6 +43,7 @@ pub struct GameState {
     pub clock_min: f32, // 게임 안 시각(분)
     pub scare: Scare,   // 점프스케어 3회 상태
     pub water_sfx: [bool; HOUSE_COUNT], // 집마다 물소리를 한 번 냈는지
+    pub room_out: [bool; 2], // 1~2호 현관을 지나 복도로 나온 뒤 재방문 대기
     pub home: Home,     // 처음 맵에 놓인 쓰레기와 얼룩 자리
     pub cur_house: usize, // 마지막으로 들어간 집 번호(0이면 아직 없음). 체크리스트 HUD에 쓴다
     pub spill_t: f32, // [WIRE] 컵을 쏟은 뒤 흐른 시간(초). 0이면 쏟지 않음. water_bleed에 쓴다
@@ -109,6 +110,7 @@ pub fn new_state(map: Map, cfg: &Config) -> GameState {
         clock_min: CLOCK_START_MIN,
         scare: Scare::new(),
         water_sfx: [false; HOUSE_COUNT],
+        room_out: [false; 2],
         home,
         cur_house: 0,
         spill_t: 0.0,
@@ -164,7 +166,7 @@ pub fn update(s: &mut GameState, rl: &RaylibHandle, dt: f32) {
 
     // v9: 장면 시퀀스 재생과 건너뛰기. 잠금 단계면 아래 입력을 모두 막는다.
     run_sequence(s, rl, dt);
-    let locked = s.seq.as_ref().is_some_and(sequence::input_locked);
+    let locked = crate::progress::loop_pending(&s.progress) || s.seq.as_ref().is_some_and(sequence::input_locked);
     let locked = locked || crate::world::is_busy(&s.world); // 맵 전환 중에는 입력을 막는다
     if let Some((to, spawn)) = crate::world::step_fade(&mut s.world, dt) {
         crate::wire_world::swap_map(s, to, spawn); // 화면이 검게 된 순간 맵을 바꾼다
@@ -211,16 +213,25 @@ pub fn update(s: &mut GameState, rl: &RaylibHandle, dt: f32) {
     }
 
     doors::update(&mut s.map, dt);
+    if s.map_id == crate::world::MapId::House && s.setpiece_live.door_shut {
+        let door = &mut s.map.doors[0];
+        if door.target {
+            s.setpiece_live.door_shut = false;
+        } else {
+            door.open = door.open.max(0.5);
+        }
+    }
     s.client_msgs.tick(dt);
     s.toast.tick(dt);
     s.subs.tick(dt); // [menus_ux] 자막 남은 시간
     if s.map_id == crate::world::MapId::House {
-        track_house(s); // 집 칸 기록과 집 메시지는 집 맵에서만
+        track_house(s, before); // 집 칸 기록과 집 메시지는 집 맵에서만
     }
     if s.map_id == crate::world::MapId::House {
         scare::update(s, dt); // 점프스케어는 집 맵에서만
     }
     run_director(s, dt); // v12_p0: 세트피스는 복도에서도 돈다. 집 연출 규칙은 run_director 안에서 집 맵만 본다
+    update_water_watch(s, dt);
     update_dread(s, dt);
     update_audio(s, dt);
 }
@@ -246,10 +257,20 @@ fn check_water_sound(s: &mut GameState) {
 }
 
 // 집에 들어가 있으면 현재 집을 기록하고, 처음 들어간 집이면 그 집의 의뢰 메시지를 낸다
-fn track_house(s: &mut GameState) {
+fn track_house(s: &mut GameState, before: (f32, f32)) {
     let Some(h) = map::house_at_pos(s.player.x, s.player.z) else {
+        if let Some((cx, 7)) = map::cell_of(before.0, before.1)
+            && map::cell_of(s.player.x, s.player.z).is_some_and(|(_, cy)| cy >= 8)
+            && let Some(i) = map::door_index_at(&s.map, cx, 7)
+            && i < s.room_out.len() && s.cur_house == i + 1
+        {
+            s.room_out[i] = true;
+        }
         return;
     };
+    if let Some(out) = s.room_out.get_mut(h - 1) && std::mem::take(out) {
+        crate::state_props::apply(&mut s.props, h, "cup_full");
+    }
     s.cur_house = h;
     if !s.progress.visited[h - 1] {
         s.progress.visited[h - 1] = true;
@@ -307,6 +328,12 @@ fn run_sequence(s: &mut GameState, rl: &RaylibHandle, dt: f32) {
 fn apply_step(s: &mut GameState, st: &sequence::Step) {
     if let Some(name) = st.sound.as_deref() {
         play_seq_sound(s, name);
+        if name == "doors_sync" && s.setpiece_seq_name.as_deref() == Some(crate::setpiece::DOOR_SHUT)
+            && s.map_id == crate::world::MapId::House
+            && s.map.doors.first().is_some_and(|d| d.target && d.open > 0.5)
+        {
+            s.setpiece_live.door_shut = doors::interact(&mut s.map, 0, &s.player);
+        }
     }
     if let Some(sub) = st.sub.as_deref() {
         // 날 자막 키는 끝에 날 번호를 붙인다(seq.day.note.1 ~ 5)
@@ -349,6 +376,8 @@ fn gaze_point(s: &GameState, name: &str) -> Option<(f32, f32)> {
     match name {
         "hall_end" => Some((36.0 * CELL + CELL * 0.5, HALL_CENTER_Z)),
         "door_end" => s.map.doors.get(4).map(|d| door_center(d.cx, d.cy)),
+        "door" if s.setpiece_seq_name.as_deref() == Some(crate::setpiece::DOOR_SHUT) =>
+            s.map.doors.first().map(|d| door_center(d.cx, d.cy)),
         "door" => doors::door_in_front(&s.map, &s.player)
             .map(|i| door_center(s.map.doors[i].cx, s.map.doors[i].cy)),
         "ceiling" => Some((s.player.x, s.player.z)),
@@ -357,7 +386,8 @@ fn gaze_point(s: &GameState, name: &str) -> Option<(f32, f32)> {
             .map
             .props
             .iter()
-            .find(|pr| pr.kind == PropKind::Water)
+            .find(|pr| pr.kind == PropKind::Water
+                && (s.setpiece_seq_name.as_deref() != Some(crate::setpiece::WATER_WATCH) || pr.house() == 2))
             .map(|pr| (pr.cx as f32 * CELL + CELL * 0.5, pr.cy as f32 * CELL + CELL * 0.5)),
         _ => None,
     }
@@ -417,11 +447,40 @@ fn update_audio(s: &mut GameState, dt: f32) {
 // 연출 이벤트 파일을 읽어 연출 상태를 만든다. 줄 오류는 콘솔에 남기고 나머지는 그대로 쓴다.
 // v10: 세트피스 이벤트 파일을 읽는다. 줄 오류는 콘솔에 남기고 나머지는 그대로 쓴다.
 fn new_setpieces() -> Vec<crate::setpiece::Event> {
-    let (events, errs) = crate::setpiece::load_text(&format!("{}\n{}", crate::setpiece::DATA_TEXT, crate::cinema_seq::LINKS));
+    let (events, errs) = crate::setpiece::load_text(&format!("{}\n{}\n{}", crate::setpiece::DATA_TEXT,
+        crate::cinema_seq::LINKS, include_str!("../data/director/events_fo2.txt")));
     for e in &errs {
         eprintln!("경고: 세트피스 줄 오류: {e}");
     }
     events
+}
+
+const WATER_WATCH_SECS: f32 = 8.0;
+
+fn update_water_watch(s: &mut GameState, dt: f32) {
+    if water_watch_running(s) && s.map_id == crate::world::MapId::House
+        && map::house_at_pos(s.player.x, s.player.z) == Some(2)
+        && !s.phone.open && phone::cup_reason(&s.map, &s.player, 2).is_none()
+    {
+        s.setpiece_live.water_watch += dt;
+        if s.setpiece_live.water_watch >= WATER_WATCH_SECS {
+            crate::state_props::apply(&mut s.props, 2, "cup_full");
+        }
+    }
+}
+
+fn water_watch_running(s: &GameState) -> bool {
+    s.seq.as_ref().is_some_and(|r| !r.done && r.idx >= 1 && r.seq.name == crate::setpiece::WATER_WATCH)
+}
+
+pub fn water_amount(s: &GameState, house: usize, base: f32) -> f32 {
+    let amount = crate::state_props::water_value(&s.props, house, base);
+    if house == 2 && water_watch_running(s) {
+        let t = (s.setpiece_live.water_watch / WATER_WATCH_SECS).clamp(0.0, 1.0);
+        amount + (1.0 - amount) * t
+    } else {
+        amount
+    }
 }
 
 // v10: 세트피스 발동 한 건을 처리한다. 시퀀스 시작, 이상 현상 A 기록, 문구 띄우기.
@@ -456,7 +515,15 @@ fn new_director() -> Director {
 pub fn light_scale(s: &GameState) -> f32 {
     let day = s.day_data.as_ref().map_or(1.0, |d| d.light);
     let ending = crate::ending::light_mul(crate::ending::all(), s.progress.loops); // 루프 변화 배수
-    day * access::light_mul(s.light_mul, s.access.reduce_flicker) * ending
+    let mut light = s.light_mul;
+    if let Some(i) = s.setpiece_live.active.filter(|&i| crate::setpiece::SEQ_NAMES[i] == crate::setpiece::DOOR_SHUT)
+        && s.map_id == crate::world::MapId::House && map::house_at_pos(s.player.x, s.player.z) == Some(1)
+    {
+        static PATTERNS: std::sync::OnceLock<Vec<crate::lighting_patterns::Pattern>> = std::sync::OnceLock::new();
+        let patterns = PATTERNS.get_or_init(|| crate::lighting_patterns::parse(include_str!("../data/lighting/setpiece_patterns.txt")).0);
+        light *= crate::lighting_patterns::value_at(patterns, crate::setpiece::pattern_of(i), s.setpiece_live.t).unwrap_or(1.0);
+    }
+    day * access::light_mul(light, s.access.reduce_flicker) * ending
 }
 
 // 매 프레임: 조명과 화면 효과의 남은 시간을 줄이고, 연출 조건을 보고, 발동한 동작을 처리한다.

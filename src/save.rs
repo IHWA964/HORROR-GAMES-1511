@@ -237,9 +237,6 @@ pub fn apply(s: &mut GameState, d: &Data) -> Result<(), String> {
         door.target = door.open >= 0.5;
     }
     props::apply_saved(&mut s.map, &s.home, &d.gone, &d.wiped);
-    if d.map_key == "house" && player::blocked(&s.map, d.px, d.pz) {
-        return Err("플레이어 위치가 벽 안입니다".to_string());
-    }
     let p = &mut s.progress;
     p.day = d.day;
     p.verified = d.verified;
@@ -249,13 +246,19 @@ pub fn apply(s: &mut GameState, d: &Data) -> Result<(), String> {
     p.paid = d.paid;
     p.loops = d.loops;
     p.checks = d.checks;
+    let pending_loop = crate::progress::loop_pending(p);
+    if !pending_loop && d.map_key == "house" && player::blocked(&s.map, d.px, d.pz) {
+        return Err("플레이어 위치가 벽 안입니다".to_string());
+    }
     s.phone.shots = d
         .shots
         .iter()
         .map(|(h, c)| Shot { house: *h, clock: c.clone() })
         .collect();
     s.clock_min = d.clock_min;
-    crate::wire_world::enter_saved(s, &d.map_key); // 집이 아닌 맵이면 그 맵으로 옮긴다(집 칸 값은 위에서 집 맵에 이미 적용했다)
+    if !pending_loop {
+        crate::wire_world::enter_saved(s, &d.map_key); // 집이 아닌 맵이면 그 맵으로 옮긴다
+    }
     s.player.x = d.px;
     s.player.z = d.pz;
     s.player.yaw = d.yaw;
@@ -286,6 +289,10 @@ pub fn apply(s: &mut GameState, d: &Data) -> Result<(), String> {
     s.water_sfx = d.visited;
     s.client_msgs = Feed::new(); // 이어하기 때 1호 메시지가 다시 뜨지 않게 비운다
     s.toast = Feed::new();
+    if pending_loop {
+        // 엔딩 도중 저장된 기존 버전도 인증을 다시 받지 않고 복귀한다.
+        crate::progress::finish_loop(s);
+    }
     Ok(())
 }
 

@@ -529,9 +529,9 @@ fn save_state(s: &GameState) {
     }
 }
 
-// 인증 상태가 바뀌었는지 보려고 쓰는 값(검증된 집 수, 루프 횟수)
-fn progress_mark(s: &GameState) -> (usize, u32) {
-    (s.progress.verified.iter().filter(|v| **v).count(), s.progress.loops)
+// 인증과 복도 복귀는 각각 자동 저장한다.
+fn progress_mark(s: &GameState) -> (usize, u32, bool) {
+    (s.progress.verified.iter().filter(|v| **v).count(), s.progress.loops, progress::loop_pending(&s.progress))
 }
 
 // 업적 조건 확인(매 프레임). 같은 업적은 steam::unlock이 한 번만 올린다.

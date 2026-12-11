@@ -1,0 +1,7 @@
+seq sp_d1_door_shut skip=0
+step wait secs=20.0 gaze=door
+step sound secs=3.0 sound=doors_sync gaze=door
+step wait secs=25.0 gaze=door
+step sound secs=4.0 sound=pulse_low gaze=door
+step caption secs=5.0 sub=director.v13.d1.line gaze=door
+step fade_in secs=4.0 sound=room_hum_lower gaze=door

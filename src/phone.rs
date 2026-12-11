@@ -280,7 +280,7 @@ pub fn take_shot(s: &mut GameState) {
 }
 
 // 같은 집의 물 컵이 카메라 방향, 거리, 가림 없이 화면 안에 있는지. 있으면 None, 없으면 이유 키.
-fn cup_reason(map: &Map, p: &Player, house: usize) -> Option<&'static str> {
+pub(crate) fn cup_reason(map: &Map, p: &Player, house: usize) -> Option<&'static str> {
     let Some(pr) = map
         .props
         .iter()

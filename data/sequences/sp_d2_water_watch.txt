@@ -1,0 +1,6 @@
+seq sp_d2_water_watch skip=0
+step wait secs=15.0 gaze=cup
+step sound secs=8.0 sound=water_rise gaze=cup
+step wait secs=20.0 gaze=cup
+step caption secs=5.0 sub=director.v13.d2.line gaze=cup
+step fade_in secs=4.0 sound=room_hum_lower gaze=cup
