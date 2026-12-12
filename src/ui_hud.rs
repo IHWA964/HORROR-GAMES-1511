@@ -179,6 +179,11 @@ fn task(s: &GameState) -> Option<(&'static str, usize, usize)> {
         } else { "job.enter" };
         return Some((key, house, 0));
     }
+    if house==1 && !crate::state_props::has(&s.props,1,"cup_full")
+        && s.witness.watched < 0.38 && s.witness.paper == crate::witness::Paper::Missing
+        && !s.progress.checks[0].iter().any(|&v|v) {
+        return Some(("witness.first",house,0));
+    }
     let left = |cells: &[(usize,usize)], kind| cells.iter()
         .filter(|&&(x,y)| crate::map::house_at(x,y) == Some(house) && s.map.cells[y][x] == kind)
         .count();
@@ -203,6 +208,10 @@ fn ahead(s: &GameState, wx: f32, wz: f32) -> bool {
 
 // 지금 레티클이 가리키는 상호작용 문구 키. 우선순위는 interact::on_interact와 같다: 문 > 미확인 창문·거울 > 조사 > 소품 > 머리카락.
 pub fn prompt_key(s: &GameState) -> Option<&'static str> {
+    if let Some(k) = crate::witness::prompt(s) { return Some(k); }
+    if s.map_id==MapId::House && crate::map::house_at_pos(s.player.x,s.player.z)==Some(1)
+        && crate::phone::cup_reason(&s.map,&s.player,1).is_none() && s.witness.focus < 0.2
+        && !interact::pickup_first(s) { return Some("witness.focus"); }
     if let Some(k) = crate::last_call::prompt(s) { return Some(k); }
     if let Some(i) = doors::door_in_front(&s.map, &s.player) {
         let locked = !doors::unlocked(&s.map, &s.progress, i) || (s.map_id == MapId::House && doors::day_locked(&s.map, &s.day_data, i));
@@ -273,6 +282,7 @@ pub fn draw(d: &mut RaylibDrawHandle<'_>, s: &GameState, texts: &Texts, font: &U
     let t = ui_theme::theme();
     let reduce = s.cin.reduce_motion;
 
+    if s.witness.focus > 0.65 && !s.phone.open && s.map_id == MapId::House { return; }
     // 목표 줄(좌상단, 모노, 뼈색)
     if !s.phone.open && let Some(key) = h.obj_key {
         let a = fade_alpha(h.obj_t, OBJ_HOLD, reduce);
@@ -283,7 +293,7 @@ pub fn draw(d: &mut RaylibDrawHandle<'_>, s: &GameState, texts: &Texts, font: &U
 
     // 알림(우상단, 한 줄, 모노 작게). 기간은 의뢰 메시지 창의 Feed가 정한다.
     if !s.phone.open && let Some(k) = s.client_msgs.current() {
-        let text = fit_mono(&i18n::t(texts, k), lay.avail, lay.fs_small);
+        let text = fit_mono(&objective::keyed(&s.keys, &i18n::t(texts, k)), lay.avail, lay.fs_small);
         let x = lay.right - text::width_mono(font, &text, lay.fs_small);
         shade(d, font, &text, x, lay.obj_y, lay.fs_small, t.bone, 200, false);
     }

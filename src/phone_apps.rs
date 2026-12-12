@@ -136,7 +136,9 @@ fn draw_app(d: &mut RaylibDrawHandle<'_>, s: &GameState, app: App, texts: &Texts
         App::Camera => return, // 라이브 프리뷰는 별도로 그린다.
     }
     let top = y0 + TOP;
-    let bottom = y0 + PHONE_H - BOTTOM;
+    let bottom = if app==App::Chat && phone_chat::choice_visible(&s.phone.chat,day) {
+        phone::choice_rect(x0,y0,0).1 - LINE
+    } else { y0 + PHONE_H - BOTTOM };
     let mut y = top - s.phone.scroll as i32;
     let mut budget = phone_skin::type_budget(s.clock_s - s.phone.app_s, s.cin.reduce_motion);
     for (line, col) in &lines {
@@ -245,7 +247,13 @@ fn chat_lines(s: &GameState, texts: &Texts, day: usize, loops: u32, font: &UiFon
     }
     for key in phone_chat::lines(&s.phone.chat, day, loops) {
         // v14: 발신은 "나:", 수신(윤서)은 "상대:" 접두. 말풍선 없이 줄 목록.
-        let who = if key.starts_with(["app", "chat", "yoon"].join(".").as_str()) { "phone.chat.them" } else { "phone.chat.me" };
+        if key.starts_with("app.chat.yoon.reply.") && let Some(answer)=s.phone.chat.answer {
+            let i = if answer == phone_chat::Answer::Yes { 0 } else { 1 };
+            let me = format!("{} {}",i18n::t(texts,"phone.chat.me"),i18n::t(texts,phone_chat::CHOICE_KEYS[i]));
+            for line in phone_wrap::wrap(font,&me,BODY,w) { out.push((line,HEAD_COL)); }
+            out.push((String::new(),SOFT_COL));
+        }
+        let who="phone.chat.them";
         let body = format!("{} {}", i18n::t(texts, who), i18n::t(texts, key));
         for line in phone_wrap::wrap(font, &body, BODY, w) {
             out.push((line, SOFT_COL));

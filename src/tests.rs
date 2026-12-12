@@ -74,6 +74,7 @@ fn state_with(map: Map) -> GameState {
         audio: None,
         progress: Progress::new(),
         hair_base: [0; HOUSE_COUNT],
+        witness: Default::default(),
         call: Default::default(),
         phone: Phone::new(),
         client_msgs: Feed::new(),
@@ -1489,8 +1490,8 @@ fn total_seconds_match_timetable() {
     let d = sequence::total_secs(&sequence::day_end().unwrap());
     let s = sequence::total_secs(&sequence::settle().unwrap());
     let e = sequence::total_secs(&sequence::ending_cut().unwrap());
-    assert!((o - 34.5).abs() < eps, "opening {o}");
-    assert!((d - 18.5).abs() < eps, "day_end {d}");
+    assert!((o - 9.0).abs() < eps, "opening {o}");
+    assert!((d - 6.5).abs() < eps, "day_end {d}");
     assert!((s - 19.0).abs() < eps, "settle {s}");
     assert!((e - 22.0).abs() < eps, "ending {e}");
 }
@@ -1508,7 +1509,7 @@ fn skip_only_when_allowed() {
 #[test]
 fn tick_moves_to_next_step() {
     let mut r = sequence::start(sequence::opening().unwrap());
-    sequence::tick(&mut r, 3.0); // 첫 단계 black 3.0초
+    sequence::tick(&mut r, 0.6); // 첫 단계 암전
     assert_eq!(r.idx, 1);
 }
 
@@ -1537,7 +1538,7 @@ fn lock_step_locks_input() {
 fn dark_level_fades_out_then_stays_black() {
     let mut r = sequence::start(sequence::day_end().unwrap());
     assert!(sequence::dark_level(&r) < 0.01);
-    sequence::tick(&mut r, 3.0); // fade_out 6초의 절반
+    sequence::tick(&mut r, 0.7); // fade_out 절반
     assert!((sequence::dark_level(&r) - 0.5).abs() < 0.01);
     sequence::tick(&mut r, 3.0);
     let mut e = sequence::start(sequence::ending_cut().unwrap());
@@ -2431,4 +2432,65 @@ fn last_call_knocks_count_motion_only_in_the_danger_window() {
     assert!(s.call.caught > 0.);
     assert_eq!((s.player.x, s.player.z), world::spawn_at(29, 5));
     assert_eq!(s.call.step, call::Step::Escape);
+}
+
+#[test]
+fn witness_picture_follows_cleanup_and_older_save() {
+    use crate::{phone_chat::Answer, witness::{self, Paper, Visitor}};
+    for (click, paper) in [(false, Paper::Pocket),(true, Paper::Torn)] {
+        let mut s=test_state();
+        s.player=Player::new(11.,12.2);
+        s.player.pitch=-0.8;
+        assert_eq!(witness::prompt(&s),Some("witness.take"));
+        assert!(witness::interact(&mut s,click));
+        assert_eq!(s.witness.paper,paper);
+        assert!(!witness::interact(&mut s,!click));
+        assert_ne!(s.map.cells[5][5],'t');
+        s.witness.visitor=Visitor::Inside;
+        s.phone.chat.answer=Some(Answer::Yes);
+        let data=save::to_text(&s);
+        let mut next=test_state();
+        save::apply(&mut next,&save::parse(&data).unwrap()).unwrap();
+        assert_eq!(next.witness.mark(),s.witness.mark());
+        assert_eq!(next.phone.chat.answer,s.phone.chat.answer);
+        let old=data.lines().filter(|l|!l.starts_with("witness=")).collect::<Vec<_>>().join("\n");
+        save::apply(&mut next,&save::parse(&old).unwrap()).unwrap();
+        assert_eq!(next.witness.paper,Paper::Missing);
+        assert!(next.phone.chat.answer.is_none());
+    }
+}
+
+#[test]
+fn witness_a_glance_away_without_leaving_the_room() {
+    use crate::{state_props,witness};
+    let mut s=test_state();
+    s.player=Player::new(9.,6.);
+    s.player.pitch=-0.98;
+    for _ in 0..9 { witness::tick(&mut s,0.1,0.); }
+    assert!(!state_props::has(&s.props,1,"cup_full"));
+    s.player.yaw=std::f32::consts::PI;
+    witness::tick(&mut s,0.1,0.);
+    assert!(!state_props::has(&s.props,1,"cup_full"));
+    for _ in 0..4 { witness::tick(&mut s,0.1,0.); }
+    assert!(state_props::has(&s.props,1,"cup_full"));
+}
+
+#[test]
+fn witness_chat_buys_one_escape_even_after_reload() {
+    use crate::{phone_chat::Answer,last_call as call,world};
+    let mut s=test_state();
+    s.progress.loops=1;
+    s.phone.chat.answer=Some(Answer::Yes);
+    crate::wire_world::swap_map(&mut s, world::MapId::Basement, world::spawn_at(15, 6));
+    s.call.step=call::Step::Escape;
+    s.call.chase=call::HUSH;
+    for _ in 0..7 { call::tick(&mut s,0.1,0.2); }
+    assert_eq!(s.call.caught,0.);
+    assert!(s.witness.diverted);
+    let mut next=test_state();
+    save::apply(&mut next,&save::parse(&save::to_text(&s)).unwrap()).unwrap();
+    assert!(next.witness.diverted);
+    next.call.chase=call::HUSH;
+    for _ in 0..7 { call::tick(&mut next,0.1,0.2); }
+    assert!(next.call.caught>0.);
 }

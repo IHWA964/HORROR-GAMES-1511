@@ -14,6 +14,7 @@ const NUM: [KeyboardKey; 10] =
 const PAD: [KeyboardKey; 10] =
     [KEY_KP_0, KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_KP_4, KEY_KP_5, KEY_KP_6, KEY_KP_7, KEY_KP_8, KEY_KP_9];
 const DURATION: f32 = 6.0;
+const CLIP: f32 = 3.8;
 
 #[derive(Default)]
 pub struct Deck {
@@ -22,6 +23,7 @@ pub struct Deck {
     order: Vec<u8>,
     digits: Vec<u8>,
     elapsed: f32,
+    auto: bool,
     notice: Option<&'static str>,
     solved: bool,
 }
@@ -31,10 +33,49 @@ impl Deck {
         self.order.len() == 3
     }
 
-    pub fn input(&mut self, rl: &RaylibHandle, dt: f32) -> bool {
-        if self.tape.is_some() && !self.dialing() {
-            self.elapsed = (self.elapsed + dt.max(0.)).min(DURATION);
+    // 세대 녹음은 1~3, 실제 수신 대기는 0. 같은 릴이 여러 프레임 이어질 수 있다.
+    pub fn playing(&self) -> Option<u8> {
+        if self.solved {
+            None
+        } else if self.auto && self.dialing() {
+            Some(0)
+        } else if !self.dialing() && self.elapsed < DURATION {
+            self.tape
+        } else {
+            None
         }
+    }
+
+    fn select(&mut self, n: u8) {
+        self.tape = Some(n);
+        self.seen |= 1 << n;
+    }
+
+    fn advance(&mut self, dt: f32) {
+        if self.tape.is_some() && !self.dialing() {
+            self.elapsed += dt.max(0.);
+            if !self.auto {
+                self.elapsed = self.elapsed.min(DURATION);
+            }
+        }
+        if self.auto && !self.dialing() {
+            // 프레임이 밀려도 직전 테이프의 남은 시간을 다음 릴에 넘긴다.
+            while self.elapsed + 0.00001 >= CLIP && !self.dialing() {
+                self.elapsed = (self.elapsed - CLIP).max(0.);
+                let i = self.order.len();
+                self.order.push(ORDER[i]);
+                self.digits.push(UNIT[i]);
+                if self.dialing() {
+                    self.tape = None;
+                } else {
+                    self.select(ORDER[i + 1]);
+                }
+            }
+        }
+    }
+
+    pub fn input(&mut self, rl: &RaylibHandle, dt: f32) -> bool {
+        self.advance(dt);
         let keys = [KEY_R, KEY_LEFT, KEY_SPACE, KEY_ENTER, KEY_KP_ENTER].into_iter().chain(NUM).chain(PAD);
         keys.into_iter().find(|&k| rl.is_key_pressed(k)).is_some_and(|k| self.key(k))
     }
@@ -44,14 +85,19 @@ impl Deck {
             return false;
         }
         self.notice = None;
-        match k {
-            KEY_R => {
-                self.order.clear();
-                self.digits.clear();
-                self.tape = None;
-                self.elapsed = 0.;
-                self.seen = 0;
+        if k == KEY_R {
+            *self = Self::default();
+            return false;
+        }
+        if self.auto {
+            if self.dialing() && k == KEY_SPACE {
+                self.solved = true;
+                return true;
             }
+            // 재생 중 스페이스를 다시 눌러도 녹음이 누락되거나 중복 등록되지 않는다.
+            return false;
+        }
+        match k {
             KEY_LEFT => {
                 if self.digits.pop().is_none() {
                     self.order.pop();
@@ -71,7 +117,8 @@ impl Deck {
                         }
                     }
                 } else {
-                    self.notice = Some("deck.empty");
+                    self.auto = true;
+                    self.select(ORDER[0]);
                 }
             }
             KEY_ENTER | KEY_KP_ENTER if self.dialing() => {
@@ -92,8 +139,7 @@ impl Deck {
                             self.digits.push(n);
                         }
                     } else if (1..=3).contains(&n) {
-                        self.tape = Some(n);
-                        self.seen |= 1 << n;
+                        self.select(n);
                         self.elapsed = 0.;
                     }
                 }
@@ -212,8 +258,10 @@ impl Deck {
         let mut ui = Face { d, font, corner, scale };
         let tr = |k: &str| texts.get(k).map(String::as_str).unwrap_or("?");
         let dialing = self.dialing();
-        let playing = self.tape.is_some() && !dialing && self.elapsed < DURATION;
-        let t = if self.tape.is_none() { 0. } else { self.elapsed / DURATION };
+        let incoming = self.playing() == Some(0);
+        let playing = self.playing().is_some_and(|n| n > 0);
+        let duration = if self.auto { CLIP } else { DURATION };
+        let t = if dialing { 1. } else { self.elapsed / duration };
         ui.rect(4, 10, 1116, 632, 0.07, 0x080804);
         ui.rect(0, 0, 1120, 633, 0.06, 0x716653);
         ui.rect(0, 0, 1120, 625, 0.06, 0xe0d7bd);
@@ -230,7 +278,7 @@ impl Deck {
         ui.label(tr("deck.title"), 58, 25, 283, 30, INK);
         ui.label(tr("deck.subtitle"), 356, 32, 372, 19, INK);
         ui.disc(765, 42, 9., INK);
-        ui.disc(765, 41, 6., if dialing { 0x81c875 } else { 0xe05c31 });
+        ui.disc(765, 41, 6., if incoming { 0x81c875 } else { 0xe05c31 });
         ui.label(tr("deck.speaker"), 783, 32, 75, 18, INK);
         ui.label(tr("deck.exit"), 884, 32, 196, 17, INK);
         ui.recorder(if s.access.reduce_flicker { 0.5 } else { t }, playing);
@@ -255,7 +303,7 @@ impl Deck {
             ui.rect(426, 106 + i * 4, 632, 1, 0., 0x143226);
         }
         let source = match self.tape {
-            _ if self.solved => tr("deck.linked"),
+            _ if incoming || self.solved => tr("deck.linked"),
             _ if dialing => tr("deck.dial"),
             Some(1) => tr("deck.1"),
             Some(2) => tr("deck.2"),
@@ -263,17 +311,20 @@ impl Deck {
             _ => tr("deck.ready"),
         };
         ui.label(source, 442, 112, 340, 21, GREEN);
-        ui.label(
-            &format!("TAPE  {:02}     00:{:02}", self.tape.unwrap_or(0), (DURATION * t) as u8),
-            837,
-            113,
-            202,
-            17,
-            MUTED,
-        );
+        let stamp = match self.tape {
+            _ if incoming => "TEL    302    LIVE",
+            _ if dialing => "TEL    ---",
+            Some(1) => "TAPE  01     00:07",
+            Some(2) => "TAPE  02     23:51",
+            Some(3) => "TAPE  03     00:00",
+            _ => "AUTO    /    03",
+        };
+        ui.label(stamp, 837, 113, 202, 17, MUTED);
         ui.rect(443, 145, 594, 1, 0., 0x406247);
-        let (a, b) = if dialing {
-            (tr("deck.echo"), tr("deck.route"))
+        let (a, b) = if incoming {
+            (tr("deck.live1"), tr("deck.live2"))
+        } else if dialing {
+            (tr("deck.route"), tr("deck.connect"))
         } else if let Some(i) = self.tape {
             (tr(&format!("deck.{i}a")), tr(&format!("deck.{i}b")))
         } else {
@@ -282,7 +333,9 @@ impl Deck {
         ui.label(a, 441, 163, 605, 24, GREEN);
         ui.label(b, 441, 204, 605, 23, 0xe0f5c4);
         for j in 0..61 {
-            let level = if playing && !s.access.reduce_flicker {
+            let level = if incoming && !s.access.reduce_flicker {
+                ((s.clock_s * 6. + j as f32 * 0.39).sin() * (j as f32 * 0.89).cos() * 16.).abs() as i32
+            } else if playing && !s.access.reduce_flicker {
                 ((t * 25. + j as f32 * 1.27).sin() * (j as f32 * 0.47).cos() * 19.).abs() as i32
             } else if playing {
                 5 + j % 7
@@ -293,9 +346,12 @@ impl Deck {
         }
         ui.rect(399, 341, 686, 220, 0.06, 0x897c66);
         ui.rect(402, 343, 680, 214, 0.04, 0xefe6ca);
-        ui.label(tr(if dialing { "deck.trace" } else { "deck.seq" }), 422, 358, 242, 22, INK);
+        let trace = dialing || self.auto;
+        ui.label(tr(if trace { "deck.trace" } else { "deck.seq" }), 422, 358, 242, 22, INK);
         ui.label(
-            tr(if dialing {
+            tr(if incoming {
+                "deck.ringing"
+            } else if trace {
                 "deck.press"
             } else if self.tape.is_some() {
                 "deck.tune"
@@ -310,24 +366,36 @@ impl Deck {
         );
         for i in 0..3 {
             let x = 421 + i as i32 * 216;
-            let value = if dialing { self.digits.get(i) } else { self.order.get(i) };
+            let reveal = self.auto && !dialing && i == self.order.len() && self.elapsed >= CLIP * 0.45;
+            let value = if reveal {
+                UNIT.get(i)
+            } else if trace {
+                self.digits.get(i)
+            } else {
+                self.order.get(i)
+            };
             ui.rect(x, 392, 205, 84, 0.10, 0x978a70);
             ui.rect(x + 2, 394, 201, 78, 0.09, 0x24251e);
             let mark = match value {
                 Some(n) => format!("{n}"),
                 None => "_".into(),
             };
-            ui.label(&mark, x + 91, 395, 40, 39, if dialing { GREEN } else { 0xffc675 });
-            if let Some(n) = self.order.get(i) {
-                ui.label(tr(&format!("deck.{n}{}", if dialing { "n" } else { "" })), x + 15, 445, 176, 16, IVORY);
+            ui.label(&mark, x + 91, 395, 40, 39, if trace { GREEN } else { 0xffc675 });
+            let tape = if reveal { ORDER.get(i) } else { self.order.get(i) };
+            if let Some(n) = tape {
+                ui.label(tr(&format!("deck.{n}{}", if trace { "n" } else { "" })), x + 15, 445, 176, 16, IVORY);
             } else {
                 ui.label(&format!("0{}", i + 1), x + 13, 405, 35, 15, BRASS);
             }
         }
         let status = self.notice.unwrap_or(if self.solved {
             "deck.done"
+        } else if incoming {
+            "deck.answer"
+        } else if self.auto {
+            "deck.running"
         } else if dialing {
-            "deck.connect"
+            "deck.dial"
         } else if self.tape.is_none() {
             "deck.empty"
         } else if self.order.is_empty() && !playing {
@@ -335,15 +403,69 @@ impl Deck {
         } else {
             "deck.steps"
         });
-        ui.label(tr(status), 422, 504, 636, 19, if self.notice.is_some() { RED } else { INK });
+        let action = incoming || self.tape.is_none();
+        ui.label(
+            tr(status),
+            422,
+            if action { 499 } else { 504 },
+            636,
+            if action { 25 } else { 19 },
+            if self.notice.is_some() || action { RED } else { INK },
+        );
         ui.rect(45, 575, 1030, 1, 0., 0x96886b);
-        ui.label(tr(if dialing { "deck.numbers" } else { "deck.keys" }), 53, 587, 1015, 19, INK);
+        let hint = if self.auto {
+            "deck.stop"
+        } else if self.tape.is_none() {
+            "deck.manual"
+        } else if dialing {
+            "deck.numbers"
+        } else {
+            "deck.keys"
+        };
+        ui.label(tr(hint), 53, 587, 1015, 19, INK);
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn two_space_presses_link_the_calls() {
+        let mut d = Deck::default();
+        assert_eq!(d.playing(), None);
+        assert!(!d.key(KEY_SPACE));
+        for n in ORDER {
+            assert_eq!(d.playing(), Some(n));
+            assert!(!d.key(KEY_SPACE));
+            assert!(!d.key(KEY_THREE));
+            d.advance(CLIP);
+        }
+        assert_eq!(d.order, ORDER);
+        assert_eq!(d.digits, UNIT);
+        assert_eq!(d.playing(), Some(0));
+        d.advance(20.);
+        assert!(d.key(KEY_SPACE));
+        assert_eq!(d.playing(), None);
+        assert!(!d.key(KEY_SPACE));
+    }
+
+    #[test]
+    fn elapsed_time_carries_over_and_reset_restores_manual_play() {
+        let mut d = Deck::default();
+        d.key(KEY_SPACE);
+        d.advance(11.4);
+        assert_eq!(d.playing(), Some(0));
+        assert!(!d.key(KEY_R));
+        assert_eq!(d.playing(), None);
+        assert!(d.order.is_empty() && d.digits.is_empty());
+        d.key(KEY_ONE);
+        d.advance(DURATION);
+        assert_eq!(d.playing(), None);
+        assert!(!d.key(KEY_SPACE));
+        assert_eq!(d.order, [1]);
+    }
+
     #[test]
     fn order_required_and_success_only_once() {
         let mut d = Deck::default();

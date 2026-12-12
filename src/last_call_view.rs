@@ -373,6 +373,9 @@ fn relay(
                 col,
             );
         }
+        if !truth && i == 1 && !obscured {
+            crate::witness::attachment(d, s, dest);
+        }
         if truth {
             let stamp = t(tx, ["call.lobby1", "call.base1", "call.roof1"][i as usize]);
             text::draw_mono(d, f, &stamp, px, py + ph + unit / 3, unit, col);
@@ -427,7 +430,7 @@ fn relay(
         } else if erase {
             ["call.bad1", "call.bad2", "call.bad3"]
         } else {
-            ["call.good1", "call.good2", "call.good3"]
+            ["call.good1", crate::witness::reply(s), "call.good3"]
         };
         for (i, k) in lines.iter().enumerate() {
             if c.end_time >= [0., 1.65, 3.3][i] {

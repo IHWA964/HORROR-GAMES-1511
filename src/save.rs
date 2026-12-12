@@ -45,6 +45,7 @@ pub struct Data {
     pub director_fired: String,     // 연출 발동 기록 "0101..."
     pub director_flags: u32,
     pub call: crate::last_call::Step,
+    pub witness: String,
     pub evidence: String,
     pub map_key: String, // 세이브한 맵 이름(없으면 house)        // 연출 비트
     pub setpiece_fired: String,     // v10: 세트피스 발동 기록 "0101..."(없으면 빈 글)
@@ -127,6 +128,7 @@ pub fn to_text(s: &GameState) -> String {
         format!("day={}", p.day),
         format!("map={}", s.map_id.key()),
         format!("last_call={}", s.call.step.id()),
+        format!("witness={}", crate::witness::encode(s)),
         format!("evidence={}", s.call.negatives.serialize()),
         format!("verified={}", bools(&p.verified)),
         format!("visited={}", bools(&p.visited)),
@@ -219,6 +221,7 @@ pub fn parse(text: &str) -> Result<Data, String> {
         wiped: parse_coords(get(&m, "wiped")?)?,
         director_fired: get(&m, "director_fired")?.to_string(),
         director_flags: num(&m, "director_flags")?,
+        witness: m.get("witness").cloned().unwrap_or_default(),
         evidence: m.get("evidence").cloned().unwrap_or_default(),
         call: crate::last_call::Step::parse(m.get("last_call").map(String::as_str)),
         map_key: m.get("map").cloned().unwrap_or_else(|| "house".to_string()),
@@ -275,6 +278,7 @@ pub fn apply(s: &mut GameState, d: &Data) -> Result<(), String> {
     s.player.yaw = d.yaw;
     s.player.pitch = d.pitch;
     crate::last_call::restore(s, d.call);
+    crate::witness::restore(s,&d.witness);
     if d.loops > 0 {
         s.call.negatives = crate::film::Roll::restore(&d.evidence, 3);
         s.call.evidence = s.call.negatives.evidence_mask();

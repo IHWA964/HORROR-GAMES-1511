@@ -20,6 +20,7 @@
   - [x] #108·#109·#110·#111 — 창문·거울과 E 우선순위, 인증 미리보기, 젖은 신문지와 장판 반사 수정. Windows 새 게임부터 5호 루프까지 배속 입력 재생 두 번 통과. 고정 구도 재촬영은 data/autoshot_glass.txt 사용.
   - [x] #17 후속 · 야간 의뢰 — 현관 번호, 호별 거실·침실 소품, 얼룩과 쓰레기, 남은 청소 수, 타이틀, 인증 사진 비교와 저장 복구 구현. 사진첩은 Tab → 5, 좌우 이동과 Space 길게 누르기로 비교. 고정 구도는 data/autoshot_night.txt, 저장·GL 검증은 cargo test game_update_route -- --ignored --test-threads=1.
   - [x] #17 후속 · 제2막 마지막 전화 — 5호 인증 뒤 1층 관리실 통화 복원, 지하 급수반·노크 탈출, 옥상 송신과 결말 3종. 로비·지하·옥상의 청소부를 [Tab] 8로 찍으면 추가 결말 개방. [R]로 결말 직전으로 돌아간다. 고정 화면은 data/autoshot_last.txt, 입력 검증은 cargo test game_update_route -- --ignored --test-threads=1.
+  - [x] #17 후속 · 아이 그림과 윤서의 전화 — 1호 시선 밖에서 바뀌는 그림, 3호 답장과 지하 탈출, 5호 현관과 유리창. 관리실과 급수반은 Space로도 진행한다. 연출 구도는 data/autoshot_witness.txt, 실제 입력 테스트는 cargo test game_update_route -- --ignored --test-threads=1.
 - [x] #18 성능 리서치 — PR #39 머지됨. Issue #18 종료.
 - [ ] #43 공포 연구 자료 계속 쌓기 — 논문·레퍼런스·반응 좋은 장면을 찾아 FEAR_DIRECTION.md에 추가. #16, #35 다음 순서. (booy 무응답으로 찰떡이에게 넘김) 찰떡이 2시간 무응답으로 총괄 직접 수행으로 재배정 (22:44 KST). 재배정 댓글 13:45:03Z 발송, 총괄 직접 수행 중. PR #118 14:15:50Z 머지됨, 완료 댓글 14:15:52Z(7623265670) 발송, §11 담당 총괄 직접으로 변경.
 - [ ] booy/Pally PR 리뷰 보조 — 총괄이 요청하면 PR diff를 읽고 리뷰 댓글을 단다.

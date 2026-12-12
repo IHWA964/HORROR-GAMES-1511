@@ -176,6 +176,10 @@ pub fn draw<D: RaylibDraw3D>(d: &mut D, s: &GameState) {
     } else {
         return;
     };
+    visitor(d, s, i, x, z);
+}
+
+pub fn visitor<D: RaylibDraw3D>(d:&mut D, s:&GameState, i:usize, x:f32, z:f32) {
     let (dx, dz) = (s.player.x - x, s.player.z - z);
     let theta = dx.atan2(dz);
     let (a, b) = theta.sin_cos();
@@ -185,9 +189,10 @@ pub fn draw<D: RaylibDraw3D>(d: &mut D, s: &GameState) {
     } else {
         (s.clock_s * 1.75).sin()
     };
-    let cloth = Color::new(45, 62, 63, 255);
+    let hall = s.map_id==crate::world::MapId::House;
+    let cloth = if hall {Color::new(24,31,33,255)} else {Color::new(45, 62, 63, 255)};
     let dark = Color::new(15, 22, 24, 255);
-    let tape = Color::new(199, 203, 153, 255);
+    let tape = if hall {Color::new(105,115,107,255)} else {Color::new(199, 203, 153, 255)};
     let skin = Color::new(203, 196, 169, 255);
     let rubber = Color::new(168, 59, 42, 255);
     let line = |d: &mut D, p, q, r0, r1, col| d.draw_cylinder_ex(p, q, r0, r1, 12, col);
@@ -324,6 +329,16 @@ pub fn draw<D: RaylibDraw3D>(d: &mut D, s: &GameState) {
         dark,
     );
     dot(d, point(head, 1.685, 0.066), 0.162, dark);
+    if hall {
+        // 5호 역광에서 목을 숙이고 있다. 신분증과 얼굴은 2막에서 처음 보인다.
+        line(d,point(head,1.68,0.10),point(head-0.022,1.49,0.17),0.137,0.085,dark);
+        for j in 0..21 {
+            let t=(j as f32-10.)/10.;
+            let c = Color::new(13,16,19,255);
+            line(d,point(head+t*0.119,1.72,0.155),point(head+t*0.127-0.03,1.42+0.073*(t*12.).sin(),0.239-t*t*0.065),0.018,0.003,c);
+        }
+        return;
+    }
     dot(d, point(head, 1.65, 0.126), 0.134, skin);
     // 3장에 각각 같은 출입증. 명찰과 눈의 반사점이 초점의 기준점.
     let glint = Color::new(53, 255, 222, 255);

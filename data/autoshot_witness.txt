@@ -1,0 +1,10 @@
+# 고정 구도. hand와 tap은 연출 위치 확인용이며 진행 검증과 구분한다.
+room|play|house|4.5|3.64|0|-22|1|0|6|
+cup|play|house|4.5|3|0|-56|1|0|6|
+focus|play|house|4.5|3|0|-56|1|0|6|focus
+paper|play|house|5.5|6.2|0|-47|1|0|12|
+medicine|play|house|12.5|3|0|-56|2|0|6|focus
+sink|play|house|17.5|5.5|0|-16|3|0|10|tap
+bed|play|house|31.5|5.5|180|-25|4|0|10|hand=5.7
+door|play|house|36.5|6.5|180|-5|5|0|10|
+office|play|lobby|4.5|3.5|0|-4|5|1|6|

@@ -148,7 +148,8 @@ mod tests {
     fn opening_script_parses_and_ends_at_first_door() {
         let text = include_str!("../data/sequences/opening.txt");
         let seq = crate::sequence::parse("opening", text).expect("opening 파싱");
-        assert!(seq.steps.len() >= 10);
+        assert!(seq.steps.iter().any(|s| s.sub.as_deref()==Some("seq.open.drawing")));
+        assert!(crate::sequence::total_secs(&seq) <= 10.0);
         assert_eq!(seq.steps.last().and_then(|s| s.gaze.clone()).as_deref(), Some("door_end"));
         let en_add = include_str!("../data/lang/en_v12_first_add.txt");
         let en_txt = include_str!("../data/lang/en.txt");
