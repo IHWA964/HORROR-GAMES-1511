@@ -308,6 +308,54 @@ fn last_call_checkpoints_and_both_rooftop_choices() {
 
 #[test]
 #[ignore = "Requires a GL context. Run with --test-threads=1."]
+fn last_call_space_playback_and_emergency_water() {
+    use crate::last_call::{Modal, Step};
+    use crate::world::{self, MapId};
+    use KeyboardKey::KEY_SPACE;
+
+    let (rl, _thread) = raylib::init().size(640, 360).hidden().build();
+    let mut s = on_day(5);
+    s.progress.verified[..4].fill(true);
+    s.progress.loops = 1;
+    let use_at = |s: &mut GameState, id, x| {
+        let at = world::spawn_at(x, 2);
+        if s.map_id != id {
+            crate::wire_world::swap_map(s, id, at);
+        }
+        pose(s, at.0, at.1, 0.);
+        hold(&rl, s, Key(KEY_E), 1);
+    };
+
+    use_at(&mut s, MapId::Lobby, 4);
+    assert_eq!(s.call.mode, Modal::Deck);
+    hold(&rl, &mut s, Key(KEY_SPACE), 1);
+    // 첫 입력 이후 세 녹음과 수신 대기까지 별도 선곡 없이 이어져야 한다.
+    for (wait, clip) in [(0, 2), (39, 3), (40, 1), (40, 0)] {
+        frames(&rl, &mut s, wait);
+        assert_eq!(s.call.deck.playing(), Some(clip));
+        assert_eq!((s.call.step, s.call.mode), (Step::Office, Modal::Deck));
+    }
+    hold(&rl, &mut s, Key(KEY_SPACE), 1);
+    assert_eq!((s.call.step, s.call.mode), (Step::Reel, Modal::None));
+    use_at(&mut s, MapId::Basement, 12);
+    assert_eq!(s.call.step, Step::Valves);
+    use_at(&mut s, MapId::Basement, 30);
+    assert_eq!(s.call.mode, Modal::Panel);
+
+    // 도중에 손을 떼면 추격을 시작하지 않고 압력만 빠진다.
+    hold(&rl, &mut s, Key(KEY_SPACE), 7);
+    assert!((s.call.panel.priming() - 0.5).abs() < 0.01);
+    frames(&rl, &mut s, 18);
+    assert_eq!(s.call.panel.priming(), 0.);
+    assert_eq!((s.call.step, s.call.mode), (Step::Valves, Modal::Panel));
+    hold(&rl, &mut s, Key(KEY_SPACE), 14);
+    assert_eq!(s.call.panel.readings(), [10; 3]);
+    assert_eq!((s.call.step, s.call.mode), (Step::Escape, Modal::None));
+    assert!(s.call.chase > 0.);
+}
+
+#[test]
+#[ignore = "Requires a GL context. Run with --test-threads=1."]
 fn last_call_needs_three_real_exposures_and_supports_rewind() {
     use crate::last_call::{Modal, Step};
     use crate::world::{self, MapId::*};

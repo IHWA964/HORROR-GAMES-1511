@@ -53,7 +53,7 @@ pub struct Phone {
     pub roll: crate::film::Roll,
     pub app: Option<App>, // None이면 앱 목록
     pub scroll: f32,      // 앱 안 스크롤 위치(픽셀)
-    pub chat: Chat,       // 윤서 채팅의 답 기록(세이브에는 아직 안 들어간다)
+    pub chat: Chat,       // 윤서의 답과 지하 유인 여부는 witness로 저장
     pub sel: usize,       // v14: 목록에서 고른 줄(위·아래 키로 옮긴다)
     pub app_s: f32,       // v14: 폰을 열거나 앱을 연 게임 시각(타자기와 켜짐 효과의 기준)
 }
@@ -262,7 +262,9 @@ fn switch_app(phone: &mut Phone, cin: &mut cinema::Cinema, app: Option<App>) {
 
 // 채팅 답을 기록한다. 답은 한 번만 받는다. 이야기 가지는 바뀌지 않는다.
 fn answer_chat(s: &mut GameState, a: Answer) {
-    phone_chat::answer(&mut s.phone.chat, a);
+    if phone_chat::answer(&mut s.phone.chat, a) && let Some(audio)=s.audio.as_mut() {
+        audio.play_notify();
+    }
 }
 
 // 인증샷 앱이 지금 열려 있는지(game.rs는 이 값과 상관없이 폰 입력을 한 곳에서 받는다)

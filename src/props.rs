@@ -74,7 +74,7 @@ pub fn on_interact(s: &mut GameState) -> bool {
     match c {
         't' => {
             s.map.cells[cy][cx] = '.';
-            s.toast.push("act.trash.picked", TOAST_SECS);
+            if (cx,cy) != (5,5) { s.toast.push("act.trash.picked", TOAST_SECS); }
             if let Some(a) = s.audio.as_mut() {
                 a.play_crumple(); // 쓰레기 줍기: 종이 구김
             }
@@ -93,7 +93,9 @@ pub fn on_interact(s: &mut GameState) -> bool {
 }
 
 fn check(s: &mut GameState, idx: usize, item: usize, key: &str) -> bool {
+    let first = !s.progress.checks[idx][item];
     checklist::complete(&mut s.progress.checks[idx], item);
+    if first && idx==4 && item==checklist::WINDOW && crate::witness::window(s) { return true; }
     s.toast.push(key, TOAST_SECS);
     true
 }

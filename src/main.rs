@@ -30,6 +30,7 @@ mod decor_tests;
 mod doors;
 mod annex;
 mod echo;
+mod witness;
 mod game;
 mod last_call;
 mod last_call_view;
@@ -346,7 +347,7 @@ fn main() {
                 } else if let Some(s) = state.as_mut() {
                     s.sens = cfg.mouse_sensitivity;
                     let before = progress_mark(s);
-                    let chapter = (s.call.step, s.map_id, s.call.evidence);
+                    let chapter = (s.call.step, s.map_id, s.call.evidence, s.witness.mark(), s.phone.chat.answer);
                     let p0 = (s.player.x, s.player.z);
                     let yaw0 = s.player.yaw;
                     s.clock_s = time; // v9: 연출 시각은 main의 time과 같은 값
@@ -369,7 +370,7 @@ fn main() {
                     }
                     check_achievements(s);
                     // 인증 성공(또는 루프 완료) 때 저장한다
-                    if progress_mark(s) != before || chapter != (s.call.step, s.map_id, s.call.evidence) {
+                    if progress_mark(s) != before || chapter != (s.call.step, s.map_id, s.call.evidence, s.witness.mark(), s.phone.chat.answer) {
                         save_state(s);
                     }
                 }

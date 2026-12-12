@@ -69,7 +69,7 @@ impl<D: RaylibDraw3D> Set<'_, D> {
         }
     }
 
-    fn drawing(&mut self) {
+    fn drawing(&mut self, visitor: bool) {
         // 약간 삐뚤어진 스케치북 한 장. 엄마와 아이의 손을 이어 준다.
         self.stroke((-57.5, 4.), (-24.5, 0.), 0.13, 24., 0x282018);
         self.stroke((-57., 4.), (-24., 0.), 0.26, 23.5, PAPER);
@@ -86,6 +86,15 @@ impl<D: RaylibDraw3D> Set<'_, D> {
             self.stroke(p(0., -10.), p(0., -4.), 0.57, 3., col);
         }
         self.line(&[(-43., 4.), (-39., 1.), (-34., 4.), (-30., 3.), (-26., 4.)], 0.62, 1., INK);
+        if visitor {
+            // 어른과 아이 사이에 거칠게 칠해진 세 번째 사람이 선다.
+            self.disc((-34.5,-7.1),2.2,0.77,INK);
+            for k in -2..=2 {
+                let x=-34.5+k as f32*0.75;
+                self.line(&[(x,-5.6),(x-0.4,1.4),(x+0.45,9.6)],0.83,1.16,INK);
+            }
+            self.line(&[(-40.,3.),(-34.,-4.),(-29.,3.)],0.9,1.,INK);
+        }
         for (x, z, slope, col) in [(33., -7., 0.3, RED), (26., 0., -0.1, BLUE), (31., 11., -0.32, YELLOW)] {
             let p = |u: f32| (x + u, z + slope * u);
             self.stroke(p(-1.), p(10.), 0.11, 2.2, 0x1c1411);
@@ -220,10 +229,10 @@ impl<D: RaylibDraw3D> Set<'_, D> {
     }
 }
 
-pub fn draw<D: RaylibDraw3D>(d: &mut D, origin: Vector3, house: usize, shade: impl Fn(Color) -> Color) {
+pub fn draw<D: RaylibDraw3D>(d: &mut D, origin: Vector3, house: usize, visitor: bool, shade: impl Fn(Color) -> Color) {
     let mut set = Set { d, origin, shade: &shade };
     match house {
-        1 => set.drawing(),
+        1 => set.drawing(visitor),
         2 => set.medicine(),
         3 => set.overtime(),
         4 => set.separation(),

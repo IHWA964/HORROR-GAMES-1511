@@ -1,4 +1,4 @@
-//! 지하 302호 급수반. 밸브 한 칸마다 주 배관은 2, 분기는 1씩 바뀐다.
+//! 302호 비상 급수반. 비상 레버와 세 개의 수동 밸브가 같은 배관을 연다.
 use crate::{
     game::GameState,
     i18n::{self, Texts},
@@ -9,6 +9,8 @@ use std::f32::consts::TAU;
 
 const SOLUTION: [i32; 3] = [1, 4, 2];
 const TARGET: i32 = 10;
+const PRIME_SECS: f32 = 1.4;
+const RELEASE_GRACE: f32 = 0.38;
 const NAMES: [&str; 3] = ["A", "B", "C"];
 
 fn pressure(v: [i32; 3]) -> [i32; 3] {
@@ -24,11 +26,52 @@ pub struct Panel {
     notice: Option<&'static str>,
     offset: [f32; 3],
     turn: f32,
+    manual: bool,
+    held: bool,
+    charge: f32,
+    grace: f32,
 }
 
 impl Panel {
+    pub fn priming(&self) -> f32 {
+        self.charge
+    }
+
+    // 물은 A관에서 C관 순으로 밀려온다. 3D 계기판과 확대 화면의 압력은 같다.
+    fn flow(&self, i: usize) -> f32 {
+        (self.priming() * 1.62 - i as f32 * 0.31).clamp(0., 1.)
+    }
+
+    fn needles(&self) -> [f32; 3] {
+        let base = pressure(self.levels);
+        std::array::from_fn(|i| base[i] as f32 + self.flow(i) * (TARGET - base[i]) as f32)
+    }
+
     pub fn readings(&self) -> [i32; 3] {
-        pressure(self.levels)
+        self.needles().map(|v| v.round() as i32)
+    }
+
+    fn pump(&mut self, held: bool, dt: f32) -> bool {
+        if self.opened {
+            return false;
+        }
+        let dt = dt.max(0.);
+        self.held = held;
+        if held {
+            self.manual = false;
+            self.grace = RELEASE_GRACE;
+            self.charge += dt / PRIME_SECS;
+            if self.charge >= 1. - 0.00001 {
+                self.charge = 1.;
+                self.opened = true;
+                return true;
+            }
+        } else {
+            let loss = (dt - self.grace).max(0.);
+            self.grace = (self.grace - dt).max(0.);
+            self.charge = (self.charge - loss * 0.42).max(0.);
+        }
+        false
     }
 
     fn rotate(&mut self, delta: i32) {
@@ -70,6 +113,11 @@ impl Panel {
             *offset *= decay;
         }
         self.turn *= decay;
+        let held = rl.is_key_down(KEY_SPACE);
+        let opened = self.pump(held, dt);
+        if held {
+            return opened;
+        }
         [KEY_R, KEY_H, KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN, KEY_ENTER, KEY_KP_ENTER]
             .into_iter()
             .find(|&k| rl.is_key_pressed(k))
@@ -81,9 +129,19 @@ impl Panel {
         if self.opened {
             return false;
         }
+        // 수동 조작으로 돌아가도 이전 밸브 위치는 보존한다.
+        let before = self.needles();
+        self.charge = 0.;
+        self.held = false;
+        self.manual = true;
+        let after = self.needles();
+        for i in 0..3 {
+            self.offset[i] += before[i] - after[i];
+        }
         match key {
             KEY_R => {
                 *self = Self::default();
+                self.manual = true;
                 self.notice = Some("pipe.reset");
             }
             KEY_H => {
@@ -106,6 +164,17 @@ impl Panel {
         let t = |k| i18n::t(texts, k);
         if self.opened {
             return t("pipe.open");
+        }
+        if !self.manual {
+            return t(if self.charge > 0. && !self.held {
+                "pipe.resume"
+            } else if self.charge >= 0.68 {
+                "pipe.knock"
+            } else if self.charge > 0. {
+                "pipe.rattle"
+            } else {
+                "pipe.lure"
+            });
         }
         let Some(i) = (0..3).find(|&i| self.levels[i] != SOLUTION[i]) else {
             return t("pipe.ready");
@@ -173,18 +242,11 @@ impl Panel {
                 d.draw_line_ex(p(x - 5., y + 3.), p(x + 5., y - 3.), 3. * scale, ink);
             }
         }
-        label(d, 640., 54., 31., 970., &t("pipe.title"), paper);
+        label(d, 640., 54., 31., 970., &t(if self.manual { "pipe.title" } else { "pipe.emergency" }), paper);
         let values = self.readings();
         let hits = values.iter().filter(|&&v| v == TARGET).count();
-        label(
-            d,
-            640.,
-            94.,
-            22.,
-            1000.,
-            &t("pipe.goal").replace("{n}", &hits.to_string()),
-            if hits == 3 { green } else { warm },
-        );
+        let caption = if self.manual { t("pipe.goal").replace("{n}", &hits.to_string()) } else { t("pipe.voice") };
+        label(d, 640., 94., 22., 1000., &caption, if self.manual && hits == 3 { green } else { warm });
         d.draw_rectangle_rec(rect(103., 118., 1074., 436.), dark);
         d.draw_rectangle_rec(rect(106., 121., 1068., 430.), c(0x1b2422));
         // 계기판 안쪽의 얕은 홈과 상단 작업등.
@@ -193,11 +255,11 @@ impl Panel {
             d.draw_rectangle_rec(rect(x, 122., 3., 428.), c(0x151d1c));
             d.draw_rectangle_rec(rect(x + 3., 122., 1., 428.), c(0x37423c));
         }
-        let glow = p(296. + self.selected as f32 * 344., 286.);
+        let glow = p(if self.manual { 296. + self.selected as f32 * 344. } else { 640. }, 286.);
         d.draw_circle_gradient(
             glow.x as i32,
             glow.y as i32,
-            165. * scale,
+            if self.manual { 165. } else { 310. } * scale,
             Color::new(250, 193, 91, 103),
             Color::new(250, 193, 91, 0),
         );
@@ -211,6 +273,20 @@ impl Panel {
             let y = 416. + ((i * 129 + i * i * 7) % 28) as f32;
             d.draw_rectangle_rec(rect(x, y, (2 + i % 7) as f32, 1.6), Color::new(81, 40, 21, 132));
         }
+        if self.charge > 0. {
+            // 배관에 차오르는 청록빛, 연결부마다 번지는 반사광.
+            let head = 106. + 1068. * self.charge;
+            d.draw_rectangle_rec(rect(106., 416., head - 106., 27.), Color::new(31, 147, 145, 155));
+            d.draw_rectangle_rec(rect(106., 421., head - 106., 5.), green);
+            let tip = p(head, 425.);
+            d.draw_circle_gradient(
+                tip.x as i32,
+                tip.y as i32,
+                67. * scale,
+                Color::new(157, 255, 216, 158),
+                Color::new(22, 128, 130, 0),
+            );
+        }
         for x in [143., 468., 812., 1137.] {
             for (dx, w, col) in [(-15., 31., 0x261d19), (-11., 21., 0x82694b), (-8., 5., 0xb6a78a), (3., 4., 0x5c4b37)] {
                 d.draw_rectangle_rec(rect(x + dx, 407., w, 48.), c(col));
@@ -222,8 +298,9 @@ impl Panel {
         }
         for (i, value) in values.into_iter().enumerate() {
             let x = 296. + i as f32 * 344.;
-            let selected = i == self.selected;
-            let ok = value == TARGET;
+            let flow = self.flow(i);
+            let selected = if self.manual { i == self.selected } else { flow > 0. && flow < 1. };
+            let ok = if self.manual { value == TARGET } else { flow >= 1. };
             let lamp = if ok {
                 green
             } else if value > TARGET {
@@ -275,7 +352,9 @@ impl Panel {
                     label(d, x + 62. * a.cos(), 250. + 62. * a.sin(), 19., 38., &(j / 2).to_string(), ink);
                 }
             }
-            let needle = value as f32 + self.offset[i];
+            let kick =
+                if !self.held || s.cin.reduce_motion { 0. } else { (flow * TAU * 3.).sin() * flow * (1. - flow) * 2. };
+            let needle = self.needles()[i] + self.offset[i] + kick;
             let shadow = Vector2::new(3. * scale, 4. * scale);
             d.draw_line_ex(
                 gauge(-15., needle) + shadow,
@@ -309,7 +388,14 @@ impl Panel {
                 d.draw_ring(p(x, 430.), 66. * scale, 69. * scale, 0., 360., 60, warm);
             }
             for spoke in 0..5 {
-                let a = TAU * spoke as f32 / 5. + (self.levels[i] as f32 + if selected { self.turn } else { 0. }) * 0.72;
+                let twist = if self.manual {
+                    self.levels[i] as f32 + if selected { self.turn } else { 0. }
+                } else if s.cin.reduce_motion {
+                    0.
+                } else {
+                    4. * flow
+                };
+                let a = TAU * spoke as f32 / 5. + twist * 0.72;
                 d.draw_line_ex(wheel(0., a), wheel(52., a), 15. * scale, c(0x292320));
                 d.draw_line_ex(wheel(0., a), wheel(52., a), 10. * scale, enamel);
             }
@@ -322,6 +408,35 @@ impl Panel {
             d.draw_circle_v(p(x, 430.), 21. * scale, ink);
             label(d, x, 430., 26., 37., NAMES[i], if selected { warm } else { paper });
             d.draw_rectangle_rec(rect(x - 102., 505., 204., 38.), dark);
+            if !self.manual {
+                let name = if ok {
+                    "pipe.live"
+                } else if flow > 0. {
+                    "pipe.filling"
+                } else {
+                    "pipe.idle"
+                };
+                label(
+                    d,
+                    x,
+                    521.,
+                    19.,
+                    182.,
+                    &t(name),
+                    if ok {
+                        green
+                    } else if flow > 0. {
+                        warm
+                    } else {
+                        c(0xb7bba9)
+                    },
+                );
+                d.draw_rectangle_rec(rect(x - 97., 536., 194., 4.), c(0x38413c));
+                if flow > 0. {
+                    d.draw_rectangle_rec(rect(x - 97., 536., 194. * flow, 4.), green);
+                }
+                continue;
+            }
             label(d, x - 66., 524., 22., 62., &format!("{}/4", self.levels[i]), paper);
             for k in 0..4 {
                 d.draw_rectangle_rec(
@@ -329,6 +444,19 @@ impl Panel {
                     if k < self.levels[i] { lamp } else { c(0x38413c) },
                 );
             }
+        }
+        if !self.manual {
+            label(d, 640., 575., 22., 1050., &self.status(texts), paper);
+            let inset = if self.held { 4. } else { 0. };
+            d.draw_rectangle_rec(rect(388., 597., 504., 52.), dark);
+            d.draw_rectangle_rec(rect(392., 598. + inset, 496., 42.), if self.held { c(0x713727) } else { c(0x9d3c29) });
+            if self.charge > 0. {
+                d.draw_rectangle_rec(rect(392., 598. + inset, 496. * self.charge, 42.), c(0x23645f));
+            }
+            d.draw_rectangle_rec(rect(392., 598. + inset, 496., 2.), if self.held { green } else { warm });
+            label(d, 640., 618. + inset, 25., 474., &t("pipe.hold"), Color::WHITE);
+            label(d, 640., 668., 18., 1020., &t("pipe.alt"), c(0xc3c6b9));
+            return;
         }
         label(d, 640., 583., 24., 1030., &self.status(texts), if hits == 3 { green } else { warm });
         label(d, 640., 626., 21., 1010., &t("pipe.keys"), paper);
@@ -353,6 +481,41 @@ mod tests {
             }
         }
         assert_eq!(solutions, [SOLUTION]);
+    }
+
+    #[test]
+    fn emergency_flow_charges_in_order_and_fires_once() {
+        let mut panel = Panel::default();
+        assert_eq!(panel.readings(), [4, 0, 5]);
+        assert!(!panel.pump(true, 0.2));
+        assert_eq!(panel.readings(), [5, 0, 5]);
+        for _ in 0..11 {
+            assert!(!panel.pump(true, 0.1));
+        }
+        assert!(panel.pump(true, 0.1));
+        assert_eq!(panel.readings(), [10; 3]);
+        assert_eq!(panel.priming(), 1.);
+        assert!(!panel.pump(true, 0.1));
+    }
+
+    #[test]
+    fn emergency_release_can_resume_or_return_to_manual() {
+        use KeyboardKey::*;
+        let mut panel = Panel::default();
+        assert!(!panel.pump(true, 0.7));
+        let half = panel.priming();
+        assert!(!panel.pump(false, 0.3));
+        assert_eq!(panel.priming(), half);
+        assert!(!panel.pump(false, 0.3));
+        assert!(panel.priming() > 0. && panel.priming() < half);
+        assert!(!panel.pump(true, 0.3));
+        assert!(panel.priming() > half);
+        assert!(!panel.key(KEY_UP));
+        assert!(panel.manual);
+        assert_eq!(panel.readings(), [6, 0, 6]);
+        assert_eq!(panel.priming(), 0.);
+        assert!(panel.pump(true, PRIME_SECS));
+        assert_eq!(panel.readings(), [10; 3]);
     }
 
     #[test]

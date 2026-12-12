@@ -237,6 +237,7 @@ pub fn panel_input(s: &mut GameState, rl: &RaylibHandle, dt: f32) {
     }
     match c.mode {
         Modal::Deck => {
+            let previous = c.deck.playing();
             if c.deck.input(rl, dt) {
                 c.step = Reel;
                 c.mode = Modal::None;
@@ -248,21 +249,30 @@ pub fn panel_input(s: &mut GameState, rl: &RaylibHandle, dt: f32) {
                 if press(KEY_SPACE) {
                     a.play_named("key_click", -18.);
                 }
-                if [KEY_ONE, KEY_TWO, KEY_THREE, KEY_KP_1, KEY_KP_2, KEY_KP_3]
-                    .into_iter()
-                    .any(press)
-                {
+                if c.deck.playing() == Some(0) && previous != Some(0) {
+                    a.play_vibrate();
+                } else if c.deck.playing() != previous {
                     a.play_named("radio_crackle", -20.);
                 }
             }
         }
         Modal::Panel => {
+            let prime = c.panel.priming();
             if c.panel.input(rl, dt) {
                 c.step = Escape;
                 c.mode = Modal::None;
                 if let Some(a) = s.audio.as_mut() {
                     a.play_far_door();
                     a.play_bath_step();
+                }
+            } else if [0.03, 0.35, 0.67]
+                .into_iter()
+                .any(|t| prime < t && c.panel.priming() >= t)
+                && let Some(a) = s.audio.as_mut()
+            {
+                a.play_named("key_click", -14.);
+                if prime > 0.5 {
+                    a.play_water_near();
                 }
             } else if [KEY_UP, KEY_DOWN, KEY_RIGHT, KEY_LEFT]
                 .into_iter()
@@ -376,6 +386,16 @@ pub fn tick(s: &mut GameState, dt: f32, moved: f32) {
         c.noise = (c.noise - dt * 1.5).max(0.);
     }
     if c.noise >= 0.55 {
+        if s.phone.chat.answer == Some(crate::phone_chat::Answer::Yes) && !s.witness.diverted {
+            s.witness.diverted = true;
+            c.chase = 0.;
+            c.noise = 0.;
+            s.toast.push("witness.divert", 3.2);
+            if let Some(a) = s.audio.as_mut() {
+                a.play_far_door();
+            }
+            return;
+        }
         c.caught = 1.6;
         c.chase = 0.;
         c.noise = 0.;

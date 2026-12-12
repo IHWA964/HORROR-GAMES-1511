@@ -45,6 +45,7 @@ pub fn draw(
     }
     crate::phone_apps::draw(d, thread, s, texts, font, fx);
     crate::last_call_view::draw(d, thread, s, texts, font);
+    crate::witness::overlay(d, s, texts, font);
 }
 
 // 3D 장면 그리기: 렌더 텍스처에 그린다.
@@ -61,12 +62,14 @@ pub fn draw_scene(
     let (fx0, fz0) = player::forward(p.yaw + shake.yaw);
     let pitch = p.pitch + shake.pitch;
     let eye_y = EYE_H + shake.lift;
+    let wide=(s.fov + s.cin.out_fov).clamp(40.0,100.0);
+    let close = if s.phone.open || s.map_id != crate::world::MapId::House {0.} else {s.witness.focus};
     let cam = Camera3D::perspective(
         Vector3::new(p.x, eye_y, p.z),
         Vector3::new(p.x + fx0 * pitch.cos(), eye_y + pitch.sin(), p.z + fz0 * pitch.cos()),
         // 위쪽 벡터를 기울여 기울기(roll)를 만든다
         Vector3::new(-shake.roll.sin() * fz0, shake.roll.cos(), shake.roll.sin() * fx0),
-        (s.fov + s.cin.out_fov).clamp(40.0, 100.0), // v9: 기본 FOV에 연출 FOV를 더한다(40~100)
+        wide + (24.0 - wide) * close,
     );
     fx.finder = (crate::phone::camera_open(s) && s.world.fade == 0. &&
         s.seq.as_ref().is_none_or(|r| sequence::dark_level(r) == 0.))
@@ -177,17 +180,17 @@ pub fn draw_scene(
                                 CELL * 0.9,
                                 tinted(Color::new(95, 70, 50, 255), f, tm),
                             ),
-                            'k' => d3.draw_cube(
-                                Vector3::new(wx, 0.45, wz),
-                                CELL * 0.7,
-                                0.9,
-                                CELL * 0.45,
-                                tinted(Color::new(200, 205, 210, 255), f, tm),
-                            ),
+                            'k' if (p.x-wx).hypot(p.z-wz) < 13.0 => {
+                                crate::witness::sink(&mut d3, s, wx, wz, cx == 17, |c| tinted(c,f,tm));
+                            }
                             'b' => crate::bedding::draw(
                                 &mut d3, wx, wz, map::house_at(cx, cy).unwrap_or(1),
                                 (p.x - wx).hypot(p.z - wz), |c| tinted(c, f, tm),
+                                if cx == 31 { s.witness.bed } else { -1.0 },
                             ),
+                            't' if (cx,cy) == (5,5) && (p.x-wx).hypot(p.z-wz) < 10.0 => {
+                                crate::witness::floor_picture(&mut d3);
+                            }
                             's' | 't' if (p.x-wx).hypot(p.z-wz) < 9.0 => {
                                 let wiped = if s.wipe_focus == Some((cx, cy)) {
                                     s.wipe_hold / props::WIPE_SECS
@@ -254,6 +257,7 @@ pub fn draw_scene(
         // 장식 층: 바닥 장판, 벽 아랫부분, 문틀, 소품 디테일(맵 칸 위에 얹는다)
         if house {
             decor::draw(&mut d3, s, time, flicker, tex);
+            crate::witness::scene(&mut d3,s);
         } else {
             crate::annex::draw(&mut d3, s, time, crate::last_call::active(s));
         }
@@ -280,7 +284,7 @@ pub fn draw_scene(
                         amount, spill, pr.house() == 5, |c| tinted(c, f, tm),
                     );
                     if s.map_id == crate::world::MapId::House && (p.x - wx).hypot(p.z - wz) < 6.0 {
-                        crate::keepsakes::draw(&mut d3, Vector3::new(wx, if tex.is_some() { 0.0 } else { 0.006 }, wz), pr.house(), |c| tinted(c, f, tm));
+                        crate::keepsakes::draw(&mut d3, Vector3::new(wx, if tex.is_some() { 0.0 } else { 0.006 }, wz), pr.house(), crate::state_props::has(&s.props, 1, "cup_full"), |c| tinted(c, f, tm));
                     }
                 }
                 PropKind::Hair => {

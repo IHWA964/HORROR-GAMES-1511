@@ -36,6 +36,7 @@ pub struct GameState {
     pub audio: Option<Audio>,
     pub progress: Progress,
     pub hair_base: [i32; HOUSE_COUNT], // 맵에 적힌 집별 기본 머리카락 수
+    pub witness: crate::witness::Witness,
     pub call: crate::last_call::Call,
     pub phone: Phone,
     pub client_msgs: Feed, // 의뢰인 메시지 창
@@ -104,6 +105,7 @@ pub fn new_state(map: Map, cfg: &Config) -> GameState {
         audio: Audio::new(),
         progress: prog,
         hair_base,
+        witness: Default::default(),
         call: Default::default(),
         phone: Phone::new(),
         client_msgs: Feed::new(),
@@ -185,18 +187,23 @@ pub fn update(s: &mut GameState, rl: &RaylibHandle, dt: f32) {
         phone::toggle(s);
     }
 
+    crate::witness::focus(s, !locked && rl.is_mouse_button_down(MouseButton::MOUSE_BUTTON_RIGHT), dt);
     let before = (s.player.x, s.player.z);
     if !locked {
         // 폰의 셔터나 사진첩으로 커서를 옮기는 동작과 시선 회전을 분리한다.
         let aim = !s.phone.open || (phone::camera_open(s)
             && rl.is_mouse_button_down(MouseButton::MOUSE_BUTTON_RIGHT));
-        player::update(&mut s.player, &s.map, rl, dt, if aim { s.sens } else { 0. });
+        let jog = crate::witness::can_jog(s) && rl.is_key_down(KeyboardKey::KEY_LEFT_SHIFT);
+        player::update(&mut s.player, &s.map, rl, if jog { dt * 1.75 } else { dt }, if aim { s.sens * (1.0 - 0.64 * s.witness.focus) } else { 0. });
     }
     let moved = ((s.player.x - before.0).powi(2) + (s.player.z - before.1).powi(2)).sqrt();
     if let Some(a) = s.audio.as_mut() {
         a.on_walk(moved);
     }
-    if !locked { crate::last_call::tick(s, dt, moved); }
+    if !locked {
+        crate::last_call::tick(s, dt, moved);
+        crate::witness::tick(s, dt, moved);
+    }
     check_water_sound(s);
     // 전환 칸에 서면 전환을 시작한다(날짜가 맞고 그 맵이 열려 있을 때만. 전환 중이면 무시)
     if s.progress.loops == 0 && let Some((cx, cy)) = map::cell_of(s.player.x, s.player.z) {

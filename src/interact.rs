@@ -65,6 +65,7 @@ pub fn on_interact(s: &mut GameState) -> bool {
         crate::inspect::toggle(&mut s.inspect_win, None);
         return true;
     }
+    if crate::witness::interact(s, false) { return true; }
     if crate::last_call::interact(s) { return true; }
     if let Some(i) = doors::door_in_front(&s.map, &s.player) {
         if !doors::unlocked(&s.map, &s.progress, i) || (s.map_id == crate::world::MapId::House && doors::day_locked(&s.map, &s.day_data, i)) {
@@ -132,6 +133,7 @@ pub fn pick_hair(s: &mut GameState, house: usize) {
 
 // 마우스 왼쪽(닦기 시도). 물 컵은 옮길 수 없어서 대사를 보이고 청소를 멈춘다.
 pub fn on_wipe(s: &mut GameState) {
+    if crate::witness::interact(s, true) { return; }
     let Some(i) = nearest_prop(s) else {
         return;
     };

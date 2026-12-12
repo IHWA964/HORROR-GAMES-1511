@@ -10,8 +10,8 @@ pub const SHADER_PATH: &str = "assets/shaders/postfx.fs";
 
 // 효과 세기. 여기서 한 곳만 바꾸면 된다.
 const VIGNETTE: f32 = 0.45;
-const GRAIN: f32 = 0.024;
-const DESAT: f32 = 0.17;
+const GRAIN: f32 = 0.014;
+const DESAT: f32 = 0.09;
 const FOG: f32 = 0.35;
 const WOBBLE: f32 = 0.6;
 pub const CHROMA: f32 = 0.9; // 색수차 세기(텍셀 단위, 가장자리에서만)

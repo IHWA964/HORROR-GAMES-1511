@@ -1,6 +1,7 @@
 //! 침구와 소파는 같은 솜 단면을 쓴다. 조명은 매 프레임 적용하되 정점은 한 번만 만든다.
 use raylib::prelude::*;
 use std::{f32::consts::TAU, sync::OnceLock};
+mod visitor;
 
 type Panel = ([Vector3; 4], Color);
 type Shell = Vec<Panel>;
@@ -8,7 +9,12 @@ const WOOD: Color = Color::new(104, 72, 53, 255);
 const LINEN: Color = Color::new(218, 208, 187, 255);
 
 fn tone(c: Color, a: f32) -> Color {
-    Color::new((c.r as f32 * a) as u8, (c.g as f32 * a) as u8, (c.b as f32 * a) as u8, c.a)
+    Color::new(
+        (c.r as f32 * a) as u8,
+        (c.g as f32 * a) as u8,
+        (c.b as f32 * a) as u8,
+        c.a,
+    )
 }
 
 fn show<D: RaylibDraw3D>(
@@ -26,7 +32,13 @@ fn show<D: RaylibDraw3D>(
 }
 
 // 둥근 직사각형 단면. 꼭짓점의 천이 모이는 쪽은 어둡게, 봉제선은 가늘게 솟게 한다.
-fn pad(mesh: &mut Shell, fine: bool, soft: bool, color: Color, at: impl Fn(f32, f32, f32) -> Vector3) {
+fn pad(
+    mesh: &mut Shell,
+    fine: bool,
+    soft: bool,
+    color: Color,
+    at: impl Fn(f32, f32, f32) -> Vector3,
+) {
     let count = if fine { 32 } else { 12 };
     let sample = |i: usize, r: f32, y: f32| {
         let (s, c) = (TAU * (i % count) as f32 / count as f32).sin_cos();
@@ -34,7 +46,11 @@ fn pad(mesh: &mut Shell, fine: bool, soft: bool, color: Color, at: impl Fn(f32, 
         let (x, z) = (edge(c), edge(s));
         let dent = if y > 0.85 {
             let crease = (x * 10.0 + z * 4.0).sin() * 0.052 * r.powi(4);
-            if soft { crease - 0.24 * (-5.0 * (x * x + z * z)).exp() } else { crease * 0.35 }
+            if soft {
+                crease - 0.24 * (-5.0 * (x * x + z * z)).exp()
+            } else {
+                crease * 0.35
+            }
         } else {
             0.0
         };
@@ -82,7 +98,12 @@ fn pad(mesh: &mut Shell, fine: bool, soft: bool, color: Color, at: impl Fn(f32, 
         let ((ra, ya, _), (rb, yb, light)) = (pair[0], pair[1]);
         for i in 0..count {
             mesh.push((
-                [sample(i, ra, ya), sample(i, rb, yb), sample(i + 1, rb, yb), sample(i + 1, ra, ya)],
+                [
+                    sample(i, ra, ya),
+                    sample(i, rb, yb),
+                    sample(i + 1, rb, yb),
+                    sample(i + 1, ra, ya),
+                ],
                 tone(color, light),
             ));
         }
@@ -96,14 +117,38 @@ pub fn sofa<D: RaylibDraw3D>(d: &mut D, pos: Vector3, size: Vector3, color: Colo
         for side in [-1., 1.] {
             // 두 좌판 사이를 움푹 비우고, 등받이는 뒤로 기울인다.
             pad(&mut m, fine, false, Color::WHITE, |x, y, z| {
-                Vector3::new(side * 0.451 + x * 0.443, 0.25 + 0.088 * y, 0.094 + z * 0.465)
+                Vector3::new(
+                    side * 0.451 + x * 0.443,
+                    0.25 + 0.088 * y,
+                    0.094 + z * 0.465,
+                )
             });
-            pad(&mut m, fine, false, Color::new(223, 223, 223, 255), |x, y, z| {
-                Vector3::new(side * 0.463 + x * 0.453, 0.486 - 0.284 * z, -0.421 + y * 0.14 + z * 0.058)
-            });
-            pad(&mut m, fine, false, Color::new(202, 202, 202, 255), |x, y, z| {
-                Vector3::new(side * 1.017 + x * 0.122, 0.323 + 0.213 * y, z * 0.552 - 0.025)
-            });
+            pad(
+                &mut m,
+                fine,
+                false,
+                Color::new(223, 223, 223, 255),
+                |x, y, z| {
+                    Vector3::new(
+                        side * 0.463 + x * 0.453,
+                        0.486 - 0.284 * z,
+                        -0.421 + y * 0.14 + z * 0.058,
+                    )
+                },
+            );
+            pad(
+                &mut m,
+                fine,
+                false,
+                Color::new(202, 202, 202, 255),
+                |x, y, z| {
+                    Vector3::new(
+                        side * 1.017 + x * 0.122,
+                        0.323 + 0.213 * y,
+                        z * 0.552 - 0.025,
+                    )
+                },
+            );
         }
         m
     });
@@ -112,7 +157,11 @@ pub fn sofa<D: RaylibDraw3D>(d: &mut D, pos: Vector3, size: Vector3, color: Colo
         d,
         mesh,
         |p| {
-            let (x, z) = if size.x < size.z { (p.z * deep, -p.x * wide) } else { (p.x * wide, p.z * deep) };
+            let (x, z) = if size.x < size.z {
+                (p.z * deep, -p.x * wide)
+            } else {
+                (p.x * wide, p.z * deep)
+            };
             Vector3::new(pos.x + x, pos.y + p.y * size.y / 0.6, pos.z + z)
         },
         |c| tone(color, c.r as f32 / 189.0),
@@ -123,12 +172,21 @@ pub fn cushion<D: RaylibDraw3D>(d: &mut D, pos: Vector3, size: Vector3, color: C
     static CACHE: [OnceLock<Shell>; 2] = [const { OnceLock::new() }; 2];
     let mesh = CACHE[fine as usize].get_or_init(|| {
         let mut m = Shell::new();
-        pad(&mut m, fine, true, Color::new(192, 192, 192, 255), Vector3::new);
+        pad(
+            &mut m,
+            fine,
+            true,
+            Color::new(192, 192, 192, 255),
+            Vector3::new,
+        );
         // 쿠션 끝에 짙은 파이핑과 엷은 띠를 둘러 베개와 구별한다.
         for (points, col) in &mut m {
             if points[1].y.abs() < 0.1 {
                 *col = tone(*col, 0.55);
-            } else if points[1].y > 0.7 && points[1].y < 0.82 && points[1].x.hypot(points[1].z) > 0.65 {
+            } else if points[1].y > 0.7
+                && points[1].y < 0.82
+                && points[1].x.hypot(points[1].z) > 0.65
+            {
                 *col = tone(*col, 0.82);
             }
         }
@@ -149,33 +207,66 @@ pub fn cushion<D: RaylibDraw3D>(d: &mut D, pos: Vector3, size: Vector3, color: C
     );
 }
 
-fn bed(house: usize, fine: bool) -> Shell {
+struct Bed {
+    mesh: Shell,
+    cloth: Option<visitor::Cloth>,
+}
+
+fn prepare(house: usize, fine: bool) -> Bed {
     let mut mesh = Shell::new();
     pad(&mut mesh, fine, false, tone(LINEN, 0.87), |x, y, z| {
         Vector3::new(x * 0.696, 0.385 + y * 0.11, z * 0.889)
     });
     let phase = house as f32 * 1.43;
     let (s, c) = (0.097 * phase.sin()).sin_cos();
-    pad(&mut mesh, fine, true, LINEN, |x, y, z| {
-        Vector3::new(
-            0.12 * phase.cos() + 0.44 * x * c - 0.212 * z * s,
-            0.578 + 0.087 * y,
-            0.6 + 0.212 * z * c + 0.44 * x * s,
-        )
-    });
-    let quilt =
-        [(146, 126, 153), (126, 145, 163), (146, 140, 117), (150, 113, 105), (107, 132, 135)][house - 1];
+    if house == 4 {
+        // 같은 자리에 남은 두 사람의 서로 다른 베개 자국.
+        for side in [-1., 1.] {
+            let color = if side < 0. {
+                LINEN
+            } else {
+                Color::new(167, 185, 177, 255)
+            };
+            pad(&mut mesh, fine, true, color, |x, y, z| {
+                Vector3::new(
+                    side * 0.319 + 0.301 * x - 0.019 * side * z,
+                    0.574 + 0.091 * y - if side > 0. { 0.027 * (1. - x * x) } else { 0. },
+                    0.61 + 0.204 * z + 0.033 * x * side,
+                )
+            });
+        }
+    } else {
+        pad(&mut mesh, fine, true, LINEN, |x, y, z| {
+            Vector3::new(
+                0.12 * phase.cos() + 0.44 * x * c - 0.212 * z * s,
+                0.578 + 0.087 * y,
+                0.6 + 0.212 * z * c + 0.44 * x * s,
+            )
+        });
+    }
+    let quilt_start = mesh.len();
+    let quilt = [
+        (146, 126, 153),
+        (126, 145, 163),
+        (146, 140, 117),
+        (186, 137, 115),
+        (107, 132, 135),
+    ][house - 1];
     let cloth = Color::new(quilt.0, quilt.1, quilt.2, 255);
     let n = if fine { 24 } else { 12 };
     // 네 줄 누빔을 가로지르는 큰 주름. 좌우와 발치에서 매트리스 아래로 처진다.
     let point = |i: i32, j: i32| {
-        let (u, v) = (i.clamp(0, n) as f32 / n as f32, j.clamp(0, n) as f32 / n as f32);
+        let (u, v) = (
+            i.clamp(0, n) as f32 / n as f32,
+            j.clamp(0, n) as f32 / n as f32,
+        );
         let side = (i - i.clamp(0, n)) as f32 / 3.;
         let foot = (-j).max(0) as f32 / 3.;
         let drop = side.abs().max(foot);
         let fold = (u * 12.0 + v * 3.8 + phase).sin();
         let puff = ((u * TAU * 2.).sin() * (v * TAU * 2.).sin()).abs();
-        let x = (u - 0.5) * 1.29 + side.signum() * side.abs().sqrt() * (0.133 + 0.014 * (v * 29.).sin());
+        let x = (u - 0.5) * 1.29
+            + side.signum() * side.abs().sqrt() * (0.133 + 0.014 * (v * 29.).sin());
         let z = -0.833 + v * (1.14 + fold * 0.04) - foot.sqrt() * (0.133 + fold * 0.009);
         let y = 0.535 + 0.042 * puff + 0.024 * fold + 0.010 * (11. * v + 5. * u).sin()
             - drop.powi(2) * (0.234 + 0.034 * fold)
@@ -184,7 +275,12 @@ fn bed(house: usize, fine: bool) -> Shell {
     };
     for j in -3..=n {
         for i in -3..n + 3 {
-            let pts = [point(i, j), point(i, j + 1), point(i + 1, j + 1), point(i + 1, j)];
+            let pts = [
+                point(i, j),
+                point(i, j + 1),
+                point(i + 1, j + 1),
+                point(i + 1, j),
+            ];
             let relief = (pts[0].y - pts[2].y).clamp(-0.035, 0.035) * 4.4;
             let light = if j == n {
                 0.68
@@ -229,12 +325,16 @@ fn bed(house: usize, fine: bool) -> Shell {
                     if !across {
                         pts.reverse();
                     }
-                    mesh.push((pts, tone(cloth, if k == 23 && across { 1.48 } else { 0.69 })));
+                    mesh.push((
+                        pts,
+                        tone(cloth, if k == 23 && across { 1.48 } else { 0.69 }),
+                    ));
                 }
             }
         }
     }
-    mesh
+    let cloth = (house == 4).then(|| visitor::Cloth::bind(&mesh[quilt_start..]));
+    Bed { mesh, cloth }
 }
 
 pub fn draw<D: RaylibDraw3D>(
@@ -244,16 +344,23 @@ pub fn draw<D: RaylibDraw3D>(
     house: usize,
     distance: f32,
     shade: impl Fn(Color) -> Color,
+    phase: f32,
 ) {
     if distance > 14.0 {
         return;
     }
     let house = house.clamp(1, 5);
     let fine = distance < 5.4;
-    static CACHE: [OnceLock<Shell>; 10] = [const { OnceLock::new() }; 10];
-    let mesh = CACHE[(house - 1) * 2 + fine as usize].get_or_init(|| bed(house, fine));
+    static CACHE: [OnceLock<Bed>; 10] = [const { OnceLock::new() }; 10];
+    let bed = CACHE[(house - 1) * 2 + fine as usize].get_or_init(|| prepare(house, fine));
     let mut plank = |dx, y, dz, w, h, depth, factor| {
-        d.draw_cube(Vector3::new(x + dx, y, z + dz), w, h, depth, shade(tone(WOOD, factor)));
+        d.draw_cube(
+            Vector3::new(x + dx, y, z + dz),
+            w,
+            h,
+            depth,
+            shade(tone(WOOD, factor)),
+        );
     };
     for sign in [-1., 1.] {
         for end in [-1., 1.] {
@@ -266,15 +373,24 @@ pub fn draw<D: RaylibDraw3D>(
     plank(0., 0.6, 0.937, 1.32, 0.56, 0.053, 1.06);
     plank(0., 0.885, 0.932, 1.46, 0.062, 0.095, 1.29);
     plank(0., 0.716, 0.899, 1.22, 0.17, 0.021, 0.82);
-    show(d, mesh, |p| Vector3::new(x + p.x, p.y, z + p.z), shade);
+    let world = |p: Vector3| Vector3::new(x + p.x, p.y, z + p.z);
+    if let Some(cloth) = &bed.cloth
+        && (0.0..9.0).contains(&phase)
+    {
+        let (fixed, quilt) = bed.mesh.split_at(bed.mesh.len() - cloth.len());
+        show(d, fixed, world, &shade);
+        cloth.draw(d, quilt, world, shade, phase);
+    } else {
+        show(d, &bed.mesh, world, shade);
+    }
 }
 
 #[test]
 fn bedding_does_not_extend_past_the_blocked_bed_cell() {
     let half = crate::map::CELL * 0.5;
     for house in 1..=crate::map::HOUSE_COUNT {
-        let close = bed(house, true);
-        let far = bed(house, false);
+        let close = prepare(house, true).mesh;
+        let far = prepare(house, false).mesh;
         assert!(far.len() * 2 < close.len());
         for (quad, _) in close.iter().chain(&far) {
             for p in quad {

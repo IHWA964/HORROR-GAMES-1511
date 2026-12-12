@@ -100,7 +100,23 @@ pub fn collect(s: &GameState, time: f32) -> Vec<Lamp> {
                 int: 1.14 * flicker * light_scale,
             }
         });
-        return room_lamps.chain(door_lamps).collect();
+        // 4일차에는 침대가 한 칸 옮겨진다. 창백한 벽등은 머리맡에, 빛은 발치에 닿는다.
+        let mut lamps:Vec<_> = room_lamps.chain(door_lamps).collect();
+        // 1호 왼편의 전구색 독서등, 2호의 차가운 약장등.
+        lamps.push(Lamp { x:8.49,y:0.73,z:4.82,col:[1.,0.61,0.28],rad:2.65,int:2.75*light_scale });
+        lamps.push(Lamp { x:25.69,y:1.04,z:5.19,col:[0.39,0.74,1.0],rad:2.55,int:1.95*light_scale });
+        if let Some(z) = crate::witness::bed_z(s) {
+            let phase = s.witness.bed;
+            let dim = if s.access.reduce_flicker { 0.0 } else {
+                ((phase-6.4)/1.2).clamp(0.,1.) * ((9.-phase)/1.4).clamp(0.,1.)
+            };
+            lamps.push(Lamp { x:63.61,y:1.84,z:z-0.40,col:[1.,0.73,0.49],rad:3.1,int:1.32 - 0.72 * dim });
+        }
+        lamps.push(Lamp { x:35., y:1.47, z:8.73, col:[0.62,0.87,1.0],rad:1.75,int:0.88 });
+        if s.witness.glass>=0. {
+            lamps.push(Lamp {x:79.47,y:1.82,z:4.64,col:[0.87,0.86,0.71],rad:1.34,int:0.84});
+        }
+        return lamps;
     }
     let cells = sample_cells(m.w, m.h, |cx, cy| !is_solid_char(m.cells[cy][cx]));
     cells

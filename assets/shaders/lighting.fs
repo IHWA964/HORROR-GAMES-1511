@@ -146,6 +146,21 @@ void utilityLighting(vec3 p, vec3 n, inout vec3 lit, out vec3 spec)
     }
 }
 
+// 장판 위의 얇은 나뭇결과 줄눈은 화면이 아니라 바닥 좌표를 따라간다.
+vec3 parquet(vec2 p, vec3 base, float pixel) {
+    float row = floor(p.y * 5.);
+    float seed = fract(0.618034 * row);
+    vec2 line = vec2(p.x / 1.25 + seed, p.y * 5.);
+    vec2 edge = abs(fract(line + .5) - .5) * vec2(1.25,.2);
+    float seam = 1. - smoothstep(.0005,.0018 + pixel, min(edge.x,edge.y));
+    float warp = p.y + .004*sin(4.*p.x+seed*12.) + .0019*sin(9.*p.x+row);
+    float grain = sin(390.*warp + 2.*sin(92.*warp))*.043 + sin(107.*warp)*.055;
+    float board = .94 + .13 * fract(seed + floor(line.x) * .371);
+    float fade = 1.-smoothstep(.004,.028,pixel);
+    vec3 oak = vec3(.405,.300,.207) * board * (1.+grain*fade);
+    return mix(base,oak,.83) * (1.-seam*.30*fade);
+}
+
 void main()
 {
     // 월드 위치: 모드 2 는 깊이와 화면 좌표로 복원한다(모델 행렬에 의존하지 않는다).
@@ -249,6 +264,39 @@ void main()
     }
 
     float ao = mix(0.83, 1.0, smoothstep(0.0, 0.22, wp.y));
+
+    // 거실에만 적용. 축소되는 무늬의 대비를 줄이고 신문과 컵에는 오른쪽 아래로 얕은 그림자를 둔다.
+    vec2 cup = vec2(mod(wp.x - 1.,16.)-8., wp.z - 5.);
+    float pixel = length(fwidth(wp.xz));
+    if (uHouseThreshold>0. && abs(cup.x)<3. && wp.z>2. && wp.z<8.) {
+        if (abs(wp.y)<.0008 && n.y>.95) {
+            albedo = parquet(wp.xz,albedo,pixel);
+            vec2 q = mat2(.996,-.087,.087,.996)*(cup - vec2(.025,.017));
+            ao *= .49+.51*smoothstep(-.004,.023,max(abs(q.x)-.199,abs(q.y)-.161));
+        }
+        if (wp.y>.005 && wp.y<.0086 && length(cup)<.195) {
+            vec2 shadow = cup - vec2(.058,.018);
+            ao *= .46+.54*smoothstep(.031,.074,length(shadow*vec2(.70,1.)));
+        }
+        float r=length(cup);
+        if (wp.y>.009 && wp.y<.125 && r<.063) {
+            vec3 eye = normalize(uCamPos - wp);
+            vec3 light = normalize(vec3(-.73,.79,-.24));
+            vec3 halfDir=normalize(eye + light);
+            float edge = pow(1.-max(0.,dot(n,eye)),3.);
+            if (n.y>.98 && wp.y>.019 && wp.y<.119 && r<.057) {
+                albedo=mix(albedo,vec3(.28,.48,.53),.34);
+                spec+=vec3(.16,.20,.20)*(.32+edge);
+            } else {
+                vec3 radial=normalize(vec3(cup.x,.0001,cup.y));
+                float outside=dot(radial,n);
+                if (outside<-.1) ao*=mix(.30,.95,smoothstep(.018,.124,wp.y));
+                vec3 normal=abs(outside)>.25 ? normalize(sign(outside)*radial+vec3(0.,n.y,0.)) : n;
+                spec+=vec3(.9,.76,.55)*(.10*edge+.7*pow(max(dot(halfDir,normal),0.),85.));
+                if (wp.y>.121) spec+=vec3(.22,.195,.138)*(.65-.35*radial.x);
+            }
+        }
+    }
 
     if (uDebug == 6) { finalColor = vec4(clamp(lit * ao, 0.0, 1.0), 1.0); return; }
 

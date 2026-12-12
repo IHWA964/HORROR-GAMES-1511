@@ -61,6 +61,9 @@ pub enum Act {
     Seq(String),
     Spill(f32),
     Dread(f32),
+    Hand(f32),
+    Tap,
+    Focus,
     Call(crate::last_call::Step),
 }
 
@@ -207,6 +210,12 @@ pub fn parse_acts(text: &str) -> Result<Vec<Act>, String> {
             let step = crate::last_call::Step::parse(Some(v));
             if step.id() != v { return Err(format!("알 수 없는 통화 단계 {v}")); }
             Act::Call(step)
+        } else if let Some(v) = tok.strip_prefix("hand=") {
+            Act::Hand(num(v, "hand")?.clamp(0.0,9.0))
+        } else if tok=="tap" {
+            Act::Tap
+        } else if tok=="focus" {
+            Act::Focus
         } else if let Some(v) = tok.strip_prefix("spill=") {
             Act::Spill(num(v, "spill")?.max(0.0))
         } else if let Some(v) = tok.strip_prefix("dread=") {
@@ -352,6 +361,9 @@ fn apply_acts(s: &mut GameState, acts: &[Act]) {
             Act::Spill(t) => s.spill_t = *t,
             Act::Dread(v) => s.dread = *v,
             Act::Call(step) => s.call.step = *step,
+            Act::Hand(t) => s.witness.bed = *t,
+            Act::Tap => s.witness.tap = 0.,
+            Act::Focus => s.witness.focus = 1.,
         }
     }
 }
@@ -384,6 +396,7 @@ fn capture(
                 time += DT;
                 s.clock_s = time;
                 game::update(s, rl, DT);
+                if shot.acts.contains(&Act::Focus) { s.witness.focus = 1.; }
                 let ev = game::event_offset(s);
                 let yaw = s.player.yaw;
                 cinema::update(&mut s.cin, DT, time, 0.0, 0.0, false, false, yaw, ev);

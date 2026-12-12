@@ -2,7 +2,7 @@ use std::{f32::consts::TAU, sync::OnceLock};
 
 use raylib::prelude::*;
 
-const SIDES: usize = 24;
+const SIDES: usize = 48;
 const PAPER_TOP: f32 = 0.008;
 const INNER_BOTTOM: f32 = 0.018;
 const RIM: f32 = 0.124;
