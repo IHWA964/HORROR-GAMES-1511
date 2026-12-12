@@ -156,6 +156,10 @@ pub fn new_state(map: Map, cfg: &Config) -> GameState {
 }
 
 pub fn update(s: &mut GameState, rl: &RaylibHandle, dt: f32) {
+    if s.phone.roll.review.is_some() {
+        crate::first_print::update(s, rl, dt);
+        return;
+    }
     crate::ui_hud::tick(s, dt); // v14: HUD 상태 갱신
     crate::stats::add_play(&mut s.stats, dt);
     crate::stats::add_pos(&mut s.stats, s.player.x, s.player.z);

@@ -297,6 +297,17 @@ fn shot_check(s: &GameState, house: usize) -> Result<(), ShotError> {
         return Err(ShotError::Framing(k));
     }
     let idx = house - 1;
+    if house == 1 {
+        // Outside the camera's vertical field a cropped preview cannot include the cup.
+        if !s.progress.verified[0] && let Some(key)=crate::first_print::framing(s) {
+            return Err(ShotError::Framing(key));
+        }
+        return if crate::first_print::ready(s) {
+            Ok(())
+        } else {
+            Err(ShotError::Chore("first.where"))
+        };
+    }
     if !s.progress.verified[idx] && let Some(k) = phone_rules::missing_required(&s.progress.checks[idx]) {
         return Err(ShotError::Chore(k));
     }
@@ -330,6 +341,7 @@ pub fn take_shot(s: &mut GameState) {
     s.phone.scroll = 0.0;
     let check = shot_check(s, house);
     s.phone.roll.pending = Some(check.is_ok());
+    s.phone.roll.first_shutter = house == 1 && !s.progress.verified[0] && check.is_ok();
     let result = match check {
         Err(err) => {
             if matches!(err, ShotError::Framing(_)) {

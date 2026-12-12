@@ -1,6 +1,8 @@
 use std::{f32::consts::TAU, sync::OnceLock};
 
 use raylib::prelude::*;
+mod local_news;
+pub(crate) use local_news::load as load_local_news;
 
 const SIDES: usize = 48;
 const PAPER_TOP: f32 = 0.008;
@@ -25,7 +27,11 @@ fn point(center: Vector3, ring: Ring, i: usize) -> Vector3 {
 
 // 같은 순서의 링을 연결한다. 외벽은 아래에서 위로, 안쪽 벽은 위에서 아래로 연결한다.
 fn surface<D: RaylibDraw3D>(d: &mut D, center: Vector3, a: Ring, b: Ring, color: Color) {
+    let close = local_news::first(center);
     for i in 0..SIDES {
+        let color = if close && a.1 != b.1 {
+            local_news::ceramic(color, circle()[i], b.1 < a.1)
+        } else { color };
         let (a0, a1) = (point(center, a, i), point(center, a, i + 1));
         let (b0, b1) = (point(center, b, i), point(center, b, i + 1));
         d.draw_triangle3D(a0, b0, a1, color);
@@ -44,9 +50,10 @@ fn puddle<D: RaylibDraw3D>(d: &mut D, center: Vector3, radius: f32, color: Color
     }
 }
 
-pub fn draw<D: RaylibDraw3D>(
+pub fn draw<D: RaylibDraw3D + RaylibDraw>(
     d: &mut D,
     paper: Option<&Model>,
+    news: Option<&Texture2D>,
     center: Vector3,
     amount: f32,
     spill: f32,
@@ -67,7 +74,10 @@ pub fn draw<D: RaylibDraw3D>(
         shade(Color::new(122, 113, 94, 255)));
     let paper_center = Vector3::new(center.x + 0.012, PAPER_TOP - 0.0015, center.z);
     let paper_angle = if paper.is_some() { -5.0 } else { 0.0 };
-    if let Some(paper) = paper {
+    let first = local_news::first(center);
+    if let Some(front) = news.filter(|_| first && paper.is_some()) {
+        local_news::page(d, front, paper_center, paper_angle, &shade);
+    } else if let Some(paper) = paper {
         d.draw_model_ex(paper, paper_center, Vector3::new(0.0, 1.0, 0.0), paper_angle,
             Vector3::new(0.398, 0.003, 0.322), shade(Color::WHITE));
     } else {
@@ -99,6 +109,10 @@ pub fn draw<D: RaylibDraw3D>(
         let y = INNER_BOTTOM + (RIM - INNER_BOTTOM - 0.007) * fill;
         let taper = (y - INNER_BOTTOM) / (RIM - INNER_BOTTOM);
         let radius = INNER_BASE_RADIUS + (INNER_RIM_RADIUS - INNER_BASE_RADIUS) * taper;
+        if first {
+            local_news::water(d, center, radius, y, &shade);
+            return;
+        }
         surface(d, center, (radius, y + 0.001), (radius - 0.0025, y), shade(Color::new(185, 194, 183, 255)));
         surface(d, center, (radius - 0.0025, y), (0.0, y), shade(Color::new(110, 133, 130, 255)));
 

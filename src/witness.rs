@@ -21,6 +21,7 @@ pub struct Witness {
     pub paper: Paper,
     pub visitor: Visitor,
     pub diverted: bool,
+    pub toy_at_door: bool,
     pub bed: f32,
     pub tap: f32,
     pub card: f32,
@@ -42,6 +43,7 @@ impl Default for Witness {
             paper: Paper::Missing,
             visitor: Visitor::Outside,
             diverted: false,
+            toy_at_door: false,
             bed: -1.,
             tap: -1.,
             card: 0.,
@@ -60,8 +62,8 @@ impl Default for Witness {
     }
 }
 impl Witness {
-    pub fn mark(&self) -> (Paper, Visitor, bool) {
-        (self.paper, self.visitor, self.diverted)
+    pub fn mark(&self) -> (Paper, Visitor, bool, bool) {
+        (self.paper, self.visitor, self.diverted, self.toy_at_door)
     }
 }
 pub fn encode(s: &GameState) -> String {
@@ -86,6 +88,7 @@ pub fn encode(s: &GameState) -> String {
         if w.bed >= 9. { "bed" } else { "-" },
         if w.footsteps >= 0. { "steps" } else { "-" },
         if w.called { "called" } else { "-" },
+        if w.toy_at_door { "toy" } else { "-" },
     ]
     .join(",")
 }
@@ -117,6 +120,7 @@ pub fn restore(s: &mut GameState, value: &str) {
         w.footsteps = 8.;
     }
     w.called = keys.next() == Some("called");
+    w.toy_at_door = keys.next() == Some("toy");
     if w.paper != Paper::Missing && s.progress.checks[4][crate::checklist::WINDOW] {
         w.glass = 1.;
     }
@@ -144,6 +148,8 @@ fn facing(s: &GameState, x: f32, z: f32, reach: f32, dot: f32) -> bool {
     d < reach && fx * dx + fz * dz > dot * d
 }
 
+pub const TOY: (f32, f32) = (9.61, 12.96);
+
 pub fn prompt(s: &GameState) -> Option<&'static str> {
     if s.map_id != MapId::House || s.inspect_win.open_key.is_some() {
         return None;
@@ -156,6 +162,13 @@ pub fn prompt(s: &GameState) -> Option<&'static str> {
         && facing(s, 73., 15., 3.6, 0.72)
     {
         return Some("witness.shut");
+    }
+    if s.witness.toy_at_door
+        && map::house_at_pos(s.player.x, s.player.z) == Some(1)
+        && s.player.pitch < -0.35
+        && facing(s, TOY.0, TOY.1, 2.55, 0.915)
+    {
+        return Some("first.tag");
     }
     if crate::doors::door_in_front(&s.map, &s.player).is_some() {
         return None;
@@ -173,6 +186,9 @@ pub fn prompt(s: &GameState) -> Option<&'static str> {
 
 pub fn interact(s: &mut GameState, click: bool) -> bool {
     match prompt(s) {
+        Some("first.tag") if !click => {
+            crate::inspect::toggle(&mut s.inspect_win, Some("first.name"));
+        }
         Some("witness.take") => {
             if !crate::props::on_interact(s) {
                 return false;
@@ -297,6 +313,13 @@ fn first_cup(s: &mut GameState, dt: f32) {
         return;
     }
     if crate::phone::cup_reason(&s.map, &s.player, 1).is_none() {
+        let just_heard = s.witness.watched < 1.15 && s.witness.watched + dt >= 1.15;
+        if just_heard && !crate::first_print::ready(s) {
+            if let Some(a) = s.audio.as_mut() {
+                a.play_crumple();
+            }
+            s.toast.push("first.hint", 2.75);
+        }
         s.witness.watched += dt;
         s.witness.unseen = 0.;
         return;

@@ -31,6 +31,7 @@ mod doors;
 mod annex;
 mod echo;
 mod witness;
+mod first_print;
 mod game;
 mod last_call;
 mod last_call_view;
@@ -428,7 +429,7 @@ fn main() {
         match state.as_ref() {
             Some(s) => {
                 render::draw(&mut d, &thread, &mut fx, s, &texts, &font, time, &shake, assets.as_ref());
-                if screen != Screen::Menu {
+                if screen != Screen::Menu && s.phone.roll.review.is_none() {
                     scare::draw_overlay(&mut d, s);
                     director_fx::draw_screen(&mut d, s.screen_fx, s.screen_w, s.screen_h, s.access);
                     crate::ux_subs::draw(&mut d, s.screen_w, s.screen_h, &texts, &font, &s.ux, &s.subs);

@@ -8,6 +8,8 @@ use crate::{
 };
 use raylib::prelude::*;
 use std::f32::consts::TAU;
+#[path = "room.rs"]
+mod room;
 
 fn rgb(c: u32) -> Color {
     Color::new((c >> 16) as u8, (c >> 8) as u8, c as u8, 255)
@@ -169,7 +171,7 @@ fn paper<D: RaylibDraw3D>(d: &mut D, base: Vector3, vertical: bool, torn: bool, 
     }
 }
 pub fn floor_picture<D: RaylibDraw3D>(d: &mut D) {
-    paper(d, Vector3::new(11.27, 0.014, 11.53), false, false, false)
+    paper(d, Vector3::new(crate::props::DRAWING.0, 0.014, crate::props::DRAWING.1), false, false, false)
 }
 
 fn tracks<D: RaylibDraw3D>(d: &mut D, x: f32, z: f32, n: usize) {
@@ -260,6 +262,7 @@ fn reading_lamp<D: RaylibDraw3D>(d: &mut D) {
 pub fn scene<D: RaylibDraw3D>(d: &mut D, s: &GameState) {
     if s.map_id == MapId::House && (s.player.x - 8.22).hypot(s.player.z - 4.95) < 11. {
         reading_lamp(d);
+        room::draw(d, s);
     }
     let w = &s.witness;
     if w.footsteps > 0.14 && (s.player.x - 25.).abs() < 8. {

@@ -33,9 +33,21 @@ pub fn scan_home(map: &Map) -> Home {
     Home { trash, stains }
 }
 
+// 신발장 아래에서 문 쪽으로 삐져나온 그림. 칸 중심과 실제 물건 위치가 다르다.
+pub const DRAWING: (f32,f32) = (11.27,11.53);
+
 // 플레이어 앞 REACH 거리 칸의 좌표와 글자. 맵 밖이면 None.
 pub fn target(map: &Map, p: &Player) -> Option<(usize, usize, char)> {
     let (fx, fz) = forward(p.yaw);
+    if (8.0..12.0).contains(&p.x) && (8.0..14.0).contains(&p.z)
+        && map.cells.get(5).and_then(|r| r.get(5)) == Some(&'t') {
+        let (dx,dz) = (DRAWING.0-p.x,DRAWING.1-p.z);
+        let dist = dx.hypot(dz);
+        let aim = (-crate::player::EYE_H).atan2(dist);
+        if dist <= 2.95 && dx*fx+dz*fz >= 0.9*dist && (p.pitch-aim).abs() < 0.32 {
+            return Some((5,5,'t'));
+        }
+    }
     let tx = p.x + fx * REACH;
     let tz = p.z + fz * REACH;
     if tx < 0.0 || tz < 0.0 {

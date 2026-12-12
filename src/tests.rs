@@ -2330,7 +2330,7 @@ fn bathroom_scare_waits_for_a_visible_mirror_and_respects_accessibility() {
 fn shot_hint_tracks_failed_and_successful_retries() {
     let mut s = test_state();
     s.player = Player::new(9.0, 6.0);
-    for key in ["phone.shot.pitch", "chk.need.trash"] {
+    for key in ["phone.shot.pitch", "first.where"] {
         assert_eq!(phone::aim_hint(&s), key);
         phone::take_shot(&mut s);
         assert_eq!(s.phone.status.current(), Some(key));
@@ -2493,4 +2493,33 @@ fn witness_chat_buys_one_escape_even_after_reload() {
     next.call.chase=call::HUSH;
     for _ in 0..7 { call::tick(&mut next,0.1,0.2); }
     assert!(next.call.caught>0.);
+}
+
+#[test]
+fn first_contract_accepts_both_choices_and_old_missing_tile() {
+    use crate::{first_print, witness::{self,Paper}};
+    for click in [false,true] {
+        let mut s=test_state();
+        s.player=Player::new(9.,13.);
+        s.player.yaw=std::f32::consts::FRAC_PI_4;
+        s.player.pitch=-0.50;
+        assert!(!first_print::ready(&s));
+        assert_eq!(witness::prompt(&s), Some("witness.take"));
+        assert!(witness::interact(&mut s,click));
+        assert_eq!(s.witness.paper,if click {Paper::Torn}else{Paper::Pocket});
+        assert!(first_print::ready(&s));
+        assert_eq!(s.progress.checks[0],checklist::new());
+        let legacy=save::to_text(&s).lines().filter(|l|!l.starts_with("witness=")).collect::<Vec<_>>().join("\n");
+        let mut loaded=test_state();
+        save::apply(&mut loaded,&save::parse(&legacy).unwrap()).unwrap();
+        assert!(first_print::ready(&loaded));
+        assert_eq!(loaded.witness.paper,Paper::Missing);
+        loaded.player=Player::new(9.,6.);
+        loaded.player.pitch=-1.;
+        phone::take_shot(&mut loaded);
+        assert!(loaded.progress.verified[0] && loaded.progress.day==2);
+        loaded.player=Player::new(25.,6.);
+        loaded.player.pitch=-1.;
+        assert_eq!(phone::aim_hint(&loaded),"chk.need.trash");
+    }
 }

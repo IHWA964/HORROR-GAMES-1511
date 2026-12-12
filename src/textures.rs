@@ -3,7 +3,7 @@
 //
 // 소유 규칙 (이전 패치의 mem::forget을 없앤 방식):
 // - Model은 메시와 머티리얼 배열을 쥔다. Drop은 UnloadModel이고, 텍스처 핸들은 건드리지 않는다.
-// - Texture2D는 Assets.keep 벡터에 따로 보관한다. Drop은 UnloadTexture다.
+// - 모델용 Texture2D는 Assets.keep, 1호 지면은 Assets.local_news가 소유한다. Drop은 UnloadTexture다.
 // - 그래서 Assets가 살아 있는 동안만 그리고, Assets를 버리면 텍스처와 모델이 각각 한 번씩 해제된다.
 // - forget이 없으므로 누수도, 이중 해제도 없다. 텍스처를 먼저 버리는 일이 없도록 keep은 Assets 안에만 둔다.
 //
@@ -31,6 +31,7 @@ pub struct Assets {
     pub door: Model,    // 나무 문
     pub ceiling: Model, // 천장
     pub paper: Model,   // 신문지(물 컵 밑)
+    pub local_news: Option<Texture2D>, // 1호 인쇄면. 준비에 실패하면 공용 신문 모델을 쓴다.
     pub upholstery: Option<Model>,
     pub mold: Model,    // 곰팡이 알파(decor.rs가 쓸 때 알파 혼합을 켜야 한다)
     pub photo: Option<photo_tex::Photo>, // v13_assets: 사진 텍스처(없으면 절차적)
@@ -57,11 +58,12 @@ impl Assets {
         let door = put_on_cube(rl, thread, tex_extra::to_image(&tex_extra::door_grain()), f, &mut keep)?;
         let ceiling = put_on_cube(rl, thread, tex_extra::to_image(&tex_extra::ceiling_leak()), f, &mut keep)?;
         let paper = put_on_cube(rl, thread, img_newspaper(HUE_NONE), f, &mut keep)?;
+        let local_news = crate::render_cup::load_local_news(rl, thread);
         let upholstery = Image::load_image("assets/textures/Fabric045_color.png").ok()
             .and_then(|img| put_on_cube(rl, thread, img, f, &mut keep).ok());
         let mold = put_on_cube(rl, thread, img_mold(), f, &mut keep)?;
         let photo = photo_tex::load(rl, thread);
-        Ok(Assets { wall_v, floor_v, hall_v, door, ceiling, paper, upholstery, mold, keep, photo })
+        Ok(Assets { wall_v, floor_v, hall_v, door, ceiling, paper, local_news, upholstery, mold, keep, photo })
     }
 
     // v11_tex: 칸 좌표 해시로 변주를 고른다(같은 칸은 늘 같다).
@@ -99,10 +101,10 @@ impl Assets {
             photo.bind_lit(sh);
         }
     }
-    // 텍스처 개수(진단용). 일곱 장이어야 한다.
-    #[allow(dead_code)] // 진단용(텍스처 7장 확인)
+    // Assets가 직접 소유하는 텍스처 개수(진단용).
+    #[allow(dead_code)]
     pub fn texture_count(&self) -> usize {
-        self.keep.len()
+        self.keep.len() + usize::from(self.local_news.is_some())
     }
 }
 
