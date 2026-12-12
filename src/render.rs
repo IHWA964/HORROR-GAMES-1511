@@ -30,6 +30,10 @@ pub fn draw(
     shake: &Shake,
     tex: Option<&Assets>, // [TEXTURE]
 ) {
+    if let Some(elapsed) = s.phone.roll.review {
+        crate::first_print::draw(d, thread, s, texts, font, elapsed);
+        return;
+    }
     draw_scene(d, thread, fx, s, time, shake, tex);
     postfx::present(d, fx, time, s.dread); // v9: 공포 정도를 셰이더에 넘긴다
     draw_edge_shadow(d, s, time);
@@ -198,7 +202,7 @@ pub fn draw_scene(
                                 let floor = Vector3::new(wx, if tex.is_some() { 0. } else { 0.006 }, wz);
                                 crate::housework::draw(&mut d3, floor, c, wiped, |c| tinted(c, f, tm));
                             }
-                            'h' => {
+                            'h' if map::house_at(cx,cy) != Some(1) => {
                                 for ox in [-0.3, 0.3] {
                                     d3.draw_cube(
                                         Vector3::new(wx + ox, 0.04, wz),
@@ -280,7 +284,8 @@ pub fn draw_scene(
                     let amount = crate::game::water_amount(s, pr.house(), pr.amount);
                     let spill = if s.cur_house == pr.house() { vf::water_bleed(s.spill_t) } else { 0.0 };
                     crate::render_cup::draw(
-                        &mut d3, tex.map(|a| &a.paper), Vector3::new(wx, 0.0, wz),
+                        &mut d3, tex.map(|a| &a.paper), tex.and_then(|a| a.local_news.as_ref()),
+                        Vector3::new(wx, 0.0, wz),
                         amount, spill, pr.house() == 5, |c| tinted(c, f, tm),
                     );
                     if s.map_id == crate::world::MapId::House && (p.x - wx).hypot(p.z - wz) < 6.0 {

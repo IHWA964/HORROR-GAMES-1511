@@ -104,6 +104,8 @@ pub fn collect(s: &GameState, time: f32) -> Vec<Lamp> {
         let mut lamps:Vec<_> = room_lamps.chain(door_lamps).collect();
         // 1호 왼편의 전구색 독서등, 2호의 차가운 약장등.
         lamps.push(Lamp { x:8.49,y:0.73,z:4.82,col:[1.,0.61,0.28],rad:2.65,int:2.75*light_scale });
+        // 현관 센서등의 잔광. 노란 거실과 달리 회색 타일 위 그림의 가장자리에 찬빛이 닿는다.
+        lamps.push(Lamp { x:10.69,y:2.05,z:11.72,col:[0.65,0.82,1.],rad:3.46,int:1.25*light_scale });
         lamps.push(Lamp { x:25.69,y:1.04,z:5.19,col:[0.39,0.74,1.0],rad:2.55,int:1.95*light_scale });
         if let Some(z) = crate::witness::bed_z(s) {
             let phase = s.witness.bed;

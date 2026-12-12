@@ -268,7 +268,34 @@ void main()
     // 거실에만 적용. 축소되는 무늬의 대비를 줄이고 신문과 컵에는 오른쪽 아래로 얕은 그림자를 둔다.
     vec2 cup = vec2(mod(wp.x - 1.,16.)-8., wp.z - 5.);
     float pixel = length(fwidth(wp.xz));
-    if (uHouseThreshold>0. && abs(cup.x)<3. && wp.z>2. && wp.z<8.) {
+    // Unit 1. Cooler entrance tiles change to boards at the living-room threshold.
+    bool living = abs(cup.x)<3. && wp.z>2. && wp.z<8.;
+    bool first = uHouseThreshold>0. && wp.x>8. && wp.x<12. && wp.z>2. && wp.z<14.;
+    if (first) {
+        living = wp.z<9.98;
+        if (abs(wp.y)<.0008 && wp.z>=9.98 && n.y>.95) {
+            vec2 seam = abs(fract(wp.xz*2.+.5)-.5);
+            float grout=smoothstep(.001,.005+pixel*2.,min(seam.x,seam.y));
+            albedo=mix(albedo,vec3(.335,.333,.31),.6)*(.70+.30*grout);
+            if(wp.z<10.025) albedo=vec3(.29,.215,.125);
+        }
+        if(abs(wp.y)<.0008 && n.y>.95){
+            // Contact around the settee, reading lamp and the low end table.
+            vec2 q = max(abs(wp.xz-vec2(9.2,4.0))-vec2(1.21,.68),0.);
+            ao*=.36+.64*smoothstep(0.,.26,length(q));
+            ao*=.52+.48*smoothstep(.137,.227,length(wp.xz-vec2(8.22,4.95)));
+            ao*=.59+.41*smoothstep(0.,.22,length(max(abs(wp.xz-vec2(10.84,4.26))-vec2(.31,.29),0.)));
+        }
+        // Warm spill inside the shade and the pool of light under its rim.
+        vec3 bulb=wp-vec3(8.467,.768,4.813);
+        float r=length(bulb);
+        spec+=vec3(1.,.63,.23)*(.48*(1.-smoothstep(.05,.145,r))+.6*(1.-smoothstep(.04,.053,r)));
+        if(wp.y<.12){
+            vec2 offset=(wp.xz-vec2(8.963,5.01))*vec2(.82,1.5);
+            lit+=vec3(1.,.67,.31)*.62*(1.-smoothstep(.17,.99,length(offset)));
+        }
+    }
+    if (uHouseThreshold>0. && living) {
         if (abs(wp.y)<.0008 && n.y>.95) {
             albedo = parquet(wp.xz,albedo,pixel);
             vec2 q = mat2(.996,-.087,.087,.996)*(cup - vec2(.025,.017));

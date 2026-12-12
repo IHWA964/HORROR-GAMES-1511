@@ -419,3 +419,62 @@ fn last_call_needs_three_real_exposures_and_supports_rewind() {
     assert_eq!(s.call.step, Step::Warned);
     assert_eq!(s.call.evidence, 7);
 }
+
+#[test]
+#[ignore = "Requires a GL context. Run with --test-threads=1."]
+fn first_photo_review_waits_and_moves_toy_only_when_compared() {
+    use raylib::prelude::*;
+    let (mut rl, thread) = raylib::init().size(640, 360).hidden().build();
+    let mut fx = crate::postfx::new(&mut rl, &thread, true, 640, 360).unwrap();
+    for compare in [false, true] {
+        let mut s = on_day(1);
+        pose(&mut s, 9., 13., std::f32::consts::FRAC_PI_4);
+        s.player.pitch = -0.50;
+        hold(&rl, &mut s, Key(KEY_E), 1);
+        assert_eq!(s.witness.paper, crate::witness::Paper::Pocket);
+        assert_eq!(s.progress.checks[0], checklist::new());
+        pose(&mut s, 9., 6., 0.);
+        s.player.pitch = -1.;
+        hold(&rl, &mut s, Key(KEY_TAB), 1);
+        hold(&rl, &mut s, Key(KEY_EIGHT), 1);
+        let cam = Camera3D::perspective(
+            Vector3::new(9., player::EYE_H, 6.),
+            Vector3::new(9., 0.09, 5.),
+            Vector3::new(0., 1., 0.),
+            65.,
+        );
+        fx.finder = Some(crate::film::frame(&rl, cam, &s, fx.tw, fx.th));
+        {
+            let mut d = rl.begin_drawing(&thread);
+            let mut target = d.begin_texture_mode(&thread, &mut fx.target);
+            target.clear_background(Color::GRAY);
+        }
+        hold(&rl, &mut s, Left, 1);
+        crate::film::collect(&mut s, &fx);
+        assert!(s.phone.roll.review.is_some() && s.progress.verified[0]);
+        let time = s.clock_min;
+        frames(&rl, &mut s, 90);
+        assert_eq!(time, s.clock_min);
+        assert!(!s.witness.toy_at_door);
+        if compare {
+            hold(&rl, &mut s, Key(KeyboardKey::KEY_SPACE), 6);
+            assert!(!s.phone.roll.compare && s.witness.toy_at_door);
+        }
+        hold(
+            &rl,
+            &mut s,
+            Key(if compare {
+                KeyboardKey::KEY_ENTER
+            } else {
+                KEY_TAB
+            }),
+            1,
+        );
+        assert!(s.phone.roll.review.is_none() && !s.phone.open);
+        assert_eq!(s.phone.shots.len(), 1);
+        let mut loaded = on_day(2);
+        save::apply(&mut loaded, &save::parse(&save::to_text(&s)).unwrap()).unwrap();
+        assert_eq!(loaded.witness.toy_at_door, compare);
+        assert!(loaded.phone.roll.has_echo(0) && loaded.phone.roll.review.is_none());
+    }
+}

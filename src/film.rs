@@ -56,6 +56,8 @@ pub fn frame(rl: &RaylibHandle, cam: Camera3D, s: &GameState, w: i32, h: i32) ->
         } else if p.x >= 0. && p.y >= 0. && p.x < w as f32 && p.y < h as f32 {
             pos.x = p.x.clamp(width * 0.5, w as f32 - width * 0.5);
             pos.y = p.y.clamp(height * 0.5, h as f32 - height * 0.5);
+            // The first print must also develop when the cup is visible at the edge.
+            if n == 1 { house = Some(1); }
         }
     }
     Finder {
@@ -92,6 +94,8 @@ pub struct Roll {
     pub until: f32,
     pub older: usize,
     pub compare: bool,
+    pub first_shutter: bool,
+    pub review: Option<f32>,
 }
 
 impl Roll {
@@ -108,6 +112,8 @@ impl Roll {
 
     pub fn reset_view(&mut self) {
         self.older = 0;
+        self.review = None;
+        self.first_shutter = false;
         self.compare = false;
         self.until = 0.;
     }
@@ -204,6 +210,7 @@ impl Roll {
 // Readback happens only on shutter release. No HUD, desktop or OS camera data.
 pub fn collect(s: &mut GameState, fx: &PostFx) {
     let job = s.phone.roll.pending.take();
+    let first = std::mem::take(&mut s.phone.roll.first_shutter);
     let evidence = s.call.photo.take();
     if job.is_none() && evidence.is_none() {
         return;
@@ -261,14 +268,18 @@ pub fn collect(s: &mut GameState, fx: &PostFx) {
         images: Default::default(),
     });
     roll.until = s.clock_s + 2.2;
+    if first && verified && finder.house == Some(1) && shot.house == 1 && s.phone.open {
+        roll.review = Some(0.);
+        roll.compare = false;
+    }
 }
 
 // Local to the developed image. A tapered wrist and separately bent fingers
 // reach farther into the frame with each job. Never painted on the live feed.
 fn expose(data: &mut [u8], house: usize, calm: bool) {
     let house = house.clamp(1, 5);
-    let reach = [0., 17., 30., 43., 55.][house - 1];
-    let strength = [0.46, 0.59, 0.78, 0.88, 0.94][house - 1] * if calm { 0.5 } else { 1. };
+    let reach = [34., 39., 45., 50., 55.][house - 1];
+    let strength = [0.79, 0.82, 0.86, 0.90, 0.94][house - 1] * if calm { 0.5 } else { 1. };
     // Coordinates relative to the wrist, fingers pointing left towards water.
     let bones = [
         (78., 23., 17., 25., 6., 10.),

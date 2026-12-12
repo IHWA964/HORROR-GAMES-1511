@@ -313,15 +313,21 @@ fn draw_camera(d: &mut RaylibDrawHandle<'_>, thread: &RaylibThread, s: &GameStat
     text::draw(d,font,&label,x+w-crate::text::width_mono(font,&label,14),y0+388,14,HEAD_COL);
     d.draw_rectangle_lines(x, y0+78, w, 188, phone_skin::INK_DIM);
     if let Some(n) = house {
-        for i in [checklist::TRASH, checklist::FLOOR, checklist::WINDOW] {
+        let rows = if n == 1 {
+            [Some(("first.drawing", crate::first_print::ready(s))),
+             Some(("first.photo", s.progress.verified[0])), None]
+        } else {
+            [checklist::TRASH, checklist::FLOOR, checklist::WINDOW].map(|i|
+                Some((checklist::KEYS[i], s.progress.verified[n-1] || s.progress.checks[n-1][i])))
+        };
+        for (i, (key,done)) in rows.into_iter().flatten().enumerate() {
             let y = y0 + 286 + 24*i as i32;
             // 날짜 변경으로 다시 생긴 얼룩은 방금 완료한 인증 결과에서 제외한다.
-            let done = s.progress.verified[n-1] || s.progress.checks[n-1][i];
             d.draw_rectangle_lines(x, y+2, 12, 12, phone_skin::INK);
             if done {
                 d.draw_rectangle(x+3,y+5,6,6,phone_skin::INK);
             }
-            text::draw(d, font, &i18n::t(texts, checklist::KEYS[i]), x+23, y, BODY,
+            text::draw(d, font, &i18n::t(texts, key), x+23, y, BODY,
                        if done { phone_skin::INK_DIM } else { HEAD_COL });
         }
     }
@@ -340,6 +346,15 @@ fn draw_camera(d: &mut RaylibDrawHandle<'_>, thread: &RaylibThread, s: &GameStat
 fn checklist_lines(s: &GameState, texts: &Texts, font: &UiFont, w: i32, out: &mut Lines) {
     push_head(out, texts, "chk.title");
     let idx = s.cur_house.saturating_sub(1).min(4);
+    if idx == 0 {
+        for (key, done) in [("first.drawing",crate::first_print::ready(s)), ("first.photo",s.progress.verified[0])] {
+            let mark = if done { "[x]" } else { "[ ]" };
+            let line = format!("{} {}", mark, i18n::t(texts,key));
+            for part in phone_wrap::wrap(font, &line, BODY, w) { out.push((part, Color::WHITE)); }
+        }
+        push_text(out, font, texts, "first.only", w, DIM_COL);
+        return;
+    }
     let list = &s.progress.checks[idx];
     for (i, key) in checklist::KEYS.iter().enumerate() {
         let mark = if list[i] { "[x] " } else { "[ ] " };

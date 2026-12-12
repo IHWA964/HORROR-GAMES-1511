@@ -179,10 +179,16 @@ fn task(s: &GameState) -> Option<(&'static str, usize, usize)> {
         } else { "job.enter" };
         return Some((key, house, 0));
     }
-    if house==1 && !crate::state_props::has(&s.props,1,"cup_full")
-        && s.witness.watched < 0.38 && s.witness.paper == crate::witness::Paper::Missing
-        && !s.progress.checks[0].iter().any(|&v|v) {
-        return Some(("witness.first",house,0));
+    if house == 1 {
+        let key = if crate::first_print::ready(s) {
+            if crate::phone::cup_reason(&s.map, &s.player, 1).is_none() { "job.camera" }
+            else { "first.sofa" }
+        } else if s.witness.watched < 0.38 && !crate::state_props::has(&s.props, 1, "cup_full") {
+            "witness.first"
+        } else {
+            "first.paper"
+        };
+        return Some((key, house, 0));
     }
     let left = |cells: &[(usize,usize)], kind| cells.iter()
         .filter(|&&(x,y)| crate::map::house_at(x,y) == Some(house) && s.map.cells[y][x] == kind)
